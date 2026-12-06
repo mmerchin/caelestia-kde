@@ -112,6 +112,10 @@ Before=xdg-desktop-autostart.target
 Type=exec
 Environment=DISABLE_MANGOHUD=1
 Environment=LC_COLLATE=C
+# Qt Multimedia's FFmpeg backend probes every hardware decoder (CUDA, VDPAU, OpenCL) and
+# keeps a discrete NVIDIA card awake for the whole session. VA-API covers the iGPU.
+Environment=QT_FFMPEG_DECODING_HW_DEVICE_TYPES=vaapi
+Environment=QT_FFMPEG_ENCODING_HW_DEVICE_TYPES=vaapi
 ExecStart=%h/.local/bin/caelestia-autostart.sh
 # A shell that cannot start is retried, but not in a tight loop: systemd gives up on
 # a unit that starts five times in ten seconds, and clearing that state falls to an
