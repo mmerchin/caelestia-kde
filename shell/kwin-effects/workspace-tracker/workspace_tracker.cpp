@@ -208,7 +208,7 @@ bool WorkspaceTrackerEffect::prefersWindowUnderMouse()
     return KWin::options->focusPolicyIsReasonable() && KWin::options->isNextFocusPrefersMouse();
 }
 
-KWin::EffectWindow* WorkspaceTrackerEffect::windowUnderCursor()
+KWin::EffectWindow* WorkspaceTrackerEffect::topWindow(bool underCursor)
 {
     const QPointF cursor = KWin::effects->cursorPos();
     const auto windows = KWin::effects->stackingOrder();
@@ -218,7 +218,7 @@ KWin::EffectWindow* WorkspaceTrackerEffect::windowUnderCursor()
             || !window->isOnCurrentDesktop() || !window->isOnCurrentActivity()) {
             continue;
         }
-        if (!window->frameGeometry().contains(cursor)) {
+        if (underCursor && !window->frameGeometry().contains(cursor)) {
             continue;
         }
         // Layer surfaces (the shell's drawers and background, plasmashell) report
@@ -246,7 +246,7 @@ bool WorkspaceTrackerEffect::focusWindowUnderCursor()
         return false;
     }
 
-    KWin::EffectWindow* window = windowUnderCursor();
+    KWin::EffectWindow* window = topWindow(true);
     if (!window) {
         return false;
     }
@@ -331,7 +331,13 @@ void WorkspaceTrackerEffect::onDesktopChanged(
     // keyboard (the overview stays open across desktops): the shell picks the window
     // under the cursor itself when the panel closes.
     if (!with && output == KWin::effects->activeScreen() && !shellHasKeyboard()) {
-        focusWindowUnderCursor();
+        // The cursor can rest where no window is (a gap, the screen edge): the
+        // topmost window then gets the focus instead of nothing.
+        if (!focusWindowUnderCursor() && !KWin::effects->activeWindow()) {
+            if (KWin::EffectWindow* window = topWindow(false)) {
+                KWin::effects->activateWindow(window);
+            }
+        }
     }
     if (newDesktop && m_socket->state() == QLocalSocket::ConnectedState) {
         sendPayload(newDesktop->x11DesktopNumber(), 0.0f, 0.0f, output);

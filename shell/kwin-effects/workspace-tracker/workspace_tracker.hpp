@@ -70,10 +70,11 @@ private:
     static KWin::LogicalOutput* findOutput(const QString& name);
     /// Whether KWin hands focus to the window under the mouse when it picks one itself.
     static bool prefersWindowUnderMouse();
-    /// The topmost application window under the cursor that can take focus. Unlike
-    /// KWin's own search this skips the shell's surfaces: the drawers cover the whole
-    /// screen, so KWin always finds them first and then gives focus to nothing.
-    static KWin::EffectWindow* windowUnderCursor();
+    /// The topmost application window on the current desktop that can take focus,
+    /// only among those under the cursor when underCursor is set. Unlike KWin's own
+    /// search this skips the shell's surfaces: the drawers cover the whole screen, so
+    /// KWin always finds them first and then gives focus to nothing.
+    static KWin::EffectWindow* topWindow(bool underCursor);
     /// Whether a shell surface has the keyboard, i.e. one of its panels is open.
     static bool shellHasKeyboard();
     bool focusWindowUnderCursor();
