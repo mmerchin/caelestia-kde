@@ -30,6 +30,8 @@ Singleton {
     property int sidebarWidth
     property bool sidebarResizing: false
     property string preOverviewActiveWindowAddress: ""
+    /// Whether the overview is open on any screen.
+    property bool overviewOpen: false
     /// The names of the application the overview is limited to, or empty for every
     /// window. Set by the dock's "Show all windows" action, cleared when it closes.
     property var overviewAppFilter: []
@@ -78,11 +80,16 @@ Singleton {
         visibilities.overviewChanged.connect(() => {
             if (visibilities.overview)
                 Kwin.clearHighlight();
+            updateOverviewOpen();
         });
         visibilities.sessionChanged.connect(() => {
             if (visibilities.session)
                 Kwin.clearHighlight();
         });
+    }
+
+    function updateOverviewOpen(): void {
+        overviewOpen = [...screens.values()].some(v => v.overview);
     }
 
     function unload(visibilities: DrawerVisibilities): void {

@@ -92,6 +92,8 @@ Scope {
 
     Component.onCompleted: {
         let _ = KeybindsModel;
+        // Created now rather than on the first press, so the history starts here.
+        _ = DesktopHistory;
         Logger.mark("shortcuts-ready");
     }
 
@@ -153,6 +155,13 @@ Scope {
                 Visibilities.setOverview(true);
             }
         }
+    }
+    // qmllint disable unresolved-type
+    CustomShortcut {
+        // qmllint enable unresolved-type
+        name: "lastWorkspace"
+        description: qsTr("Switch to the last workspace")
+        onPressed: DesktopHistory.toggle()
     }
     // qmllint disable unresolved-type
     CustomShortcut {

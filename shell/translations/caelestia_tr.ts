@@ -19077,6 +19077,11 @@ Kabul etmeden önce %1 aygıtının bu kodu gösterdiğini denetleyin: %2</trans
         <translation>Genel bakışı aç/kapat</translation>
     </message>
     <message>
+        <location line="+20"/>
+        <source>Switch to the last workspace</source>
+        <translation>Son masaüstüne geç</translation>
+    </message>
+    <message>
         <location line="+19"/>
         <source>Toggle screenshot overlay</source>
         <translation>Ekran görüntüsü katmanını aç/kapat</translation>
