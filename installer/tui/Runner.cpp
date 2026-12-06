@@ -110,50 +110,52 @@ string spin_glyph() {
 
 namespace Runner {
 const vector<Phase> phases = {
-    {"prepare", "Prepare"},     {"packages", "Packages"},
-    {"configure", "Configure"}, {"build", "Build"},
-    {"finalize", "Finalize"},
+    {"prepare", "Hazırlık"},    {"packages", "Paketler"},
+    {"configure", "Yapılandırma"}, {"build", "Derleme"},
+    {"finalize", "Son işlemler"},
 };
 
 vector<Step> steps = {
-    {"Update system", "scripts/00a-system-update.sh", "PENDING", "prepare"},
-    {"Ensure prerequisites", "scripts/01-ensure-prereqs.sh", "PENDING",
+    {"Sistemi güncelle", "scripts/00a-system-update.sh", "PENDING", "prepare"},
+    {"Ön gereksinimleri denetle", "scripts/01-ensure-prereqs.sh", "PENDING",
      "prepare"},
-    {"Update submodules", "scripts/02a-submodules.sh", "PENDING", "prepare"},
-    {"Back up current setup", "scripts/00-backup-themes.sh", "PENDING",
+    {"Alt modülleri güncelle", "scripts/02a-submodules.sh", "PENDING", "prepare"},
+    {"Mevcut düzeni yedekle", "scripts/00-backup-themes.sh", "PENDING",
      "prepare"},
-    {"Install packages", "scripts/02-all-packages.sh", "PENDING", "packages"},
-    {"Set up Python tooling and matugen", "scripts/02-packages.sh", "PENDING",
+    {"Paketleri kur", "scripts/02-all-packages.sh", "PENDING", "packages"},
+    {"Python araçlarını ve matugen’i kur", "scripts/02-packages.sh", "PENDING",
      "packages"},
-    {"Deploy config files", "scripts/03-deploy-configs.sh", "PENDING",
+    {"Yapılandırma dosyalarını yerleştir", "scripts/03-deploy-configs.sh", "PENDING",
      "configure"},
-    {"Download wallpapers", "scripts/03a-wallpapers.sh", "PENDING",
+    {"Duvar kâğıtlarını indir", "scripts/03a-wallpapers.sh", "PENDING",
      "configure"},
-    {"Apply KDE theme", "scripts/04-deploy-kde.sh", "PENDING", "configure"},
-    {"Apply window rules", "scripts/04a-window-rules.sh", "PENDING",
+    {"KDE temasını uygula", "scripts/04-deploy-kde.sh", "PENDING", "configure"},
+    {"Pencere kurallarını uygula", "scripts/04a-window-rules.sh", "PENDING",
      "configure"},
-    {"Install SDDM theme", "scripts/05-sddm-theme.sh", "PENDING", "configure"},
-    {"Enable system services", "scripts/06-services.sh", "PENDING",
+    {"SDDM temasını kur", "scripts/05-sddm-theme.sh", "PENDING", "configure"},
+    {"Sistem hizmetlerini etkinleştir", "scripts/06-services.sh", "PENDING",
      "configure"},
-    {"Configure KDE applications", "scripts/07-kde-apps.sh", "PENDING",
+    {"KDE uygulamalarını yapılandır", "scripts/07-kde-apps.sh", "PENDING",
      "configure"},
-    {"Build Caelestia shell", "scripts/08-build-shell.sh", "PENDING", "build"},
-    {"Apply system tweaks", "scripts/09-system-tweaks.sh", "PENDING",
+    {"Caelestia kabuğunu derle", "scripts/08-build-shell.sh", "PENDING", "build"},
+    {"Sistem ince ayarlarını uygula", "scripts/09-system-tweaks.sh", "PENDING",
      "finalize"},
-    {"Create autostart entries", "scripts/10-autostart.sh", "PENDING",
+    {"Otomatik başlatma girdilerini oluştur", "scripts/10-autostart.sh", "PENDING",
      "finalize"},
-    {"Install optional components", "scripts/11-optional-apps.sh", "PENDING",
+    {"İsteğe bağlı bileşenleri kur", "scripts/11-optional-apps.sh", "PENDING",
      "finalize"},
 };
 
 bool step_is_skipped(const Step &step) {
-  return StepPolicy::is_skipped(step.name, g_answers);
+  return StepPolicy::is_skipped(step.script_path, g_answers);
 }
 
 string show_error_dialog(const string &step_name, const string &script_path,
                          const string &error_detail, int term_w, int term_h) {
   int selected = 0;
+  // Returned values stay the internal action ids; only the labels are shown.
   vector<string> opts = {"Retry", "Ignore", "Exit"};
+  vector<string> labels = {"Yeniden dene", "Yok say", "Çık"};
 
   vector<string> detail;
   {
@@ -203,18 +205,18 @@ string show_error_dialog(const string &step_name, const string &script_path,
     if (y < 1)
       y = 1;
 
-    Draw::box(x, y, w, h, "INSTALLATION ERROR", "error", "error");
+    Draw::box(x, y, w, h, "KURULUM HATASI", "error", "error");
 
     int ly = y + 2;
-    Draw::text(x + 2, ly++, "Step failed:", "error");
+    Draw::text(x + 2, ly++, "Başarısız adım:", "error");
     Draw::text(x + 2, ly++, Draw::fit(step_name, (size_t)(w - 4)),
                "bold_on_surface");
     ly++;
-    Draw::text(x + 2, ly++, "Script:", "error");
+    Draw::text(x + 2, ly++, "Betik:", "error");
     Draw::text(x + 2, ly++, Draw::fit(script_path, (size_t)(w - 4)),
                "bold_on_surface");
     ly++;
-    Draw::text(x + 2, ly++, "Last output:", "error");
+    Draw::text(x + 2, ly++, "Son çıktı:", "error");
 
     int opt_y = y + h - 3;
     for (auto &l : detail) {
@@ -226,8 +228,8 @@ string show_error_dialog(const string &step_name, const string &script_path,
 
     for (size_t i = 0; i < opts.size(); ++i) {
       string col = ((int)i == selected) ? "bold_primary" : "muted";
-      Draw::text(x + 4 + (int)i * 12, opt_y,
-                 ((int)i == selected ? "> " : "  ") + opts[i], col);
+      Draw::text(x + 4 + (int)i * 16, opt_y,
+                 ((int)i == selected ? "> " : "  ") + labels[i], col);
     }
     cout << Draw::sync_end() << flush;
 
@@ -362,7 +364,7 @@ void draw_progress_ui(size_t current_index) {
     Draw::text(x + 2, y + 2 + r, Draw::fit(ln.text, (size_t)(w - 4)), ln.color);
   }
 
-  string hint = "L - Full log    Ctrl+C - Cancel";
+  string hint = "L - Tüm günlük    Ctrl+C - İptal";
   Draw::text(x + 2, y + h - 2, Draw::fit(hint, (size_t)(w - 4)),
              Draw::color("muted"));
 
@@ -381,7 +383,7 @@ void execute() {
   std::filesystem::create_directories(cache_dir, fs_error);
   if (fs_error) {
     Term::restore();
-    cerr << "Could not create installer cache directory at " << cache_dir
+    cerr << "Kurulum önbellek dizini oluşturulamadı: " << cache_dir
          << ": " << fs_error.message() << endl;
     exit(1);
   }
@@ -394,13 +396,13 @@ void execute() {
   if (lstat(cache_dir.c_str(), &cache_st) != 0 || !S_ISDIR(cache_st.st_mode) ||
       cache_st.st_uid != getuid()) {
     Term::restore();
-    cerr << "Refusing the installer cache directory at " << cache_dir
-         << ": not a directory owned by this user." << endl;
+    cerr << "Kurulum önbellek dizini reddedildi: " << cache_dir
+         << ": bu kullanıcıya ait bir dizin değil." << endl;
     exit(1);
   }
   if (chmod(cache_dir.c_str(), 0700) != 0) {
     Term::restore();
-    cerr << "Could not restrict the installer cache directory at " << cache_dir
+    cerr << "Kurulum önbellek dizininin izinleri kısıtlanamadı: " << cache_dir
          << ": " << strerror(errno) << endl;
     exit(1);
   }
@@ -412,7 +414,7 @@ void execute() {
     std::filesystem::create_directories(path, fs_error);
     if (fs_error) {
       Term::restore();
-      cerr << "Could not create installer cache directory at " << path << ": "
+      cerr << "Kurulum önbellek dizini oluşturulamadı: " << path << ": "
            << fs_error.message() << endl;
       exit(1);
     }
@@ -441,7 +443,7 @@ void execute() {
       O_WRONLY | O_CREAT | O_TRUNC | O_APPEND | O_CLOEXEC | O_NOFOLLOW, 0600);
   if (log_fd < 0) {
     Term::restore();
-    cerr << "Could not open installation log at " << log_path << ": "
+    cerr << "Kurulum günlüğü açılamadı: " << log_path << ": "
          << strerror(errno) << endl;
     exit(1);
   }
@@ -462,7 +464,7 @@ void execute() {
     if (step_is_skipped(steps[i])) {
       steps[i].status = "SKIPPED";
       // Keep the shared log a complete record when a step is gated off.
-      dprintf(log_fd, "\n[CAELESTIA] %s (skipped)\n", steps[i].name.c_str());
+      dprintf(log_fd, "\n[CAELESTIA] %s (atlandı)\n", steps[i].name.c_str());
       if (log_open) {
         UI::log_view_tick(log_path, log_state);
       } else {
@@ -490,7 +492,7 @@ void execute() {
       steps[i].status = "FAILED";
       show_progress(i);
       string action = show_error_dialog(steps[i].name, steps[i].script_path,
-                                        "Could not start the step script.",
+                                        "Adım betiği başlatılamadı.",
                                         g_term_width, g_term_height);
       if (action == "Retry") {
         goto retry_step;

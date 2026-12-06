@@ -47,49 +47,47 @@ die() { err "$*"; exit 1; }
 
 usage() {
     cat <<'EOF'
-caelestia-color - generate the color scheme and write everything that reads it
+caelestia-color - renk şemasını üretir ve onu okuyan her şeyi yazar
 
-Usage
-  caelestia-color scheme <list|get|set> [OPTS]
-  caelestia-color wallpaper <-f PATH | -p [PATH] | -r [DIR]> [OPTS]
+Kullanım
+  caelestia-color scheme <list|get|set> [SEÇENEKLER]
+  caelestia-color wallpaper <-f YOL | -p [YOL] | -r [DİZİN]> [SEÇENEKLER]
 
-Scheme
-  list [OPTS]           print the named schemes: the tree, or with -n/-f/-m/-v
-                        the names, flavours, modes or variants on their own.
-                        --flat prints one entry per name, flavour and mode,
-                        which is what the Colors page reads
-  get [-n|-f|-m|-v|-i]  print the current name, flavour, mode, variant and
-                        intensity, or all of them when no flag is given
-  set [OPTS]            switch scheme. Without an argument nothing happens:
-      -n, --name NAME     a named scheme, or "dynamic" for one derived from the
-                          wallpaper
-      -f, --flavour NAME  the flavour. dynamic has "default" and "hard"
-      -m, --mode MODE     light or dark
-      -v, --variant NAME  the Material You variant, for a dynamic scheme
-      -i, --intensity N   how saturated the palette is: 0 is a grey palette, 1 is
-                          what the engine produced, 2 is the most it takes. The
-                          whole desktop follows it, not only the shell. It is
-                          kept with the scheme; it colors a dynamic one, and a
-                          named scheme keeps the colors in its file
-      -r, --random        a random named scheme
-      -P, --preview       print the scheme this would produce and change
-                          nothing
-      -N, --no-smart      keep the mode and variant instead of letting the
-                          wallpaper choose them, for a dynamic scheme
-          --notify        send a notification when it fails
+Şema
+  list [SEÇENEKLER]     adlı şemaları yazdırır: ağaç olarak ya da -n/-f/-m/-v
+                        ile yalnızca adları, türleri, kipleri veya varyantları.
+                        --flat her ad, tür ve kip için bir girdi yazdırır;
+                        Renkler sayfası bunu okur
+  get [-n|-f|-m|-v|-i]  geçerli adı, türü, kipi, varyantı ve yoğunluğu ya da
+                        hiçbir seçenek verilmezse hepsini yazdırır
+  set [SEÇENEKLER]      şemayı değiştirir. Argüman verilmezse bir şey olmaz:
+      -n, --name AD       adlı bir şema ya da duvar kâğıdından türetilen şema
+                          için "dynamic"
+      -f, --flavour AD    tür. dynamic şemanın "default" ve "hard" türleri var
+      -m, --mode KİP      light (açık) ya da dark (koyu)
+      -v, --variant AD    dinamik şema için Material You varyantı
+      -i, --intensity N   paletin doygunluğu: 0 gri bir palet, 1 motorun ürettiği,
+                          2 alabileceği en yüksek değer. Yalnızca kabuk değil
+                          tüm masaüstü buna uyar. Şemayla birlikte saklanır;
+                          dinamik şemayı renklendirir, adlı şema ise renklerini
+                          kendi dosyasında tutar
+      -r, --random        rastgele bir adlı şema
+      -P, --preview       üretilecek şemayı yazdırır, hiçbir şeyi değiştirmez
+      -N, --no-smart      dinamik şemada kipi ve varyantı duvar kâğıdına
+                          seçtirmek yerine korur
+          --notify        başarısız olursa bildirim gönderir
 
-Wallpaper
-  -f, --file PATH       set the wallpaper and re-derive a dynamic scheme from it
-  -p, --print [PATH]    print the scheme for a wallpaper, changing nothing.
-                        Defaults to the wallpaper already set
-  -r, --random [DIR]    pick a random wallpaper from DIR and set it
-  -N, --no-smart        keep the mode and variant instead of letting the
-                        wallpaper choose them
-  -n, --no-filter       accepted; nothing here filters by size
-  -t, --threshold PCT   accepted; nothing here filters by size
+Duvar kâğıdı
+  -f, --file YOL        duvar kâğıdını ayarlar ve dinamik şemayı ondan yeniden türetir
+  -p, --print [YOL]     bir duvar kâğıdının şemasını yazdırır, hiçbir şeyi
+                        değiştirmez. Varsayılan, ayarlı duvar kâğıdıdır
+  -r, --random [DİZİN]  DİZİN içinden rastgele bir duvar kâğıdı seçip ayarlar
+  -N, --no-smart        kipi ve varyantı duvar kâğıdına seçtirmek yerine korur
+  -n, --no-filter       kabul edilir; burada boyuta göre süzme yapılmaz
+  -t, --threshold YÜZDE kabul edilir; burada boyuta göre süzme yapılmaz
 
-The named schemes are the ones this port ships. `caelestia-color scheme list -n`
-prints them.
+Adlı şemalar bu sürümle birlikte gelenlerdir. `caelestia-color scheme list -n`
+bunları yazdırır.
 EOF
 }
 
@@ -341,7 +339,7 @@ def cmd_config_dump(path: str) -> int:
     except FileNotFoundError:
         return 0
     except json.JSONDecodeError:
-        print(f"[WARN] ignoring {path}: not valid JSON", file=sys.stderr)
+        print(f"[WARN] {path} yok sayılıyor: geçerli JSON değil", file=sys.stderr)
         return 0
 
     def walk(prefix: str, node: object) -> None:
@@ -462,7 +460,7 @@ def cmd_names(data_dir: str, what: str, name: str) -> int:
         picked = [name] if name else scheme_names(data_dir)
         out = sorted({m for n in picked for f in scheme_flavours(data_dir, n) for m in scheme_modes(data_dir, n, f)})
     else:
-        raise SystemExit(f"unknown list: {what}")
+        raise SystemExit(f"bilinmeyen liste: {what}")
     print("\n".join(out))
     return 0
 
@@ -555,7 +553,7 @@ def cmd_normalise_intensity(value: str) -> int:
     except ValueError:
         number = math.nan
     if not math.isfinite(number) or not MIN_INTENSITY <= number <= MAX_INTENSITY:
-        raise SystemExit(f"intensity must be a number between {MIN_INTENSITY:g} and {MAX_INTENSITY:g}, not {value}")
+        raise SystemExit(f"yoğunluk {MIN_INTENSITY:g} ile {MAX_INTENSITY:g} arasında bir sayı olmalı, {value} değil")
     print(f"{number:g}")
     return 0
 
@@ -917,7 +915,7 @@ def main(argv: list[str]) -> int:
         return cmd_kde_selection(*args)
     if command == "resolve-thumb":
         return cmd_resolve_thumb(*args)
-    raise SystemExit(f"unknown python helper: {command}")
+    raise SystemExit(f"bilinmeyen python yardımcısı: {command}")
 
 
 sys.exit(main(sys.argv[1:]))
@@ -967,12 +965,12 @@ require_data_dir() {
     local dir
     if ! dir="$(data_dir)"; then
         cat >&2 <<EOF
-[ERR] the scheme data is not installed.
+[ERR] şema verileri kurulu değil.
 
-  Looked for matugen/scheme.json.tmpl and schemes/ beside the command, in
-  \${CAELESTIA_LIB_DIR:-~/.local/lib/caelestia} and in /usr/share/caelestia.
-  From a checkout, either run 'scripts/08-build-shell.sh' or set
-  CAELESTIA_DATA_DIR to the checkout's src directory.
+  matugen/scheme.json.tmpl ve schemes/ komutun yanında,
+  \${CAELESTIA_LIB_DIR:-~/.local/lib/caelestia} içinde ve /usr/share/caelestia içinde arandı.
+  Kaynak kopyasından çalışıyorsanız 'scripts/08-build-shell.sh' betiğini çalıştırın ya da
+  CAELESTIA_DATA_DIR değişkenini kopyanın src dizinine ayarlayın.
 EOF
         exit 1
     fi
@@ -1073,11 +1071,11 @@ meta_string() {
 run_matugen() {
     local config="$1"
     shift
-    command -v matugen >/dev/null 2>&1 || die "matugen is not installed; it generates the palette"
+    command -v matugen >/dev/null 2>&1 || die "matugen kurulu değil; paleti o üretir"
     if ! matugen "$@" --config "$config" > /dev/null 2> "$MATUGEN_LOG"; then
-        err "matugen failed; its output follows"
+        err "matugen başarısız oldu; çıktısı aşağıda"
         cat "$MATUGEN_LOG" >&2
-        err "the config it was given is at $config"
+        err "ona verilen yapılandırma: $config"
         return 1
     fi
 }
@@ -1113,10 +1111,10 @@ render_image() {
             # palette in a variant it does not name, which scheme.json then records as the one
             # the caller asked for - and that unnamed palette comes back far more saturated
             # than its label promises, which is what puts an unthemed accent on screen.
-            warn "cannot measure the wallpaper's colourfulness; keeping $variant"
+            warn "duvar kâğıdının renk canlılığı ölçülemiyor; $variant korunuyor"
         fi
     fi
-    type="$(variant_type "$variant")" || die "unknown variant: $variant"
+    type="$(variant_type "$variant")" || die "bilinmeyen varyant: $variant"
 
     if [[ "$mode_smart" == "true" ]]; then
         mode_arg='smart'
@@ -1145,11 +1143,11 @@ render_image() {
         --import-json-string "$(meta_string dynamic "$flavour" "$variant")"
 
     py finish-palette "$out" "$PALETTES_JSON" "$intensity" \
-        || die "could not render the palette at that intensity"
+        || die "palet bu yoğunlukta oluşturulamadı"
 
     if [[ "$fan_out_after" == "true" ]]; then
         py import-scheme "$(require_data_dir)" "$out" "$IMPORT_JSON" "$wallpaper" \
-            || die "could not read the scaled palette back for the theme fan out"
+            || die "ölçeklenen palet, temalara dağıtmak için geri okunamadı"
         render_decided "$IMPORT_JSON" "$(meta_string dynamic "$flavour" "$variant")" true
     fi
 }
@@ -1160,7 +1158,7 @@ render_named() {
     image="$(stored_wallpaper 2>/dev/null || true)"
 
     py import-json "$data" "$IMPORT_JSON" "$name" "$flavour" "$mode" "$image" \
-        || die "no colors for $name/$flavour/$mode"
+        || die "$name/$flavour/$mode için renk yok"
     render_decided "$IMPORT_JSON" "$(meta_string "$name" "$flavour" "$variant")" "$fan_out"
 
     py write-named "$data" "$out" "$name" "$flavour" "$mode" "$variant" "${META_INTENSITY:-1}"
@@ -1183,7 +1181,7 @@ read_meta() {
         fields+=("$line")
     done < <(py meta "$SCHEME_FILE")
     if [[ ${#fields[@]} -ne 5 ]]; then
-        warn "could not read back the scheme metadata"
+        warn "şema üst verisi geri okunamadı"
         return 0
     fi
 
@@ -1229,11 +1227,11 @@ apply_kde() {
     [[ -f "$scheme" ]] || return 0
     # Before the tools are asked for: the file a reader could apply by hand later is
     # rewritten either way, and the copy to the alternate name below comes after it.
-    py kde-selection "$SCHEME_FILE" "$scheme" || warn "could not set the dynamic scheme's selection text"
+    py kde-selection "$SCHEME_FILE" "$scheme" || warn "dinamik şemanın seçim metni ayarlanamadı"
     if ! command -v plasma-apply-colorscheme >/dev/null 2>&1 ||
         ! command -v kreadconfig6 >/dev/null 2>&1 ||
         ! command -v kwriteconfig6 >/dev/null 2>&1; then
-        warn "the KDE command line tools are missing; the palette was written but not applied"
+        warn "KDE komut satırı araçları eksik; palet yazıldı ama uygulanmadı"
         return 0
     fi
 
@@ -1250,7 +1248,7 @@ apply_kde() {
     # Both names are written, not only the one applied below: the copy the next change
     # rotates to would otherwise hold the palette of the change before it.
     cp -f "$scheme" "$DATA_HOME/color-schemes/Matugen Alt.colors"
-    plasma-apply-colorscheme "$target" >/dev/null 2>&1 || warn "could not apply the Plasma color scheme"
+    plasma-apply-colorscheme "$target" >/dev/null 2>&1 || warn "Plasma renk şeması uygulanamadı"
 }
 
 # Konsole's format is R,G,B, not hex, and matugen has no template for it.
@@ -1259,7 +1257,7 @@ apply_konsole() {
 
     mkdir -p "$dir"
     if ! py konsole-scheme "$SCHEME_FILE" "$dir/Matugen.colorscheme"; then
-        warn "could not write the Konsole color scheme"
+        warn "Konsole renk şeması yazılamadı"
         return 0
     fi
     cp -f "$dir/Matugen.colorscheme" "$dir/Matugen Alt.colorscheme"
@@ -1285,7 +1283,7 @@ apply_kvantum() {
     [[ -f "$theme/matugen.kvconfig" ]] || return 0
     command -v kwriteconfig6 >/dev/null 2>&1 || return 0
     kwriteconfig6 --file "$CONFIG_HOME/Kvantum/kvantum.kvconfig" --group General --key theme "matugen" 2>/dev/null \
-        || warn "could not select the Kvantum theme"
+        || warn "Kvantum teması seçilemedi"
 }
 apply_to_desktop() {
     local mode="$1"
@@ -1307,10 +1305,10 @@ apply_to_desktop() {
     fi
 
     if enabled enableSpicetify && command -v spicetify >/dev/null 2>&1 && pgrep -x spotify >/dev/null 2>&1; then
-        spicetify apply >/dev/null 2>&1 || warn "spicetify apply failed"
+        spicetify apply >/dev/null 2>&1 || warn "spicetify apply başarısız oldu"
     fi
 
-    py render-templates "$SCHEME_FILE" "$USER_TEMPLATES" "$THEME_DIR" "$mode" || warn "could not render the user templates"
+    py render-templates "$SCHEME_FILE" "$USER_TEMPLATES" "$THEME_DIR" "$mode" || warn "kullanıcı şablonları oluşturulamadı"
 }
 
 defer_to_desktop() {
@@ -1345,9 +1343,9 @@ run_hook() {
     local reason="${output%%$'\n'*}"
     reason="${reason#"${reason%%[![:space:]]*}"}"
     if [[ -n "$reason" ]]; then
-        warn "the $label hook failed: $reason"
+        warn "$label kancası başarısız oldu: $reason"
     else
-        warn "the $label hook failed"
+        warn "$label kancası başarısız oldu"
     fi
 }
 
@@ -1516,8 +1514,8 @@ cmd_scheme_list() {
             -f|--flavours) names+=(flavours); shift ;;
             -m|--modes) names+=(modes); shift ;;
             -v|--variants) names+=(variants); shift ;;
-            -h|--help) printf 'Usage: caelestia-color scheme list [--flat] [-n|-f|-m|-v]\n'; return 0 ;;
-            *) die "unknown option for scheme list: $1" ;;
+            -h|--help) printf 'Kullanım: caelestia-color scheme list [--flat] [-n|-f|-m|-v]\n'; return 0 ;;
+            *) die "scheme list için bilinmeyen seçenek: $1" ;;
         esac
     done
 
@@ -1560,8 +1558,8 @@ cmd_scheme_get() {
             -m|--mode) show_mode=1; shift ;;
             -v|--variant) show_variant=1; shift ;;
             -i|--intensity) show_intensity=1; shift ;;
-            -h|--help) printf 'Usage: caelestia-color scheme get [-n|-f|-m|-v|-i]\n'; return 0 ;;
-            *) die "unknown option for scheme get: $1" ;;
+            -h|--help) printf 'Kullanım: caelestia-color scheme get [-n|-f|-m|-v|-i]\n'; return 0 ;;
+            *) die "scheme get için bilinmeyen seçenek: $1" ;;
         esac
     done
 
@@ -1581,25 +1579,25 @@ cmd_scheme_set() {
 
     while [[ $# -gt 0 ]]; do
         case "$1" in
-            -n|--name) name="${2:-}"; [[ -n "$name" ]] || die "-n needs a name"; shift 2 ;;
-            -f|--flavour) flavour="${2:-}"; [[ -n "$flavour" ]] || die "-f needs a flavour"; shift 2 ;;
-            -m|--mode) mode="${2:-}"; mode_stated=1; [[ -n "$mode" ]] || die "-m needs a mode"; shift 2 ;;
-            -v|--variant) variant="${2:-}"; variant_stated=1; [[ -n "$variant" ]] || die "-v needs a variant"; shift 2 ;;
-            -i|--intensity) intensity="${2:-}"; [[ -n "$intensity" ]] || die "-i needs an intensity"; shift 2 ;;
+            -n|--name) name="${2:-}"; [[ -n "$name" ]] || die "-n bir ad gerektirir"; shift 2 ;;
+            -f|--flavour) flavour="${2:-}"; [[ -n "$flavour" ]] || die "-f bir tür gerektirir"; shift 2 ;;
+            -m|--mode) mode="${2:-}"; mode_stated=1; [[ -n "$mode" ]] || die "-m bir kip gerektirir"; shift 2 ;;
+            -v|--variant) variant="${2:-}"; variant_stated=1; [[ -n "$variant" ]] || die "-v bir varyant gerektirir"; shift 2 ;;
+            -i|--intensity) intensity="${2:-}"; [[ -n "$intensity" ]] || die "-i bir yoğunluk gerektirir"; shift 2 ;;
             -r|--random) random=1; shift ;;
             -P|--preview) preview=1; shift ;;
             -N|--no-smart) no_smart=1; shift ;;
             --notify) notify=1; shift ;;
             -h|--help) usage; return 0 ;;
-            *) die "unknown option for scheme set: $1" ;;
+            *) die "scheme set için bilinmeyen seçenek: $1" ;;
         esac
     done
 
     if [[ -n "$mode" && "$mode" != "light" && "$mode" != "dark" ]]; then
-        die "mode must be light or dark, not $mode"
+        die "kip light ya da dark olmalı, $mode değil"
     fi
     if [[ -n "$variant" ]] && ! variant_type "$variant" >/dev/null; then
-        die "unknown variant: $variant"
+        die "bilinmeyen varyant: $variant"
     fi
     read_meta
     [[ -n "$name" ]] || name="${META_NAME:-dynamic}"
@@ -1624,7 +1622,7 @@ cmd_scheme_set() {
             [[ "$candidate" == "$name" ]] && continue
             candidates+=("$candidate")
         done < <(py names "$data" names "")
-        ((${#candidates[@]} > 0)) || die "no named schemes are installed"
+        ((${#candidates[@]} > 0)) || die "kurulu adlı şema yok"
         name="${candidates[$((RANDOM % ${#candidates[@]}))]}"
         flavour="$(py names "$data" flavours "$name" | head -n 1)"
         [[ -n "$flavour" ]] || flavour="default"
@@ -1633,7 +1631,7 @@ cmd_scheme_set() {
     # A named scheme is its own file, so there is nothing here for the knob to scale. Say so
     # rather than leaving a change that did nothing unexplained.
     if [[ -n "$intensity" && "$name" != "dynamic" ]]; then
-        warn "$name keeps the colors in its file; the intensity colors the wallpaper-derived palette"
+        warn "$name renklerini kendi dosyasında tutar; yoğunluk, duvar kâğıdından türetilen paleti renklendirir"
     fi
 
     if [[ "$name" == "dynamic" ]]; then
@@ -1649,7 +1647,7 @@ cmd_scheme_set() {
         local wallpaper
         if ((preview)); then
             if ! wallpaper="$(stored_wallpaper)"; then
-                fail_or_notify "$notify" "no wallpaper has been set yet"
+                fail_or_notify "$notify" "henüz duvar kâğıdı ayarlanmadı"
                 return 1
             fi
             local preview_wallpaper="$wallpaper"
@@ -1667,7 +1665,7 @@ cmd_scheme_set() {
         fi
 
         if ! wallpaper="$(stored_wallpaper)"; then
-            fail_or_notify "$notify" "no wallpaper has been set yet; pick one first"
+            fail_or_notify "$notify" "henüz duvar kâğıdı ayarlanmadı; önce bir tane seçin"
             return 1
         fi
         derive_from_wallpaper "$wallpaper" "$flavour" "$mode" "$variant" "$variant_smart" "$mode_smart"
@@ -1676,18 +1674,18 @@ cmd_scheme_set() {
 
     data="$(require_data_dir)"
     if [[ ! -d "$data/schemes/$name/$flavour" ]]; then
-        fail_or_notify "$notify" "no such scheme: $name/$flavour"
+        fail_or_notify "$notify" "böyle bir şema yok: $name/$flavour"
         return 1
     fi
 
     local picked
     picked="$(py pick-mode "$data" "$name" "$flavour" "$mode")"
     if [[ "$picked" != "$mode" ]]; then
-        warn "$name/$flavour has no $mode colors; using $picked"
+        warn "$name/$flavour için $mode renkleri yok; $picked kullanılıyor"
     fi
     mode="$picked"
     if [[ ! -f "$data/schemes/$name/$flavour/$mode.txt" ]]; then
-        fail_or_notify "$notify" "no such scheme: $name/$flavour/$mode"
+        fail_or_notify "$notify" "böyle bir şema yok: $name/$flavour/$mode"
         return 1
     fi
 
@@ -1707,7 +1705,7 @@ fail_or_notify() {
     shift
     err "$*"
     if [[ "$notify" == "1" ]] && command -v notify-send >/dev/null 2>&1; then
-        notify-send -a caelestia "Caelestia colors" "$*" || true
+        notify-send -a caelestia "Caelestia renkleri" "$*" || true
     fi
 }
 
@@ -1720,7 +1718,7 @@ cmd_scheme() {
         get) cmd_scheme_get "$@" ;;
         set) cmd_scheme_set "$@" ;;
         -h|--help) usage ;;
-        *) die "unknown scheme action: $action" ;;
+        *) die "bilinmeyen scheme eylemi: $action" ;;
     esac
 }
 
@@ -1729,8 +1727,8 @@ cmd_wallpaper() {
 
     while [[ $# -gt 0 ]]; do
         case "$1" in
-            -f|--file) file="${2:-}"; [[ -n "$file" ]] || die "-f needs a path"; shift 2 ;;
-            -a|--apply-path) apply_file="${2:-}"; [[ -n "$apply_file" ]] || die "-a needs a path"; shift 2 ;;
+            -f|--file) file="${2:-}"; [[ -n "$file" ]] || die "-f bir yol gerektirir"; shift 2 ;;
+            -a|--apply-path) apply_file="${2:-}"; [[ -n "$apply_file" ]] || die "-a bir yol gerektirir"; shift 2 ;;
             -p|--print)
                 print=1
                 shift
@@ -1751,7 +1749,7 @@ cmd_wallpaper() {
             -n|--no-filter) shift ;;
             -t|--threshold) shift 2 ;;
             -h|--help) usage; return 0 ;;
-            *) die "unknown option for wallpaper: $1" ;;
+            *) die "wallpaper için bilinmeyen seçenek: $1" ;;
         esac
     done
 
@@ -1766,8 +1764,8 @@ cmd_wallpaper() {
 
     if ((print)); then
         local source="$print_path"
-        [[ -n "$source" ]] || source="$(stored_wallpaper)" || die "no wallpaper has been set yet"
-        [[ -f "$source" ]] || die "no such wallpaper: $source"
+        [[ -n "$source" ]] || source="$(stored_wallpaper)" || die "henüz duvar kâğıdı ayarlanmadı"
+        [[ -f "$source" ]] || die "böyle bir duvar kâğıdı yok: $source"
         local preview_source="$source"
         if is_video "$source"; then
             local vthumb
@@ -1783,11 +1781,11 @@ cmd_wallpaper() {
     fi
 
     if ((random)); then
-        file="$(pick_random_wallpaper "$random_dir")" || die "no wallpapers found"
+        file="$(pick_random_wallpaper "$random_dir")" || die "duvar kâğıdı bulunamadı"
     fi
 
     [[ -n "$file" ]] || { usage; return 0; }
-    [[ -f "$file" ]] || die "no such wallpaper: $file"
+    [[ -f "$file" ]] || die "böyle bir duvar kâğıdı yok: $file"
     file="$(realpath -- "$file")"
 
     local palette_source="$file"
@@ -1846,7 +1844,7 @@ main() {
         wallpaper) cmd_wallpaper "$@" ;;
         -h|--help) usage ;;
         *)
-            err "unknown group: $group"
+            err "bilinmeyen grup: $group"
             usage >&2
             return 2
             ;;

@@ -16,11 +16,11 @@ export PATH="$HOME/.local/bin:$PATH"
 source "$SCRIPTS_DIR/lib/runtime-dir.sh"
 
 caelestia_runtime_dir || {
-    echo "Could not secure the runtime directory for the setup lock." >&2
+    echo "Kurulum kilidi için çalışma zamanı dizini güvenli hâle getirilemedi." >&2
     exit 1
 }
 exec 9>"$CAELESTIA_RUNTIME_DIR/setup.lock"
-flock -n 9 || { echo "Another Caelestia setup is already running."; exit 1; }
+flock -n 9 || { echo "Başka bir Caelestia kurulumu zaten çalışıyor."; exit 1; }
 
 # shellcheck source=scripts/lib/privileges.sh
 source "$SCRIPTS_DIR/lib/privileges.sh"
@@ -37,10 +37,10 @@ run_arch_pacman_install() {
         return 0
     fi
 
-    caelestia_sudo pacman -Sy --noconfirm >/dev/null 2>&1 || echo "[WARN]  Failed to refresh pacman sources before install. Continuing..."
+    caelestia_sudo pacman -Sy --noconfirm >/dev/null 2>&1 || echo "[WARN]  Kurulumdan önce pacman kaynakları yenilenemedi. Devam ediliyor..."
     caelestia_sudo pacman "${pacman_args[@]}" "${pkgs[@]}" && return 0
 
-    echo "[WARN]  pacman install failed. Refreshing sources and retrying once..."
+    echo "[WARN]  pacman kurulumu başarısız oldu. Kaynaklar yenilenip bir kez daha deneniyor..."
     caelestia_sudo pacman -Sy --noconfirm >/dev/null 2>&1 || true
     caelestia_sudo pacman "${pacman_args[@]}" "${pkgs[@]}"
 }
@@ -58,15 +58,15 @@ normalize_line_endings_first() {
         return 0
     fi
 
-    echo "[WARN]  Detected ${#crlf_files[@]} file(s) with CRLF line endings."
+    echo "[WARN]  CRLF satır sonlu ${#crlf_files[@]} dosya bulundu."
     while true; do
-        read -r -p "Convert all files under this repo to LF with dos2unix? [Y/n]: " convert_choice
+        read -r -p "Bu depodaki tüm dosyalar dos2unix ile LF biçimine dönüştürülsün mü? [E/h]: " convert_choice
         convert_choice="${convert_choice:-y}"
 
         case "${convert_choice,,}" in
-            y|yes)
+            y|yes|e|evet)
                 if ! command -v dos2unix >/dev/null 2>&1; then
-                    echo "[WARN]  dos2unix is not installed. Attempting to install it now..."
+                    echo "[WARN]  dos2unix kurulu değil. Şimdi kurulmaya çalışılıyor..."
                     case "$BASE_DISTRO" in
                         arch)
                             run_arch_pacman_install dos2unix || return 1
@@ -78,11 +78,11 @@ normalize_line_endings_first() {
                             caelestia_sudo apt-get update && caelestia_sudo apt-get install -y dos2unix || return 1
                             ;;
                         *)
-                            echo "[WARN]  Could not detect distro for automatic dos2unix installation."
+                            echo "[WARN]  Otomatik dos2unix kurulumu için dağıtım algılanamadı."
                             return 1
                             ;;
                     esac
-                    echo "[OK]    dos2unix installed."
+                    echo "[OK]    dos2unix kuruldu."
                 fi
 
                 (
@@ -90,22 +90,22 @@ normalize_line_endings_first() {
                     printf '%s\0' "${crlf_files[@]}" | xargs -0 -r dos2unix --
                 ) || return 1
 
-                echo "[OK]    Line endings normalized to LF."
+                echo "[OK]    Satır sonları LF olarak düzeltildi."
                 return 0
                 ;;
-            n|no)
-                echo "[WARN]  Skipping line ending normalization by user choice."
+            n|no|h|hayir|hayır)
+                echo "[WARN]  Kullanıcı tercihiyle satır sonu düzeltmesi atlanıyor."
                 return 0
                 ;;
             *)
-                echo "Please answer with y or n."
+                echo "Lütfen e ya da h ile yanıtlayın."
                 ;;
         esac
     done
 }
 
 if ! normalize_line_endings_first; then
-    echo "[FATAL] Line ending normalization step failed. Aborting installer." >&2
+    echo "[FATAL] Satır sonu düzeltme adımı başarısız oldu. Kurulum durduruluyor." >&2
     exit 1
 fi
 
@@ -132,7 +132,7 @@ try_download_prebuilt_installer() {
     tag="$(release_tag)"
     [[ -n "$version" && -n "$tag" ]] || return 1
     tmp_bin="$(mktemp)"
-    url="https://github.com/caelestia-kde/caelestia/releases/download/${tag}/caelestia-install-${arch}-v${version}"
+    url="https://github.com/mmerchin/caelestia-kde/releases/download/${tag}/caelestia-install-${arch}-v${version}"
     if ! fetch_asset "$url" "$tmp_bin" --max-time 30 2>/dev/null; then
         rm -f "$tmp_bin"
         return 1
@@ -140,9 +140,9 @@ try_download_prebuilt_installer() {
 
     verify_download "$url" "$tmp_bin" || status=$?
     if [[ "$status" -eq 1 ]]; then
-        echo "[WARN]  Checksum mismatch for the prebuilt installer - compiling locally." >&2
+        echo "[WARN]  Hazır kurulum programının sağlama toplamı uyuşmuyor - yerelde derleniyor." >&2
     elif [[ "$status" -eq 2 ]]; then
-        echo "[WARN]  No published checksum for the prebuilt installer - compiling locally." >&2
+        echo "[WARN]  Hazır kurulum programı için yayımlanmış sağlama toplamı yok - yerelde derleniyor." >&2
     fi
     if [[ "$status" -ne 0 ]]; then
         rm -f "$tmp_bin"
@@ -155,7 +155,7 @@ try_download_prebuilt_installer() {
 }
 
 start_spinner() {
-    echo -n "Preparing Caelestia installer"
+    echo -n "Caelestia kurulum programı hazırlanıyor"
     {
         while true; do
             printf "."
@@ -187,7 +187,7 @@ if [[ -z "${CAELESTIA_FORCE_BUILD_INSTALLER:-}" ]] && command -v curl >/dev/null
 fi
 
 if [[ -n "$PREBUILT_BIN" && ! -x "$PREBUILT_BIN" ]]; then
-    echo "[WARN]  The prebuilt installer download did not produce a binary; compiling locally." >&2
+    echo "[WARN]  Hazır kurulum programı indirmesi çalıştırılabilir dosya üretmedi; yerelde derleniyor." >&2
     PREBUILT_BIN=""
 fi
 
@@ -195,18 +195,18 @@ if [[ -n "$PREBUILT_BIN" ]]; then
     stop_spinner
     rm -f "$BIN"
     mv "$PREBUILT_BIN" "$BIN"
-    echo "[OK]    Using prebuilt installer binary v$(tui_version)."
+    echo "[OK]    Hazır kurulum programı kullanılıyor: v$(tui_version)."
 else
     stop_spinner
     if [[ -n "${CAELESTIA_FORCE_BUILD_INSTALLER:-}" ]]; then
-        echo "[INFO]  CAELESTIA_FORCE_BUILD_INSTALLER set - compiling locally."
+        echo "[INFO]  CAELESTIA_FORCE_BUILD_INSTALLER ayarlı - yerelde derleniyor."
     else
-        echo "[INFO]  No prebuilt binary for v$(tui_version) - compiling locally."
+        echo "[INFO]  v$(tui_version) için hazır derlenmiş dosya yok - yerelde derleniyor."
     fi
     STAMP="$BUNDLE_DIR/installer/build/.tui_stamp"
     if [[ -x "$BIN" && -f "$STAMP" ]] && [[ "$(cat "$STAMP" 2>/dev/null)" == "$(tui_version)" ]]; then
         stop_spinner
-        echo "[OK]    Reusing compiled installer binary (matches TUI version)."
+        echo "[OK]    Önceden derlenmiş kurulum programı yeniden kullanılıyor (TUI sürümüyle eşleşiyor)."
     else
         MISSING_PKGS=()
         if ! command -v g++ >/dev/null 2>&1; then MISSING_PKGS+=("g++"); fi
@@ -214,7 +214,7 @@ else
         if ! command -v make >/dev/null 2>&1; then MISSING_PKGS+=("make"); fi
         if [ ${#MISSING_PKGS[@]} -ne 0 ]; then
             stop_spinner
-            echo "Missing build tools: ${MISSING_PKGS[*]}. Installing..."
+            echo "Eksik derleme araçları: ${MISSING_PKGS[*]}. Kuruluyor..."
             if [[ "$BASE_DISTRO" == "arch" ]]; then
                 run_arch_pacman_install base-devel cmake
             elif [[ "$BASE_DISTRO" == "fedora" ]]; then
@@ -222,7 +222,7 @@ else
             elif [[ "$BASE_DISTRO" == "debian" ]]; then
                 caelestia_sudo apt-get update && caelestia_sudo apt-get install -y build-essential g++ cmake make
             else
-                echo "Could not auto-install build tools. Please install manually: ${MISSING_PKGS[*]}"
+                echo "Derleme araçları otomatik kurulamadı. Lütfen elle kurun: ${MISSING_PKGS[*]}"
                 exit 1
             fi
             start_spinner
@@ -243,18 +243,18 @@ else
             make -j"$(nproc 2>/dev/null || echo 1)" >>"$BUILD_LOG" 2>&1 || exit 1
         ) || {
             stop_spinner
-            echo "[FATAL] Failed to build the Caelestia installer." >&2
-            echo "--- build log (last 60 lines) ---"
+            echo "[FATAL] Caelestia kurulum programı derlenemedi." >&2
+            echo "--- derleme günlüğü (son 60 satır) ---"
             tail -n 60 "$BUILD_LOG" 2>/dev/null || cat "$BUILD_LOG" 2>/dev/null
-            echo "--- end build log ---"
-            echo "Full log saved to: $BUILD_LOG"
+            echo "--- derleme günlüğü sonu ---"
+            echo "Günlüğün tamamı şuraya kaydedildi: $BUILD_LOG"
             exit 1
         }
 
         stop_spinner
         rm -f "$BIN"
         cp "$BUILD_DIR/caelestia-install" "$BIN" || {
-            echo "[FATAL] Failed to copy the compiled Caelestia installer to $BIN." >&2
+            echo "[FATAL] Derlenen Caelestia kurulum programı $BIN konumuna kopyalanamadı." >&2
             exit 1
         }
         echo "$(tui_version)" > "$STAMP"
@@ -289,11 +289,11 @@ trap cleanup_install_state EXIT
 if [[ ! -x "$BIN" ]]; then
     echo ""
     echo "============================================================"
-    echo "  FATAL: Installer binary missing: $BIN"
-    echo "  C++ compilation likely failed — check g++, cmake, make."
+    echo "  ÖLÜMCÜL HATA: Kurulum programı dosyası yok: $BIN"
+    echo "  C++ derlemesi büyük olasılıkla başarısız oldu — g++, cmake ve make’i denetleyin."
     echo "============================================================"
     echo ""
-    echo "Press Enter to close this window..."
+    echo "Bu pencereyi kapatmak için Enter’a basın..."
     read -r
     exit 1
 fi
@@ -316,13 +316,13 @@ _diag_title=""
 
 if [[ $_exit_code -ne 0 ]]; then
     _show_diagnostic=1
-    _diag_title="INSTALLER FAILED (exit code: $_exit_code)"
+    _diag_title="KURULUM BAŞARISIZ OLDU (çıkış kodu: $_exit_code)"
 elif [[ $_reached_done -eq 0 ]]; then
     _show_diagnostic=1
     if [[ $_installer_elapsed -lt 3 ]]; then
-        _diag_title="INSTALLER EXITED PREMATURELY (ran ${_installer_elapsed}s, exit 0)"
+        _diag_title="KURULUM ERKEN SONLANDI (${_installer_elapsed} sn çalıştı, çıkış 0)"
     else
-        _diag_title="INSTALLER EXITED UNEXPECTEDLY (no completion marker)"
+        _diag_title="KURULUM BEKLENMEDİK ŞEKİLDE SONLANDI (tamamlanma işareti yok)"
     fi
 fi
 
@@ -338,28 +338,28 @@ if [[ $_show_diagnostic -eq 1 ]]; then
     echo ""
 
     if [[ -s "$ERR_LOG" ]]; then
-        echo "--- stderr output ---"
+        echo "--- stderr çıktısı ---"
         cat "$ERR_LOG"
-        echo "--- end stderr ------"
+        echo "--- stderr sonu ------"
         echo ""
     else
-        echo "(no stderr output captured)"
+        echo "(stderr çıktısı yakalanmadı)"
         echo ""
     fi
 
     if [[ $_exit_code -eq 139 ]]; then
-        echo "Exit code 139 = SIGSEGV (segmentation fault / memory crash)."
+        echo "Çıkış kodu 139 = SIGSEGV (bölütleme hatası / bellek çökmesi)."
     elif [[ $_exit_code -eq 127 ]]; then
-        echo "Exit code 127 = command not found (missing shared library or binary)."
+        echo "Çıkış kodu 127 = komut bulunamadı (eksik paylaşımlı kitaplık ya da program)."
     elif [[ $_exit_code -eq 134 ]] || [[ $_exit_code -eq 135 ]]; then
-        echo "Exit code $_exit_code = SIGABRT (aborted, possible assertion failure)."
+        echo "Çıkış kodu $_exit_code = SIGABRT (durduruldu, olası doğrulama hatası)."
     elif [[ $_exit_code -eq 0 ]] && [[ $_reached_done -eq 0 ]]; then
-        echo "Binary exited cleanly (code 0) but never reached the summary screen."
-        echo "This usually means it returned early before phase 6."
+        echo "Program temiz biçimde çıktı (kod 0) ama özet ekranına hiç ulaşmadı."
+        echo "Bu genellikle 6. aşamadan önce erken döndüğü anlamına gelir."
     fi
     echo ""
 
-    echo "Press Enter to close this window..."
+    echo "Bu pencereyi kapatmak için Enter’a basın..."
     read -r
 fi
 

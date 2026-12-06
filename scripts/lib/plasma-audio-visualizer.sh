@@ -58,7 +58,7 @@ plasma_audio_visualizer_present() {
 }
 
 install_plasma_audio_visualizer_source() {
-    info "Compiling and installing plasma-audio-visualizer with C++ plugin from source..."
+    info "plasma-audio-visualizer, C++ eklentisiyle birlikte kaynaktan derlenip kuruluyor..."
     local src_dir="${BUNDLE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}/plasma-audio-visualizer"
     local tmp_dir="" cleanup_tmp=false
 
@@ -66,12 +66,12 @@ install_plasma_audio_visualizer_source() {
         tmp_dir="$(mktemp -d)"
         cleanup_tmp=true
         if ! git clone --depth 1 --branch "$PLASMA_AUDIO_VISUALIZER_REF" "https://github.com/luisbocanegra/plasma-audio-visualizer.git" "$tmp_dir"; then
-            err "Failed to clone plasma-audio-visualizer repository."
+            err "plasma-audio-visualizer deposu klonlanamadı."
             rm -rf "$tmp_dir"
             return 1
         fi
         if [[ "$(git -C "$tmp_dir" rev-parse HEAD)" != "$PLASMA_AUDIO_VISUALIZER_COMMIT" ]]; then
-            err "plasma-audio-visualizer: $PLASMA_AUDIO_VISUALIZER_REF no longer points at $PLASMA_AUDIO_VISUALIZER_COMMIT; refusing to build it."
+            err "plasma-audio-visualizer: $PLASMA_AUDIO_VISUALIZER_REF artık $PLASMA_AUDIO_VISUALIZER_COMMIT işlemesini göstermiyor; derlenmeyecek."
             rm -rf "$tmp_dir"
             return 1
         fi
@@ -135,34 +135,34 @@ install_plasma_audio_visualizer_source() {
 
     if [[ "$plasmoid_ok" == "true" && "$plugin_ok" == "true" ]] || plasma_audio_visualizer_present; then
         apply_plasma_audio_visualizer_config
-        ok "plasma-audio-visualizer (plasmoid + C++ plugin) built and installed successfully."
+        ok "plasma-audio-visualizer (plasmoid + C++ eklentisi) başarıyla derlendi ve kuruldu."
         return 0
     fi
 
-    err "Failed to build and install plasma-audio-visualizer with C++ plugin."
+    err "plasma-audio-visualizer C++ eklentisiyle derlenip kurulamadı."
     return 1
 }
 
 install_plasma_audio_visualizer_arch() {
-    info "Installing plasma-audio-visualizer on Arch (Priority 1: AUR package)..."
+    info "plasma-audio-visualizer Arch üzerine kuruluyor (Öncelik 1: AUR paketi)..."
     if command -v yay >/dev/null 2>&1; then
         if yay -S --needed --noconfirm plasma6-applets-audio-visualizer 2>/dev/null; then
             ensure_plasma_audio_visualizer_permissions
             if plasma_audio_visualizer_present; then
                 apply_plasma_audio_visualizer_config
-                ok "plasma-audio-visualizer installed successfully via AUR."
+                ok "plasma-audio-visualizer AUR üzerinden başarıyla kuruldu."
                 return 0
             fi
         fi
     fi
 
-    warn "AUR installation failed or unavailable; falling back to source build for Arch (Priority 2)..."
+    warn "AUR kurulumu başarısız ya da kullanılamıyor; Arch için kaynaktan derlemeye geçiliyor (Öncelik 2)..."
     caelestia_sudo pacman -S --needed --noconfirm git gcc cmake extra-cmake-modules libplasma cava qt6-websockets python-websockets 2>/dev/null || true
     install_plasma_audio_visualizer_source
 }
 
 install_plasma_audio_visualizer_fedora() {
-    info "Installing plasma-audio-visualizer on Fedora (Priority 1: OBS RPM package)..."
+    info "plasma-audio-visualizer Fedora üzerine kuruluyor (Öncelik 1: OBS RPM paketi)..."
     local fedora_ver repo_url
     fedora_ver="$(rpm -E %fedora 2>/dev/null | tr -d '[:space:]')"
     [[ -n "$fedora_ver" ]] || fedora_ver="41"
@@ -177,7 +177,7 @@ install_plasma_audio_visualizer_fedora() {
                 ensure_plasma_audio_visualizer_permissions
                 if plasma_audio_visualizer_present; then
                     apply_plasma_audio_visualizer_config
-                    ok "plasma-audio-visualizer installed successfully via dnf (OBS)."
+                    ok "plasma-audio-visualizer dnf (OBS) üzerinden başarıyla kuruldu."
                     return 0
                 fi
             fi
@@ -185,13 +185,13 @@ install_plasma_audio_visualizer_fedora() {
     fi
     rm -f "$tmp_repo"
 
-    warn "OBS RPM installation failed; falling back to source build for Fedora (Priority 2)..."
+    warn "OBS RPM kurulumu başarısız oldu; Fedora için kaynaktan derlemeye geçiliyor (Öncelik 2)..."
     caelestia_sudo dnf install -y git gcc-c++ cmake extra-cmake-modules libplasma-devel cava qt6-qtwebsockets-devel python3-websockets 2>/dev/null || true
     install_plasma_audio_visualizer_source
 }
 
 install_plasma_audio_visualizer_debian() {
-    info "Installing plasma-audio-visualizer on Debian (Priority 1: Source build with C++ plugin)..."
+    info "plasma-audio-visualizer Debian üzerine kuruluyor (Öncelik 1: C++ eklentisiyle kaynaktan derleme)..."
     caelestia_sudo apt-get update 2>/dev/null || true
     caelestia_sudo apt-get install -y git build-essential cmake extra-cmake-modules libplasma-dev cava qt6-websockets-dev python3-websockets 2>/dev/null || true
     install_plasma_audio_visualizer_source
@@ -201,7 +201,7 @@ apply_plasma_audio_visualizer_config() {
     local repo_root="${BUNDLE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
     local export_script="$repo_root/shell/scripts/export-plasma-config.sh"
     if [[ -x "$export_script" ]]; then
-        info "Applying plasma-audio-visualizer configuration..."
+        info "plasma-audio-visualizer yapılandırması uygulanıyor..."
         "$export_script" visualizer 2>/dev/null || true
     fi
 }
@@ -210,7 +210,7 @@ ensure_plasma_audio_visualizer() {
     if plasma_audio_visualizer_present; then
         ensure_plasma_audio_visualizer_permissions
         apply_plasma_audio_visualizer_config
-        ok "plasma-audio-visualizer (plasmoid + C++ plugin) is installed."
+        ok "plasma-audio-visualizer (plasmoid + C++ eklentisi) kurulu."
         return 0
     fi
 
@@ -238,7 +238,7 @@ ensure_plasma_audio_visualizer() {
         return 0
     fi
 
-    warn "plasma-audio-visualizer is not installed."
+    warn "plasma-audio-visualizer kurulu değil."
     record_failed_package "plasma-audio-visualizer" 2>/dev/null || true
     return 1
 }

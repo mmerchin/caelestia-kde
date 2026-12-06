@@ -7,11 +7,11 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/virtual-desktops.sh"
 
 echo
 echo ""
-echo "  Caelestia  Live System Tweaks"
+echo "  Caelestia  Canlı Sistem İnce Ayarları"
 echo ""
 
 tweak_disable_kde_osd() {
-    info "Disabling KDE OSD popups (volume/brightness)..."
+    info "KDE ekran üstü göstergeleri kapatılıyor (ses/parlaklık)..."
 
     kwriteconfig6 --file plasmarc --group "OSD" --key "Enabled" "false" 2>/dev/null || true
     kwriteconfig6 --file plasmarc --group "OSD" --key "ShowOnActiveScreen" "false" 2>/dev/null || true
@@ -28,7 +28,7 @@ tweak_disable_kde_osd() {
 
     kwriteconfig6 --file kmixrc --group "Global" --key "ShowOSD" "false" 2>/dev/null || true
 
-    ok "KDE OSD popups disabled."
+    ok "KDE ekran üstü göstergeleri kapatıldı."
 }
 
 first_install() {
@@ -43,19 +43,19 @@ tweak_five_desktops() {
 
 tweak_remove_panels() {
     if ! first_install; then
-        skip "Not a first install - leaving Plasma panels alone."
+        skip "İlk kurulum değil - Plasma panellerine dokunulmuyor."
         return 0
     fi
-    info "Removing KDE Plasma panels..."
+    info "KDE Plasma panelleri kaldırılıyor..."
 
     if qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
         "var p = panels(); for (var i = 0; i < p.length; i++) { p[i].remove(); }" \
         2>/dev/null; then
-        ok "KDE panels removed."
+        ok "KDE panelleri kaldırıldı."
         return 0
     fi
 
-    python3 - <<'EOF' || warn "Failed to remove KDE panels from config."
+    python3 - <<'EOF' || warn "KDE panelleri yapılandırmadan kaldırılamadı."
 import os
 import re
 
@@ -104,26 +104,26 @@ with open(path, "w", encoding="utf-8") as f:
 print(f"Removed {len(panel_ids)} KDE panel(s)")
 EOF
 
-    ok "KDE panels removed."
+    ok "KDE panelleri kaldırıldı."
 }
 
 tweak_no_splash_screen() {
-    info "Turning off the Plasma startup splash..."
+    info "Plasma açılış ekranı kapatılıyor..."
 
     kwriteconfig6 --file ksplashrc --group KSplash --key Engine "none" 2>/dev/null || true
 
-    ok "Plasma splash screen disabled."
+    ok "Plasma açılış ekranı kapatıldı."
 }
 
 tweak_reload_kde() {
-    info "Reloading KWin and plasma-kglobalaccel..."
+    info "KWin ve plasma-kglobalaccel yeniden yükleniyor..."
     qdbus6 org.kde.KWin /KWin reconfigure 2>/dev/null || true
     systemctl --user restart plasma-kglobalaccel.service 2>/dev/null || true
-    ok "KDE daemons reloaded."
+    ok "KDE arka plan hizmetleri yeniden yüklendi."
 }
 
 tweak_default_scheme() {
-    info "Setting default Caelestia color scheme..."
+    info "Varsayılan Caelestia renk şeması ayarlanıyor..."
     if command -v caelestia >/dev/null 2>&1; then
         STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/caelestia"
         CURRENT=""
@@ -131,8 +131,8 @@ tweak_default_scheme() {
             CURRENT="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("name", ""))' "$STATE_DIR/scheme.json" 2>/dev/null || true)"
         fi
         if [[ -n "$CURRENT" && "$CURRENT" != "dynamic" ]]; then
-            info "Keeping user-selected Caelestia color scheme ($CURRENT)."
-            ok "Default Caelestia color scheme kept."
+            info "Kullanıcının seçtiği Caelestia renk şeması korunuyor ($CURRENT)."
+            ok "Varsayılan Caelestia renk şeması korundu."
             return
         fi
 
@@ -142,13 +142,13 @@ tweak_default_scheme() {
         fi
         timeout 10s caelestia scheme set -n dynamic >/dev/null 2>&1 || true
     fi
-    ok "Default Caelestia color scheme set."
+    ok "Varsayılan Caelestia renk şeması ayarlandı."
 }
 
 
 tweak_default_shell() {
     local target_shell="${DEFAULT_SHELL:-fish}"
-    info "Setting default shell to $target_shell..."
+    info "Varsayılan komut kabuğu $target_shell olarak ayarlanıyor..."
 
     if command -v "$target_shell" >/dev/null 2>&1; then
         local shell_path
@@ -161,9 +161,9 @@ tweak_default_shell() {
         fi
 
         if [[ "$current_shell" == "$shell_path" ]]; then
-            info "Shell is already set to $shell_path. Skipping chsh."
+            info "Komut kabuğu zaten $shell_path. chsh atlanıyor."
         else
-            caelestia_sudo_quiet chsh -s "$shell_path" "$(id -un)" 2>/dev/null || warn "Failed to change shell without prompting. You may need to run 'sudo chsh -s $shell_path $(id -un)' manually."
+            caelestia_sudo_quiet chsh -s "$shell_path" "$(id -un)" 2>/dev/null || warn "Komut kabuğu sormadan değiştirilemedi. 'sudo chsh -s $shell_path $(id -un)' komutunu elle çalıştırmanız gerekebilir."
         fi
 
         local konsole_profile_dir="$HOME/.local/share/konsole"
@@ -183,20 +183,20 @@ tweak_default_shell() {
             kwriteconfig6 --file "$HOME/.config/konsolerc" --group "Desktop Entry" --key "DefaultProfile" "Profile 1.profile"
         fi
     else
-        warn "$target_shell is not installed, skipping shell change."
+        warn "$target_shell kurulu değil, komut kabuğu değişikliği atlanıyor."
     fi
 
-    ok "Shell configuration applied."
+    ok "Komut kabuğu yapılandırması uygulandı."
 }
 
 tweak_user_avatar_symlinks() {
     if [[ -e "$HOME/.face.icon" || -L "$HOME/.face.icon" ]]; then
         # shellcheck disable=SC2088
-        info "~/.face.icon already exists. Skipping avatar setup."
+        info "~/.face.icon zaten var. Profil resmi kurulumu atlanıyor."
         return 0
     fi
 
-    info "Setting up user profile picture symlinks..."
+    info "Kullanıcı profil resmi sembolik bağları kuruluyor..."
 
     local user_name="${USER:-$(id -un)}"
     local account_icon="/var/lib/AccountsService/icons/$user_name"
@@ -204,17 +204,17 @@ tweak_user_avatar_symlinks() {
     if [[ -f "$account_icon" ]]; then
         ln -sf "$account_icon" "$HOME/.face"
         ln -sf "$account_icon" "$HOME/.face.icon"
-        info "Linked $account_icon -> $HOME/.face"
-        info "Linked $account_icon -> $HOME/.face.icon"
-        ok "User profile picture symlinks configured."
+        info "Bağlandı: $account_icon -> $HOME/.face"
+        info "Bağlandı: $account_icon -> $HOME/.face.icon"
+        ok "Kullanıcı profil resmi sembolik bağları yapılandırıldı."
     else
-        info "No AccountsService avatar found at $account_icon. Skipping."
+        info "$account_icon konumunda AccountsService profil resmi bulunamadı. Atlanıyor."
     fi
 }
 
 if [[ "${1:-}" == "--list" ]]; then
     echo
-    echo "Available tweaks:"
+    echo "Kullanılabilir ince ayarlar:"
     declare -F | awk '/^declare -f tweak_/ {print "  ", substr($3, 7)}' | sed 's/_/ /g'
     echo
     exit 0
@@ -230,5 +230,5 @@ tweak_user_avatar_symlinks
 tweak_reload_kde
 
 echo
-ok "All system tweaks applied."
+ok "Tüm sistem ince ayarları uygulandı."
 echo

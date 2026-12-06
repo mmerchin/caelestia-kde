@@ -23,6 +23,7 @@ namespace UI {
         std::string help;
         std::vector<std::string> options;
         std::unordered_map<std::string, int> option_index; // option -> index into options
+        std::unordered_map<std::string, std::string> option_labels; // option -> display label (optional)
         std::vector<MenuItem> items;                       // parsed children of a submenu
     };
 

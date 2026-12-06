@@ -144,7 +144,7 @@ test_the_status_report_insists_on_a_port() {
     status=$?
 
     assert_status 2 "$status" "a port is required to answer anything about it"
-    assert_contains "$out" "--port is required" "and the refusal should say so"
+    assert_contains "$out" "--port gerekli" "and the refusal should say so"
 }
 
 test_a_port_outside_the_tcp_range_is_refused() {
@@ -156,7 +156,7 @@ test_a_port_outside_the_tcp_range_is_refused() {
     status=$?
 
     assert_status 2 "$status" "70000 is not a TCP port"
-    assert_contains "$out" "between 1 and 65535" "and the refusal should say why"
+    assert_contains "$out" "1 ile 65535 arasında" "and the refusal should say why"
 }
 
 test_the_setup_half_refuses_to_run_unprivileged() {
@@ -173,7 +173,7 @@ test_the_setup_half_refuses_to_run_unprivileged() {
     status=$?
 
     assert_status 1 "$status" "opening the firewall is not a user-level action"
-    assert_contains "$out" "needs root" "and the refusal should say what is missing"
+    assert_contains "$out" "root yetkisi gerektirir" "and the refusal should say what is missing"
 }
 
 SETUP_FUNCTIONS="$(extract_function "$SETUP_SCRIPT" avahi_state
@@ -219,7 +219,7 @@ EOS
     assert_status 0 "$status" "starting a stopped daemon should succeed"
     assert_contains "$(calls_to "$log" systemctl)" "enable --now avahi-daemon.service" \
         "the daemon must be enabled, not merely started once"
-    assert_contains "$out" "Enabling and starting avahi-daemon" "and the progress should be reported"
+    assert_contains "$out" "avahi-daemon etkinleştiriliyor ve başlatılıyor" "and the progress should be reported"
 }
 
 test_starting_avahi_stops_when_the_package_is_missing() {
@@ -232,7 +232,7 @@ test_starting_avahi_stops_when_the_package_is_missing() {
     status=$?
 
     assert_status 1 "$status" "there is no daemon to start"
-    assert_contains "$out" "avahi package is not installed" "and the reason should name the package"
+    assert_contains "$out" "avahi paketi kurulu değil" "and the reason should name the package"
 }
 
 test_opening_the_firewall_adds_the_port_and_mdns_to_firewalld() {
@@ -279,7 +279,7 @@ test_opening_the_firewall_does_nothing_when_no_manager_is_running() {
 
     out="$(call_setup_function "$tmp/bin" "open_firewall $PORT")"
 
-    assert_contains "$out" "No active firewalld or ufw found" \
+    assert_contains "$out" "Etkin firewalld ya da ufw bulunamadı" \
         "a hand-rolled rule set is invisible, so nothing is changed and that is said"
 }
 
@@ -320,7 +320,7 @@ test_a_packaged_install_leaves_quick_share_to_the_package() {
 
     out="$(run_configure_quick_share "$(stub_bundle_reporting "$tmp/bundle" ok)" 0 2>&1)"
 
-    assert_contains "$out" "packaged install" "a package install gets no root-level changes from the installer"
+    assert_contains "$out" "Paketli kurulumda" "a package install gets no root-level changes from the installer"
     assert_not_contains "$out" "ESCALATE" "so the installer must leave it alone"
 }
 
@@ -330,7 +330,7 @@ test_a_missing_helper_warns_without_stopping_the_install() {
 
     out="$(run_configure_quick_share "$tmp/absent" 1 2>&1)"
 
-    assert_contains "$out" "setup helper is missing" "the step should say what it could not find"
+    assert_contains "$out" "kurulum yardımcısı" "the step should say what it could not find"
     assert_not_contains "$out" "ESCALATE" "and nothing should be elevated for it"
 }
 
@@ -343,7 +343,7 @@ test_a_bundle_without_the_transfer_port_warns_without_raising() {
 
     out="$(run_configure_quick_share "$dir" 1 2>&1)"
 
-    assert_contains "$out" "transfer port is missing" "the step should say what it could not read"
+    assert_contains "$out" "içinde yok" "the step should say what it could not read"
     assert_not_contains "$out" "ESCALATE" "and nothing should be elevated for it"
 }
 
@@ -355,7 +355,7 @@ test_a_bundle_whose_transfer_port_is_not_a_number_warns_without_raising() {
 
     out="$(run_configure_quick_share "$dir" 1 2>&1)"
 
-    assert_contains "$out" "is not a port number" "a port the firewall cannot be asked for is worth saying"
+    assert_contains "$out" "geçerli bir numara değil" "a port the firewall cannot be asked for is worth saying"
     assert_not_contains "$out" "ESCALATE" "and nothing should be elevated for it"
 }
 
@@ -366,7 +366,7 @@ test_a_system_that_already_works_is_not_raised_for() {
 
     out="$(run_configure_quick_share "$(stub_bundle_reporting "$tmp/bundle" ok)" 1 "$log" 2>&1)"
 
-    assert_contains "$out" "already has the access it needs" "the status check is what decides"
+    assert_contains "$out" "gereken erişime zaten sahip" "the status check is what decides"
     assert_not_contains "$out" "ESCALATE" "an install that needs no password must not ask for one"
 }
 
@@ -379,7 +379,7 @@ test_a_system_that_needs_setup_is_raised_for() {
 
     assert_contains "$(cat "$log")" "quickshare_setup.sh --port $PORT" \
         "the elevated run has to carry the port the service listens on"
-    assert_contains "$out" "Quick Share can receive" "and the step should report what it achieved"
+    assert_contains "$out" "Quick Share dosya alabilir" "and the step should report what it achieved"
 }
 
 test_a_failed_setup_warns_without_stopping_the_install() {
@@ -388,7 +388,7 @@ test_a_failed_setup_warns_without_stopping_the_install() {
 
     out="$(run_configure_quick_share "$(stub_bundle_reporting "$tmp/bundle" needed)" 1 /dev/null 1 2>&1)"
 
-    assert_contains "$out" "did not finish" \
+    assert_contains "$out" "tamamlanmadı" \
         "a firewall that refused is worth saying, not worth failing the install over"
 }
 
@@ -406,7 +406,7 @@ test_the_elevated_run_is_never_the_copy_in_the_checkout() {
         "the user-writable helper must never be what root runs"
     assert_contains "$(cat "$log")" "ESCALATE bash /usr/lib/caelestia/scripts/quickshare_setup.sh --port $PORT" \
         "the elevated run carries the port against the root-owned helper"
-    assert_contains "$out" "Quick Share can receive" "and the step still reports what it achieved"
+    assert_contains "$out" "Quick Share dosya alabilir" "and the step still reports what it achieved"
     assert_contains "$(cat "$log")" "ESCALATE install -d -m 0755 -o root -g root /usr/lib/caelestia/scripts" \
         "the helper is installed into a directory root owns"
 }

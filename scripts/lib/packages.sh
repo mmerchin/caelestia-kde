@@ -113,7 +113,7 @@ package_install() {
             caelestia_sudo apt-get install -y "$pkg" 2>/dev/null
             ;;
         *)
-            warn "No package manager is known for '$BASE_DISTRO'; cannot install $pkg."
+            warn "'$BASE_DISTRO' için bilinen bir paket yöneticisi yok; $pkg kurulamıyor."
             return 1
             ;;
     esac
@@ -131,17 +131,17 @@ install_if_missing() {
 
     for pkg in "$@"; do
         if package_present "$pkg"; then
-            skip "$pkg already installed."
+            skip "$pkg zaten kurulu."
             return 0
         fi
 
-        info "Installing $pkg..."
+        info "$pkg kuruluyor..."
         if package_install "$pkg"; then
-            ok "$pkg installed."
+            ok "$pkg kuruldu."
             return 0
         fi
 
-        warn "Could not install $pkg, skipping."
+        warn "$pkg kurulamadı, atlanıyor."
         failed+=("$pkg")
     done
 

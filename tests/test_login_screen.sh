@@ -252,9 +252,9 @@ test_the_theme_is_selected_only_when_its_greeter_is_there() {
         "a theme that cannot run should not be selected"
     assert_contains "$script" 'remove_theme_selection' \
         "and a selection of ours from an earlier run should be taken back"
-    assert_contains "$script" 'The theme is installed but left unselected' \
+    assert_contains "$script" 'Tema kuruldu ama seçilmeden bırakıldı' \
         "with a warning that says what was left alone"
-    assert_contains "$script" "run 'caelestia login-screen'" \
+    assert_contains "$script" "'caelestia login-screen' komutunu çalıştırın" \
         "and how to try again once the greeter is there"
 }
 

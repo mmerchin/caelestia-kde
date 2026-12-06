@@ -19,7 +19,7 @@ write_shell_environment() {
     local plasma_env_d="$HOME/.config/plasma-workspace/env"
     local rc
 
-    info "Writing the shell environment to $env_d/caelestia.conf"
+    info "Kabuk ortamı yazılıyor: $env_d/caelestia.conf"
     mkdir -p "$env_d"
     cat > "$env_d/caelestia.conf" << EOF
 # Written by Caelestia. Read by systemd for every session process and by the
@@ -29,9 +29,9 @@ CAELESTIA_LIB_DIR=$(install_lib_dir)
 CAELESTIA_BIN_DIR=$(install_bin_dir)
 CAELESTIA_SHELL_CONFIG=$(install_shell_config)
 EOF
-    ok "Shell environment written."
+    ok "Kabuk ortamı yazıldı."
 
-    info "Writing the Plasma session environment to $plasma_env_d/caelestia.sh"
+    info "Plasma oturum ortamı yazılıyor: $plasma_env_d/caelestia.sh"
     mkdir -p "$plasma_env_d"
     cat > "$plasma_env_d/caelestia.sh" << EOF
 #!/bin/sh
@@ -49,13 +49,13 @@ export CAELESTIA_BIN_DIR="$(install_bin_dir)"
 export CAELESTIA_SHELL_CONFIG="$(install_shell_config)"
 EOF
     chmod +x "$plasma_env_d/caelestia.sh"
-    ok "Plasma session environment written."
+    ok "Plasma oturum ortamı yazıldı."
 
     for rc in "$HOME/.bashrc" "$HOME/.config/fish/config.fish" "$HOME/.zshrc"; do
         [[ -f "$rc" ]] || continue
         if grep -q 'CAELESTIA_LIB_DIR\|QML2_IMPORT_PATH.*caelestia' "$rc"; then
             sed -i '/CAELESTIA_LIB_DIR/d; /QML2_IMPORT_PATH.*caelestia/d' "$rc"
-            info "Removed the Caelestia environment lines from ${rc##*/}"
+            info "Caelestia ortam satırları ${rc##*/} dosyasından kaldırıldı"
         fi
     done
 }
@@ -63,7 +63,7 @@ EOF
 packaged_shell_setup() {
     write_shell_environment
 
-    skip "Nothing to build: the shell tree is the package's."
+    skip "Derlenecek bir şey yok: kabuk ağacı pakete ait."
 }
 
 if install_is_packaged; then
@@ -75,7 +75,7 @@ fi
 if command -v ninja >/dev/null 2>&1; then
     CMAKE_GENERATOR="Ninja"
 else
-    warn "ninja not found; falling back to Unix Makefiles (builds will be slower)."
+    warn "ninja bulunamadı; Unix Makefiles kullanılıyor (derlemeler daha yavaş olacak)."
     CMAKE_GENERATOR="Unix Makefiles"
 fi
 
@@ -106,7 +106,7 @@ prepare_build_dir() {
 show_build_errors() {
     local log="$1"
     grep -E 'error:|FAILED:|ninja: build stopped|CMake Error|make(\[[0-9]+\])?: \*\*\*|undefined reference|ld: ' "$log" || true
-    echo "----- last 20 lines of $log -----"
+    echo "----- $log dosyasının son 20 satırı -----"
     tail -n 20 "$log"
 }
 
@@ -183,7 +183,7 @@ cleanup_legacy_fonts() {
         rmdir "$root" 2>/dev/null || true
 
         if [[ ${#removed[@]} -gt 0 ]]; then
-            ok "Reclaimed the fonts an older install left in $root (${removed[*]}); the shell no longer loads them."
+            ok "Eski bir kurulumun $root içinde bıraktığı yazı tipleri temizlendi (${removed[*]}); kabuk artık bunları yüklemiyor."
         fi
     done
 }
@@ -206,15 +206,15 @@ prune_deployed_shell() {
     root="$(dirname -- "$(install_shell_config)")"
 
     pruned="$(prune_install_root "$root" "$listing" "$prefix" "${SHELL_PRUNE_KEEP[@]}")" \
-        || warn "Could not remove everything an older revision left in $root."
+        || warn "Eski bir sürümün $root içinde bıraktığı her şey kaldırılamadı."
 
     [[ -n "$pruned" ]] || return 0
     mapfile -t removed <<< "$pruned"
 
-    ok "Removed ${#removed[@]} path(s) the new revision no longer ships."
+    ok "Yeni sürümde artık bulunmayan ${#removed[@]} yol kaldırıldı."
     printf '     %s\n' "${removed[@]:0:5}"
     if [[ ${#removed[@]} -gt 5 ]]; then
-        printf '     ... and %s more\n' "$(( ${#removed[@]} - 5 ))"
+        printf '     ... ve %s tane daha\n' "$(( ${#removed[@]} - 5 ))"
     fi
 }
 
@@ -223,35 +223,35 @@ install_lockscreen_greeter() {
     local dest="$HOME/.local/share/plasma/shells/caelestia.desktop"
 
     if [[ ! -d "$src" ]]; then
-        warn "Caelestia lock screen greeter source not found: $src"
+        warn "Caelestia kilit ekranı karşılayıcı kaynağı bulunamadı: $src"
         return 1
     fi
 
-    info "Installing Caelestia lock screen greeter."
+    info "Caelestia kilit ekranı karşılayıcısı kuruluyor."
     if ! atomic_replace_tree "$src" "$dest" metadata.json; then
-        warn "Failed to install Caelestia lock screen greeter to $dest"
+        warn "Caelestia kilit ekranı karşılayıcısı $dest konumuna kurulamadı"
         return 1
     fi
 
-    ok "Caelestia lock screen greeter installed."
+    ok "Caelestia kilit ekranı karşılayıcısı kuruldu."
 }
 
 configure_lockscreen_greeter() {
     if ! command -v kwriteconfig6 >/dev/null 2>&1; then
-        warn "KDE config tools (kwriteconfig6) not found. Skipping KDE Lock Screen configuration."
+        warn "KDE yapılandırma araçları (kwriteconfig6) bulunamadı. KDE kilit ekranı yapılandırması atlanıyor."
         return 1
     fi
 
     local shell_pkg="$HOME/.local/share/plasma/shells/caelestia.desktop"
     if [[ ! -d "$shell_pkg" || ! -f "$shell_pkg/metadata.json" ]]; then
-        warn "Caelestia lock screen shell package not found at $shell_pkg. Skipping lock screen configuration to prevent session lockout."
+        warn "Caelestia kilit ekranı kabuk paketi $shell_pkg konumunda bulunamadı. Oturumun kilitli kalmaması için kilit ekranı yapılandırması atlanıyor."
         return 1
     fi
 
     if kwriteconfig6 --file plasmashellrc --group "Shell" --key "ShellPackage" "caelestia.desktop" 2>/dev/null; then
-        ok "KDE Lock Screen configured to use Caelestia greeter."
+        ok "KDE kilit ekranı Caelestia karşılayıcısını kullanacak şekilde yapılandırıldı."
     else
-        warn "Failed to apply KDE Lock Screen configuration."
+        warn "KDE kilit ekranı yapılandırması uygulanamadı."
         return 1
     fi
 }
@@ -285,64 +285,64 @@ fi
 
 
 if [[ "${CAELESTIA_SETUP_RUNNING:-0}" == "0" ]]; then
-    info "Running standalone update mode... ensuring prerequisites."
+    info "Bağımsız güncelleme kipi çalışıyor... ön gereksinimler denetleniyor."
 
     if [[ -f "$BUNDLE_DIR/scripts/02a-submodules.sh" ]]; then
-        bash "$BUNDLE_DIR/scripts/02a-submodules.sh" || die "Failed to initialize submodules"
+        bash "$BUNDLE_DIR/scripts/02a-submodules.sh" || die "Alt modüller hazırlanamadı"
     fi
 
     sparsify_checkout_paths installer/ assets/ uninstall.sh
 
     if [[ -f "$BUNDLE_DIR/scripts/02-all-packages.sh" && -d "$BUNDLE_DIR/installer" ]]; then
-        info "Checking core, shell, theme, and utility dependencies..."
-        bash "$BUNDLE_DIR/scripts/02-all-packages.sh" || warn "02-all-packages.sh reported warnings"
+        info "Çekirdek, kabuk, tema ve araç bağımlılıkları denetleniyor..."
+        bash "$BUNDLE_DIR/scripts/02-all-packages.sh" || warn "02-all-packages.sh uyarılar bildirdi"
     else
-        warn "Skipping the dependency check: scripts/02-all-packages.sh or installer/ is missing."
+        warn "Bağımlılık denetimi atlanıyor: scripts/02-all-packages.sh ya da installer/ eksik."
     fi
 
-    info "Deleting yet-another-monochrome-icon-set for lag free update..."
+    info "Takılmasız güncelleme için yet-another-monochrome-icon-set siliniyor..."
     if [ -z "${SHELL_DIR-}" ]; then
-        warn "SHELL_DIR is not set. Aborting deletion to prevent system damage."
+        warn "SHELL_DIR ayarlı değil. Sisteme zarar vermemek için silme durduruldu."
         return 1 2>/dev/null || exit 1
     fi
     TARGET_DIR="$SHELL_DIR/assets/icons/yet-another-monochrome-icon-set"
     if [ -d "$TARGET_DIR" ]; then
         if ! rm -rf "$TARGET_DIR"; then
-            warn "Failed to delete yet-another-monochrome-icon-set."
+            warn "yet-another-monochrome-icon-set silinemedi."
             return 1 2>/dev/null || exit 1
         fi
     fi
 
-    info "Installing Caelestia Services..."
+    info "Caelestia hizmetleri kuruluyor..."
     if [[ -f "$BUNDLE_DIR/scripts/06-services.sh" ]]; then
-        bash "$BUNDLE_DIR/scripts/06-services.sh" || warn "06-services.sh failed"
+        bash "$BUNDLE_DIR/scripts/06-services.sh" || warn "06-services.sh başarısız oldu"
     fi
 
-    info "Updating autostart environment variables"
+    info "Otomatik başlatma ortam değişkenleri güncelleniyor"
     if [[ -f "$BUNDLE_DIR/scripts/10-autostart.sh" ]]; then
-        bash "$BUNDLE_DIR/scripts/10-autostart.sh" || warn "10-autostart.sh failed"
+        bash "$BUNDLE_DIR/scripts/10-autostart.sh" || warn "10-autostart.sh başarısız oldu"
     fi
 
     # The default wallpaper pack is a step of its own in a full install, but an
     # update only runs 03-deploy-configs, this script and 09-system-tweaks, so
     # fetch it from here to keep updates supplied with it. The script is
     # idempotent: it exits on its own once the pack is already present.
-    info "Downloading the default wallpaper pack..."
+    info "Varsayılan duvar kâğıdı paketi indiriliyor..."
     if [[ -f "$BUNDLE_DIR/scripts/03a-wallpapers.sh" ]]; then
-        bash "$BUNDLE_DIR/scripts/03a-wallpapers.sh" || warn "03a-wallpapers.sh failed"
+        bash "$BUNDLE_DIR/scripts/03a-wallpapers.sh" || warn "03a-wallpapers.sh başarısız oldu"
     fi
 fi
 
-info "Building the Caelestia shell..."
+info "Caelestia kabuğu derleniyor..."
 
 if [ ! -d "$SHELL_DIR" ]; then
-    err "Shell directory not found at $SHELL_DIR!"
+    err "Kabuk dizini bulunamadı: $SHELL_DIR!"
     exit 1
 fi
 
 if command -v python3 >/dev/null 2>&1 && [[ -f "$BUNDLE_DIR/.github/scripts/check_qml_deployment.py" ]]; then
     python3 "$BUNDLE_DIR/.github/scripts/check_qml_deployment.py" --source-root "$SHELL_DIR" || {
-        err "QML source compatibility validation failed."
+        err "QML kaynak uyumluluk doğrulaması başarısız oldu."
         exit 1
     }
 fi
@@ -391,9 +391,9 @@ try_download_prebuilt_shell() {
 
     tmp_archive="$(mktemp --suffix=.tar.gz)"
     url=""
-    info "Downloading prebuilt shell artifacts (${tag}, Qt ${qt_abi})..."
+    info "Hazır derlenmiş kabuk dosyaları indiriliyor (${tag}, Qt ${qt_abi})..."
     for asset in "caelestia-kde-${arch}-qt${qt_abi}.tar.gz" "caelestia-shell-${arch}-qt${qt_abi}.tar.gz"; do
-        candidate="https://github.com/caelestia-kde/caelestia/releases/download/${tag}/${asset}"
+        candidate="https://github.com/mmerchin/caelestia-kde/releases/download/${tag}/${asset}"
         if fetch_asset "$candidate" "$tmp_archive" --progress-bar; then
             url="$candidate"
             break
@@ -401,32 +401,32 @@ try_download_prebuilt_shell() {
         rm -f "$tmp_archive"
     done
     if [[ -z "$url" ]]; then
-        warn "No prebuilt shell artifacts published for ${tag} (Qt ${qt_abi}) - falling back to a local build."
+        warn "${tag} (Qt ${qt_abi}) için yayımlanmış hazır kabuk dosyası yok - yerel derlemeye geçiliyor."
         return 1
     fi
 
     checksum_status=0
     verify_download "$url" "$tmp_archive" || checksum_status=$?
     if [[ "$checksum_status" -eq 1 ]]; then
-        warn "Checksum mismatch for $url - falling back to a local build."
+        warn "$url için sağlama toplamı uyuşmuyor - yerel derlemeye geçiliyor."
         rm -f "$tmp_archive"
         return 1
     elif [[ "$checksum_status" -eq 2 ]]; then
-        warn "No published checksum for $url - extracting without verification (SHA-256 $(file_sha256 "$tmp_archive"))."
+        warn "$url için yayımlanmış sağlama toplamı yok - doğrulamadan açılıyor (SHA-256 $(file_sha256 "$tmp_archive"))."
     else
-        ok "Prebuilt shell artifacts match the published checksum."
+        ok "Hazır kabuk dosyaları yayımlanan sağlama toplamıyla eşleşiyor."
     fi
 
     # Nothing above compared the archive against a published hash for the first two
     # cases, and this extraction writes into $HOME/.config and $HOME/.local, so refuse an
     # archive carrying setuid or escaping entries even when there is no hash to check.
     if ! archive_entries_are_safe "$tmp_archive"; then
-        warn "Refusing to extract $url: the archive has setuid, setgid or escaping entries."
+        warn "$url açılmıyor: arşivde setuid, setgid ya da dışarı taşan girdiler var."
         rm -f "$tmp_archive"
         return 1
     fi
 
-    info "Extracting prebuilt shell artifacts..."
+    info "Hazır kabuk dosyaları açılıyor..."
     mkdir -p "$HOME/.local" "$HOME/.config"
     listing="$(mktemp)" || {
         rm -f "$tmp_archive"
@@ -435,13 +435,13 @@ try_download_prebuilt_shell() {
     if ! tar -tzf "$tmp_archive" > "$listing" \
         || ! grep -q '^bin/' "$listing" \
         || ! grep -q '^lib/caelestia/' "$listing"; then
-        warn "Prebuilt shell artifact has no CMake-owned CLI/data tree - falling back to a local build."
+        warn "Hazır kabuk dosyasında CMake’e ait CLI/veri ağacı yok - yerel derlemeye geçiliyor."
         rm -f "$listing" "$tmp_archive"
         return 1
     fi
     if ! tar -C "$HOME/.local" -xzf "$tmp_archive" lib bin \
         || ! tar -C "$HOME/.config" -xzf "$tmp_archive" quickshell; then
-        warn "Failed to extract the prebuilt shell archive"
+        warn "Hazır kabuk arşivi açılamadı"
         rm -f "$listing" "$tmp_archive"
         return 1
     fi
@@ -462,11 +462,11 @@ backup_shell_config() {
 
     local dest
     if ! dest="$(snapshot_dir "$src" "$root" "quickshell-caelestia" 3)"; then
-        err "Could not back up shell configuration into: $root"
+        err "Kabuk yapılandırması şuraya yedeklenemedi: $root"
         return 1
     fi
 
-    info "Backed up shell configuration to $dest"
+    info "Kabuk yapılandırması yedeklendi: $dest"
     return 0
 }
 
@@ -478,27 +478,27 @@ if [[ -z "${CAELESTIA_FORCE_BUILD_SHELL:-}" ]] \
     && command -v curl >/dev/null 2>&1; then
     if try_download_prebuilt_shell; then
         SHELL_PREBUILT=1
-        ok "Using prebuilt shell artifacts from the release."
+        ok "Sürümdeki hazır kabuk dosyaları kullanılıyor."
     fi
 fi
 
 
 if [[ "$SHELL_PREBUILT" -eq 1 ]]; then
-    info "Skipping local shell build; prebuilt artifacts installed."
+    info "Yerel kabuk derlemesi atlanıyor; hazır dosyalar kuruldu."
 else
     if ! linguist_tools_available; then
-        info "Installing Qt Linguist tools for UI translations..."
-        install_linguist_tools "$BASE_DISTRO" || warn "Linguist tools install failed; the shell will stay in English."
+        info "Arayüz çevirileri için Qt Linguist araçları kuruluyor..."
+        install_linguist_tools "$BASE_DISTRO" || warn "Linguist araçları kurulamadı; kabuk İngilizce kalacak."
     fi
 
-    info "Configuring CMake..."
+    info "CMake yapılandırılıyor..."
     prepare_build_dir build
     cmake -G "$CMAKE_GENERATOR" -B build -DCMAKE_BUILD_TYPE=Release -DCAELESTIA_CACHE_DEPS=ON -DCAELESTIA_OFFLINE="${CAELESTIA_OFFLINE:-OFF}" -DCMAKE_INSTALL_PREFIX="$HOME/.local" -DINSTALL_BINDIR="bin" -DINSTALL_DATADIR="lib/caelestia" -DINSTALL_QSCONFDIR="$HOME/.config/quickshell/caelestia" -DINSTALL_LIBDIR="lib/caelestia" -DINSTALL_QMLDIR="lib/qt6/qml" || {
-        err "CMake configuration failed."
+        err "CMake yapılandırması başarısız oldu."
         exit 1
     }
 
-    info "Building with $BUILD_JOBS parallel jobs..."
+    info "$BUILD_JOBS paralel işle derleniyor..."
     BUILD_LOG="${XDG_CACHE_HOME:-$HOME/.cache}/caelestia-kde/shell-build.log"
     mkdir -p "$(dirname "$BUILD_LOG")"
     set +e
@@ -506,14 +506,14 @@ else
     _build_rc=${PIPESTATUS[0]}
     set -e
     if [[ $_build_rc -ne 0 ]]; then
-        err "Build failed. Full log: $BUILD_LOG"
+        err "Derleme başarısız oldu. Günlüğün tamamı: $BUILD_LOG"
         show_build_errors "$BUILD_LOG"
         exit 1
     fi
 
-    info "Installing to user local dir..."
+    info "Kullanıcının yerel dizinine kuruluyor..."
     if ! cmake --install build 2>&1 | tee -a "$BUILD_LOG"; then
-        err "Installation failed. Full log: $BUILD_LOG"
+        err "Kurulum başarısız oldu. Günlüğün tamamı: $BUILD_LOG"
         exit 1
     fi
 
@@ -599,15 +599,15 @@ ws_leave_effect_off() {
         kwriteconfig6 --file kwinrc --group Plugins --key kwin_workspace_trackerEnabled false
     fi
     qdbus6 org.kde.KWin /KWin reconfigure 2>/dev/null || true
-    info "Workspace tracking is off until the effect can be installed."
+    info "Efekt kurulabilene kadar çalışma alanı izleme kapalı."
 }
 
-info "Building and installing workspace-tracker KWin Effect..."
+info "workspace-tracker KWin efekti derlenip kuruluyor..."
 ws_target_kwin_ver="$(kwin_plugin_version)"
 if ws_prev_built="$(ws_built_effect 2>/dev/null)"; then
     if [[ -n "$ws_target_kwin_ver" && "$ws_target_kwin_ver" != "unknown" ]] \
         && [[ "$(effect_kwin_version "$ws_prev_built")" != "$ws_target_kwin_ver" ]]; then
-        info "KWin version changed ($ws_target_kwin_ver) — cleaning workspace-tracker build cache..."
+        info "KWin sürümü değişti ($ws_target_kwin_ver) — workspace-tracker derleme önbelleği temizleniyor..."
         rm -rf kwin-effects/workspace-tracker/build
     fi
 fi
@@ -617,20 +617,20 @@ WS_RECONFIGURE=1
 if cmake -G "$CMAKE_GENERATOR" -B kwin-effects/workspace-tracker/build -S kwin-effects/workspace-tracker -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr >/dev/null; then
     WS_BUILD_LOG="${XDG_CACHE_HOME:-$HOME/.cache}/caelestia-kde/workspace-tracker-build.log"
     if ! caelestia_build cmake --build kwin-effects/workspace-tracker/build -j"$BUILD_JOBS" -- -l "$BUILD_LOAD" >"$WS_BUILD_LOG" 2>&1; then
-        warn "Workspace tracker build failed. Full log: $WS_BUILD_LOG"
+        warn "Çalışma alanı izleyici derlenemedi. Günlüğün tamamı: $WS_BUILD_LOG"
         show_build_errors "$WS_BUILD_LOG"
     elif ws_effect_up_to_date; then
-        info "Workspace tracker already up to date; skipping system install."
+        info "Çalışma alanı izleyici zaten güncel; sistem kurulumu atlanıyor."
         WS_INSTALLED=1
         WS_RECONFIGURE=0
     elif ! install_staged_tree / cmake --install "$PWD/kwin-effects/workspace-tracker/build"; then
-        warn "Workspace tracker system installation failed."
+        warn "Çalışma alanı izleyicinin sistem kurulumu başarısız oldu."
     else
         WS_INSTALLED=1
         ws_record_install
     fi
 else
-    warn "Workspace tracker configuration failed; skipping KWin effect build."
+    warn "Çalışma alanı izleyici yapılandırılamadı; KWin efekti derlemesi atlanıyor."
 fi
 
 if [[ $WS_INSTALLED -eq 1 ]]; then
@@ -640,7 +640,7 @@ if [[ $WS_INSTALLED -eq 1 ]]; then
     if [[ $WS_RECONFIGURE -eq 1 ]]; then
         qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.loadEffect kwin_workspace_tracker 2>/dev/null || true
         qdbus6 org.kde.KWin /KWin reconfigure 2>/dev/null || true
-        ok "Installed workspace-tracker to KDE."
+        ok "workspace-tracker KDE’ye kuruldu."
     fi
 else
     ws_leave_effect_off
@@ -664,7 +664,7 @@ QML_MODULES=(
 for module in "${QML_MODULES[@]}"; do
     module_dir="$QML_BASE/$module"
     if [[ ! -f "$module_dir/qmldir" ]]; then
-        err "Missing QML module metadata: $module_dir/qmldir"
+        err "QML modül üst verisi eksik: $module_dir/qmldir"
         exit 1
     fi
 
@@ -672,7 +672,7 @@ for module in "${QML_MODULES[@]}"; do
     plugin_files=("$module_dir"/*.so)
     shopt -u nullglob
     if [[ ${#plugin_files[@]} -eq 0 ]]; then
-        err "Missing QML plugin library in $module_dir"
+        err "$module_dir içinde QML eklenti kitaplığı eksik"
         exit 1
     fi
 done
@@ -683,12 +683,12 @@ export QML2_IMPORT_PATH="$QML_BASE${QML2_IMPORT_PATH:+:$QML2_IMPORT_PATH}"
 # rather than read from next to the shell, because a source install keeps the shell in
 # the user's home: pkexec handed a path from there would run this user's code as root
 # behind a prompt for a feature they did ask for.
-info "Installing the privileged helpers..."
+info "Yetkili yardımcılar kuruluyor..."
 for helper in quickshare_setup.sh ollama_setup.sh; do
     if installed_helper="$(install_privileged_helper "$BUNDLE_DIR/shell/scripts/$helper")"; then
-        ok "Privileged helper installed to $installed_helper"
+        ok "Yetkili yardımcı kuruldu: $installed_helper"
     else
-        warn "Could not install $helper as a root-owned helper; the matching feature will ask for a manual run."
+        warn "$helper root’a ait yardımcı olarak kurulamadı; ilgili özellik elle çalıştırma isteyecek."
     fi
 done
 
@@ -697,15 +697,15 @@ write_shell_environment
 mkdir -p ~/.local/bin ~/.config/systemd/user
 
 install -m 644 "$BUNDLE_DIR/scripts/lib/update-state.sh" "$(install_lib_dir)/update-state.sh"
-info "Installing the update-checker units..."
+info "Güncelleme denetleyicisi birimleri kuruluyor..."
 install -m 644 "$BUNDLE_DIR/src/systemd/caelestia-update-checker.service" ~/.config/systemd/user/caelestia-update-checker.service
 install -m 644 "$BUNDLE_DIR/src/systemd/caelestia-update-checker.timer" ~/.config/systemd/user/caelestia-update-checker.timer
 if [[ -n "${XDG_RUNTIME_DIR:-}" ]]; then
     systemctl --user daemon-reload || true
     systemctl --user enable --now caelestia-update-checker.timer || true
-    ok "Update-checker timer enabled"
+    ok "Güncelleme denetleyicisi zamanlayıcısı etkinleştirildi"
 else
-    info "Skipping update-checker timer setup (no XDG_RUNTIME_DIR)"
+    info "Güncelleme denetleyicisi zamanlayıcısı kurulumu atlanıyor (XDG_RUNTIME_DIR yok)"
 fi
 
 DEST_DIR="$HOME/.config/quickshell/caelestia/assets/icons/yet-another-monochrome-icon-set"
@@ -719,10 +719,10 @@ mkdir -p "$TMP_DIR"
 if rsync -a --chmod=u+w --exclude='.git' "$BUNDLE_DIR/src/yet-another-monochrome-icon-set/" "$TMP_DIR/"; then
     rm -rf "$DEST_DIR"
     mv "$TMP_DIR" "$DEST_DIR"
-    info "Yet another monochrome icon set copied successfully."
+    info "Yet another monochrome simge seti başarıyla kopyalandı."
 else
     rm -rf "$TMP_DIR"
-    warn "Failed to copy yet-another-monochrome-icon-set."
+    warn "yet-another-monochrome-icon-set kopyalanamadı."
 fi
 
 record_installed_revision "$BUNDLE_DIR" "$HOME/.config/quickshell/caelestia" || true
@@ -737,9 +737,9 @@ if [[ "${CAELESTIA_SKIP_DEPLOY:-0}" == "0" && "${APPLY_LOCKSCREEN:-true}" != "fa
         configure_lockscreen_greeter || true
     fi
 elif [[ "${APPLY_LOCKSCREEN:-true}" == "false" ]]; then
-    skip "Lock screen greeter disabled by user choice."
+    skip "Kilit ekranı karşılayıcısı kullanıcı tercihiyle kapalı."
 else
-    info "KDE Lock Screen installation and configuration skipped."
+    info "KDE kilit ekranı kurulumu ve yapılandırması atlandı."
 fi
 
-ok "Caelestia Shell and KDE Bridges built and installed successfully to user directory."
+ok "Caelestia kabuğu ve KDE köprüleri derlenip kullanıcı dizinine başarıyla kuruldu."

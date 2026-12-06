@@ -189,7 +189,7 @@ test_no_checksum_warns_on_stderr() {
     err="$(installer_stderr_with_status 2)"
 
     case "$err" in
-        *"No published checksum"*) ;;
+        *"yayımlanmış sağlama toplamı yok"*) ;;
         *) fail "the reason should still be reported, on stderr; got: $err" ;;
     esac
 }

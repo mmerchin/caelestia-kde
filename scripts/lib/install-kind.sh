@@ -16,7 +16,7 @@ install_kind() {
     esac
 
     if [[ -z "$CAELESTIA_INSTALL_KIND_SOURCED_DIR" ]]; then
-        printf '[ERR]   cannot resolve the directory %s was sourced from\n' "${BASH_SOURCE[0]}" >&2
+        printf '[ERR]   %s dosyasının yüklendiği dizin çözümlenemiyor\n' "${BASH_SOURCE[0]}" >&2
         return 1
     fi
 

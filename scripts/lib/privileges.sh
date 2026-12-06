@@ -115,9 +115,9 @@ caelestia_sudo() {
     local method
     if ! method="$(caelestia_sudo_method)"; then
         if declare -F err >/dev/null; then
-            err "Cannot elevate privileges. Install ksshaskpass or pkexec, or run from a terminal."
+            err "Yetki yükseltilemiyor. ksshaskpass ya da pkexec kurun veya bir terminalden çalıştırın."
         else
-            echo "  [ERR]   Cannot elevate privileges." >&2
+            echo "  [ERR]   Yetki yükseltilemiyor." >&2
         fi
         return 1
     fi

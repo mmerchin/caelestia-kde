@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-BUNDLE_DIR="${BUNDLE_DIR:?BUNDLE_DIR not set}"
+BUNDLE_DIR="${BUNDLE_DIR:?BUNDLE_DIR ayarlı değil}"
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/caelestia-kde"
 BACKUP_DIR_FILE="$CACHE_DIR/backup-dir.txt"
 PROFILE_NAME="caelestia-preinstall"
@@ -21,21 +21,21 @@ ensure_konsave() {
     fi
 
     if ! command -v python3 >/dev/null 2>&1; then
-        die "python3 is required to install konsave."
+        die "konsave kurmak için python3 gerekli."
     fi
 
-    info "Installing konsave for KDE profile backups..."
+    info "KDE profil yedekleri için konsave kuruluyor..."
     if [[ ! -x "$KONSAVE_VENV_DIR/bin/konsave" ]]; then
         python3 -m venv "$KONSAVE_VENV_DIR" >/dev/null 2>&1 ||
-            die "Failed to create a local virtual environment for konsave."
+            die "konsave için yerel sanal ortam oluşturulamadı."
         "$KONSAVE_VENV_DIR/bin/python" -m pip install --upgrade pip >/dev/null 2>&1 || true
         "$KONSAVE_VENV_DIR/bin/python" -m pip install --upgrade konsave >/dev/null 2>&1 ||
-            die "Failed to install konsave."
+            die "konsave kurulamadı."
     fi
 
     KONSAVE_BIN="$KONSAVE_VENV_DIR/bin/konsave"
 
-    [[ -x "$KONSAVE_BIN" ]] || die "konsave is still unavailable after installation."
+    [[ -x "$KONSAVE_BIN" ]] || die "konsave kurulumdan sonra hâlâ kullanılamıyor."
 }
 
 restore_user_konsave_conf() {
@@ -55,7 +55,7 @@ if [[ -f "$USER_KONSAVE_CONF" ]]; then
 fi
 
 trap restore_user_konsave_conf EXIT
-info "Backing up current KDE configuration with konsave..."
+info "Geçerli KDE yapılandırması konsave ile yedekleniyor..."
 
 mkdir -p "$CACHE_DIR"
 BACKUP_DIR="$BUNDLE_DIR/backups/$(date +%Y%m%d_%H%M%S)"
@@ -105,16 +105,16 @@ EOF
 
 "$KONSAVE_BIN" -r "$PROFILE_NAME" -f >/dev/null 2>&1 || true
 
-info "Saving konsave profile '$PROFILE_NAME'..."
-"$KONSAVE_BIN" -s "$PROFILE_NAME" -f >/dev/null 2>&1 || die "Failed to save the current KDE profile."
+info "konsave profili '$PROFILE_NAME' kaydediliyor..."
+"$KONSAVE_BIN" -s "$PROFILE_NAME" -f >/dev/null 2>&1 || die "Geçerli KDE profili kaydedilemedi."
 
-info "Exporting konsave profile to $BACKUP_DIR..."
+info "konsave profili $BACKUP_DIR konumuna aktarılıyor..."
 "$KONSAVE_BIN" -e "$PROFILE_NAME" -d "$BACKUP_DIR" -n "$PROFILE_NAME" -f >/dev/null 2>&1 ||
-    die "Failed to export the KDE profile backup."
+    die "KDE profil yedeği dışa aktarılamadı."
 
 archive_path="$(find "$BACKUP_DIR" -maxdepth 1 -type f -name '*.knsv' | head -n 1)"
 if [[ -z "$archive_path" ]]; then
-    die "konsave completed but no .knsv archive was produced."
+    die "konsave tamamlandı ama .knsv arşivi oluşmadı."
 fi
 
-ok "KDE settings backed up to $(basename "$archive_path")"
+ok "KDE ayarları yedeklendi: $(basename "$archive_path")"

@@ -1,68 +1,67 @@
-# Upstream sync
+# Üst projeyle eşitleme
 
-The `shell/` directory is the vendored shell - a fork of the upstream shell
-(`caelestia-dots/shell`). This document is the process for keeping the two in
-sync.
+`shell/` dizini gömülü kabuktur: üst projedeki kabuğun (`caelestia-dots/shell`) bir
+çatalı. Bu belge, ikisini eşit tutma sürecini anlatır.
 
-## Goal
+## Amaç
 
-Take upstream improvements wherever they are portable, and keep our KDE
-adaptations on top, without ever losing KDE-only work. Upstream is the source
-of features; this repo is the KDE port.
+Taşınabilir olan her yerde üst projedeki iyileştirmeleri almak ve KDE uyarlamalarımızı
+bunların üstünde tutmak; bunu yaparken yalnızca KDE'ye özgü çalışmayı hiçbir zaman
+kaybetmemek. Özelliklerin kaynağı üst projedir; bu depo ise KDE uyarlamasıdır.
 
-## The two anchors
+## İki dayanak
 
-- `upstream` - the git remote pointing at `caelestia-dots/shell`. The source
-  of truth.
-- `mirror/upstream` - a local branch mirroring `upstream/main`. The snapshot
-  the sync tool compares against.
+- `upstream` - `caelestia-dots/shell` deposunu gösteren git uzak deposu. Doğruluğun
+  kaynağı.
+- `mirror/upstream` - `upstream/main` dalını yansıtan yerel dal. Eşitleme aracının
+  karşılaştırdığı anlık görüntü.
 
-## The sync report
+## Eşitleme raporu
 
-`python tools/sync-shell.py fetch` refreshes both anchors.
+`python tools/sync-shell.py fetch` iki dayanağı da yeniler.
 
-`python tools/sync-shell.py report` compares `shell/` against
-`upstream/main` and sorts every file into four buckets:
+`python tools/sync-shell.py report`, `shell/` dizinini `upstream/main` ile karşılaştırır
+ve her dosyayı dört gruptan birine ayırır:
 
-| bucket | meaning | action |
+| grup | anlamı | yapılacak |
 | --- | --- | --- |
-| in sync | identical on both sides | nothing |
-| kde-only | exists only in `shell/` | never touched by a sync |
-| missing | exists only upstream | candidate to bring down |
-| diverged | exists in both, different | triage per file |
+| in sync | iki tarafta da aynı | hiçbir şey |
+| kde-only | yalnızca `shell/` içinde var | eşitleme hiç dokunmaz |
+| missing | yalnızca üst projede var | alınmaya aday |
+| diverged | iki tarafta da var, farklı | dosya dosya değerlendirilir |
 
-`--full` shows every diverged file; the default shows the first 60.
+`--full` ayrışan her dosyayı gösterir; varsayılan olarak ilk 60 dosya gösterilir.
 
-## Per-release checklist
+## Sürüm öncesi kontrol listesi
 
-Before each release, on a clean branch:
+Her sürümden önce, temiz bir dalda:
 
 1. `python tools/sync-shell.py fetch`
 2. `python tools/sync-shell.py report --full`
-3. For every missing file: decide bring down or skip.
-4. For every diverged file: decide which side wins. Ask: is our version a KDE
-   adaptation, or is it stale against upstream?
-5. Bring chosen files with `python tools/sync-shell.py bring <path>...`.
-6. Adapt, build, and test. Commit with the upstream commit reference.
-7. Never sync repo metadata: `.github`, `nix`, `flake.*`, `README.md`, and
-   assets unless a feature needs them.
+3. Eksik her dosya için: alınacak mı, atlanacak mı karar verin.
+4. Ayrışan her dosya için: hangi tarafın kazanacağına karar verin. Şunu sorun: bizim
+   sürümümüz bir KDE uyarlaması mı, yoksa üst projeye göre eskimiş mi?
+5. Seçilen dosyaları `python tools/sync-shell.py bring <yol>...` ile alın.
+6. Uyarlayın, derleyin ve test edin. Üst projedeki commit'e atıf yaparak commit'leyin.
+7. Depo üst verilerini asla eşitlemeyin: bir özellik gerektirmedikçe `.github`, `nix`,
+   `flake.*`, `README.md` ve varlık dosyaları.
 
-## Bring and adapt
+## Alma ve uyarlama
 
-`bring` copies upstream files into `shell/` verbatim. After bringing, the
-real work is adaptation:
+`bring`, üst projedeki dosyaları `shell/` içine olduğu gibi kopyalar. Aldıktan sonraki
+asıl iş uyarlamadır:
 
-- portable QML: usually just resolving imports and page registration.
-- Hyprland-coupled QML: add a KWin shim behind the same service interface.
-- C++: ported by hand; never brought blindly.
+- taşınabilir QML: genellikle yalnızca içe aktarmaları ve sayfa kaydını çözmek.
+- Hyprland'e bağlı QML: aynı hizmet arayüzünün arkasına bir KWin ara katmanı eklemek.
+- C++: elle taşınır; asla körü körüne alınmaz.
 
-`bring` refuses to overwrite a file that already exists locally unless you
-pass `--force`.
+`bring`, yerelde zaten var olan bir dosyanın üzerine `--force` vermediğiniz sürece yazmaz.
 
-## Rules
+## Kurallar
 
-- kde-only files are ours. A sync must not delete or overwrite them.
-- The C++ plugin (`shell/plugin`) is a KDE rewrite; treat upstream C++ as a
-  manual port, not an auto-sync.
-- Hyprland coupling is concentrated in a small number of services; keep a
-  shim there rather than forking whole modules.
+- Yalnızca KDE'ye özgü (kde-only) dosyalar bizimdir. Bir eşitleme bunları silmemeli ya da
+  üzerlerine yazmamalıdır.
+- C++ eklentisi (`shell/plugin`) bir KDE yeniden yazımıdır; üst projedeki C++ kodunu
+  otomatik eşitleme olarak değil, elle yapılan bir taşıma olarak ele alın.
+- Hyprland bağımlılığı az sayıda hizmette toplanmıştır; modüllerin tamamını çatallamak
+  yerine ara katmanı orada tutun.

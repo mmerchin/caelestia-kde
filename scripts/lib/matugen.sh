@@ -55,7 +55,7 @@ cleanup_legacy_cargo_matugen() {
         local local_ver
         local_ver="$(/usr/local/bin/matugen --version 2>/dev/null | grep -oE '[0-9]+(\.[0-9]+)+' | head -n1 || true)"
         if [[ -z "$local_ver" || "$(printf '%s\n%s\n' "4.2" "$local_ver" | sort -V | head -n1)" != "4.2" ]] || package_present matugen; then
-            info "Removing legacy /usr/local/bin/matugen binary..."
+            info "Eski /usr/local/bin/matugen ikili dosyası kaldırılıyor..."
             caelestia_sudo rm -f "/usr/local/bin/matugen"
         fi
     fi
@@ -63,7 +63,7 @@ cleanup_legacy_cargo_matugen() {
         local cargo_ver
         cargo_ver="$("$HOME/.cargo/bin/matugen" --version 2>/dev/null | grep -oE '[0-9]+(\.[0-9]+)+' | head -n1 || true)"
         if [[ -z "$cargo_ver" || "$(printf '%s\n%s\n' "4.2" "$cargo_ver" | sort -V | head -n1)" != "4.2" ]] || package_present matugen; then
-            info "Removing legacy Cargo matugen binary..."
+            info "Eski Cargo matugen ikili dosyası kaldırılıyor..."
             if command -v cargo >/dev/null 2>&1; then
                 cargo uninstall matugen >/dev/null 2>&1 || true
             fi
@@ -74,7 +74,7 @@ cleanup_legacy_cargo_matugen() {
 }
 
 install_matugen_github() {
-    info "Fetching matugen $MATUGEN_VERSION binary from GitHub releases..."
+    info "matugen $MATUGEN_VERSION ikili dosyası GitHub sürümlerinden indiriliyor..."
     local arch carch="x86_64"
     arch="$(uname -m 2>/dev/null || echo "x86_64")"
     case "$arch" in
@@ -105,7 +105,7 @@ install_matugen_github() {
     # path writes outside the directory it is handed. Nothing in it is needed with the
     # owner or the mode the archive carries either.
     if ! archive_entries_are_safe "$archive"; then
-        warn "Refusing to unpack $dl_url: the archive has setuid, setgid or escaping entries."
+        warn "$dl_url açılmayacak: arşivde setuid, setgid ya da dışarı taşan girdiler var."
         rm -rf "$tmpdir"
         return 1
     fi
@@ -116,13 +116,13 @@ install_matugen_github() {
         if regular_file "$tmpdir/matugen"; then
             if caelestia_sudo install -m 755 "$tmpdir/matugen" /usr/local/bin/matugen 2>/dev/null; then
                 rm -rf "$tmpdir"
-                ok "matugen installed successfully to /usr/local/bin from GitHub release."
+                ok "matugen GitHub sürümünden /usr/local/bin konumuna başarıyla kuruldu."
                 return 0
             fi
             mkdir -p "$HOME/.local/bin"
             install -m 755 "$tmpdir/matugen" "$HOME/.local/bin/matugen"
             rm -rf "$tmpdir"
-            ok "matugen installed successfully to $HOME/.local/bin from GitHub release."
+            ok "matugen GitHub sürümünden $HOME/.local/bin konumuna başarıyla kuruldu."
             return 0
         fi
     fi
@@ -132,7 +132,7 @@ install_matugen_github() {
 }
 
 install_matugen_cargo() {
-    info "Attempting to install matugen via Cargo..."
+    info "matugen Cargo ile kurulmaya çalışılıyor..."
     export PATH="$HOME/.cargo/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
 
     if ! command -v cargo >/dev/null 2>&1; then
@@ -149,17 +149,17 @@ install_matugen_cargo() {
         esac
 
         if ! command -v cargo >/dev/null 2>&1; then
-            info "Installing Rust toolchain via rustup..."
+            info "Rust araç zinciri rustup ile kuruluyor..."
             # The installer is written to a file this user named rather than piped into a
             # shell, so a transfer that stops halfway cannot leave half a script executing
             # and the hash of the one that does run ends up in the log.
             local rustup_script
             rustup_script="$(mktemp)"
             if fetch_asset https://sh.rustup.rs "$rustup_script" --proto '=https' --tlsv1.2 2>/dev/null; then
-                info "rustup installer SHA-256: $(file_sha256 "$rustup_script")"
+                info "rustup kurulum betiği SHA-256: $(file_sha256 "$rustup_script")"
                 sh -s -- -y --default-toolchain stable --profile minimal < "$rustup_script" || true
             else
-                warn "Could not download the rustup installer; install Rust yourself from https://rustup.rs and re-run the installer."
+                warn "rustup kurulum betiği indirilemedi; Rust'ı https://rustup.rs adresinden kendiniz kurup kurulumu yeniden çalıştırın."
             fi
             rm -f "$rustup_script"
             export PATH="$HOME/.cargo/bin:$PATH"
@@ -185,30 +185,30 @@ install_matugen_cargo() {
         if command -v fish >/dev/null 2>&1; then
             fish -c 'fish_add_path ~/.cargo/bin' >/dev/null 2>&1 || true
         fi
-        ok "matugen installed successfully via Cargo."
+        ok "matugen Cargo ile başarıyla kuruldu."
         return 0
     fi
 
-    err "Failed to install matugen via Cargo."
+    err "matugen Cargo ile kurulamadı."
     return 1
 }
 
 install_matugen_fedora() {
-    info "Installing/updating matugen from COPR (avengemedia/danklinux)..."
+    info "matugen COPR (avengemedia/danklinux) üzerinden kuruluyor/güncelleniyor..."
     if caelestia_sudo dnf copr enable -y avengemedia/danklinux && (caelestia_sudo dnf install -y matugen || caelestia_sudo dnf upgrade -y matugen); then
         if package_present matugen; then
             cleanup_legacy_cargo_matugen
-            ok "matugen is installed via dnf (avengemedia/danklinux)."
+            ok "matugen dnf (avengemedia/danklinux) ile kurulu."
             return 0
         fi
     fi
 
-    warn "COPR installation failed; attempting GitHub release fallback for Fedora..."
+    warn "COPR kurulumu başarısız oldu; Fedora için GitHub sürümü yedek yolu deneniyor..."
     if install_matugen_github; then
         return 0
     fi
 
-    warn "GitHub release download failed or unavailable; attempting Cargo fallback for Fedora..."
+    warn "GitHub sürümü indirilemedi ya da kullanılamıyor; Fedora için Cargo yedek yolu deneniyor..."
     install_matugen_cargo
 }
 
@@ -217,7 +217,7 @@ install_matugen_debian() {
         return 0
     fi
 
-    warn "GitHub release download failed or unavailable; attempting Cargo fallback for Debian..."
+    warn "GitHub sürümü indirilemedi ya da kullanılamıyor; Debian için Cargo yedek yolu deneniyor..."
     install_matugen_cargo
 }
 
@@ -226,47 +226,47 @@ ensure_matugen() {
     case "${BASE_DISTRO:-unknown}" in
         fedora)
             if package_present matugen && matugen_present; then
-                ok "matugen is installed."
+                ok "matugen kurulu."
                 return 0
             fi
             install_matugen_fedora
             ;;
         arch)
             if matugen_present; then
-                ok "matugen is installed."
+                ok "matugen kurulu."
                 return 0
             fi
             if command -v yay >/dev/null 2>&1 && yay -S --needed --noconfirm matugen; then
-                ok "matugen is installed via yay."
+                ok "matugen yay ile kurulu."
                 return 0
             fi
             if caelestia_sudo pacman -S --needed --noconfirm matugen 2>/dev/null; then
-                ok "matugen is installed via pacman."
+                ok "matugen pacman ile kurulu."
                 return 0
             fi
-            warn "Arch package managers failed; attempting GitHub release fallback for Arch..."
+            warn "Arch paket yöneticileri başarısız oldu; Arch için GitHub sürümü yedek yolu deneniyor..."
             if install_matugen_github; then
                 return 0
             fi
-            warn "GitHub release download failed or unavailable; attempting Cargo fallback for Arch..."
+            warn "GitHub sürümü indirilemedi ya da kullanılamıyor; Arch için Cargo yedek yolu deneniyor..."
             install_matugen_cargo
             ;;
         debian)
             if matugen_present; then
-                ok "matugen is installed."
+                ok "matugen kurulu."
                 return 0
             fi
             install_matugen_debian
             ;;
         *)
             if matugen_present; then
-                ok "matugen is installed."
+                ok "matugen kurulu."
                 return 0
             fi
             if install_matugen_github || install_matugen_cargo; then
                 return 0
             fi
-            warn "matugen is not installed: wallpapers and schemes cannot generate a palette."
+            warn "matugen kurulu değil: duvar kâğıtları ve şemalar renk paleti oluşturamaz."
             record_failed_package "matugen" 2>/dev/null || true
             return 1
             ;;

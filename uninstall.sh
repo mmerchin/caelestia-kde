@@ -21,15 +21,26 @@ section() {
     echo "-------------------------------------------------------------"
 }
 
+# Accepts the English and the Turkish yes; anything else (including empty) is no.
+answer_is_yes() {
+    case "$1" in
+        y|Y|yes|Yes|YES|e|E|evet|Evet|EVET) return 0 ;;
+    esac
+    case "${1,,}" in
+        y|yes|e|evet) return 0 ;;
+    esac
+    return 1
+}
+
 if [[ "$BASE_DISTRO" == "unknown" ]]; then
-    echo "Could not detect distribution. Select base:"
-    echo "  1) Arch-based   2) Fedora-based   3) Debian-based   4) Exit"
-    read -r -p "Choice [1-4]: " _dc
+    echo "Dağıtım algılanamadı. Temel dağıtımı seçin:"
+    echo "  1) Arch tabanlı   2) Fedora tabanlı   3) Debian tabanlı   4) Çık"
+    read -r -p "Seçim [1-4]: " _dc
     case "$_dc" in
         1) BASE_DISTRO="arch" ;;
         2) BASE_DISTRO="fedora" ;;
         3) BASE_DISTRO="debian" ;;
-        *) die "Exiting." ;;
+        *) die "Çıkılıyor." ;;
     esac
 fi
 
@@ -42,26 +53,26 @@ cat << 'EOF'
   \_____\__,_|\___/|_|\___||___/\__|_|\__,_|
 EOF
 echo "+------------------------------------------------------------------+"
-echo "|                       CAELESTIA UNINSTALLER                       |"
+echo "|                    CAELESTIA KALDIRMA ARACI                      |"
 echo "+------------------------------------------------------------------+"
 echo
-echo " This will remove Caelestia shell files and configs."
-echo " Backups in $BUNDLE_DIR/backups/ can be restored during uninstall."
+echo " Bu işlem Caelestia kabuk dosyalarını ve yapılandırmalarını kaldırır."
+echo " $BUNDLE_DIR/backups/ içindeki yedekler kaldırma sırasında geri yüklenebilir."
 echo
 
-caelestia_prime_sudo || die "Failed to obtain sudo privileges."
+caelestia_prime_sudo || die "sudo yetkileri alınamadı."
 trap 'caelestia_stop_sudo_keepalive; true' EXIT
 
 echo
-read -r -p "Are you sure you want to uninstall Caelestia? [y/N]: " _confirm
-[[ "${_confirm,,}" == "y" || "${_confirm,,}" == "yes" ]] || die "Uninstall cancelled."
+read -r -p "Caelestia'yı kaldırmak istediğinizden emin misiniz? [e/H]: " _confirm
+answer_is_yes "$_confirm" || die "Kaldırma iptal edildi."
 
 echo
-echo "Remove installed packages as well? This will uninstall"
-echo "tools like foot, btop, fastfetch, and others."
-read -r -p "Remove packages? [y/N]: " _remove_pkgs
+echo "Kurulan paketler de kaldırılsın mı? Bu işlem foot, btop,"
+echo "fastfetch gibi araçları ve diğerlerini kaldırır."
+read -r -p "Paketler kaldırılsın mı? [e/H]: " _remove_pkgs
 REMOVE_PACKAGES=false
-[[ "${_remove_pkgs,,}" == "y" || "${_remove_pkgs,,}" == "yes" ]] && REMOVE_PACKAGES=true
+answer_is_yes "$_remove_pkgs" && REMOVE_PACKAGES=true
 
 SELECTED_BACKUP=""
 SELECTED_KNSV=""
@@ -74,7 +85,7 @@ if [[ -d "$BUNDLE_DIR/backups" ]]; then
     mapfile -t backups < <(find "$BUNDLE_DIR/backups" -mindepth 1 -maxdepth 1 -type d -name '[0-9]*_[0-9]*' | sort -r)
     if [[ ${#backups[@]} -gt 0 ]]; then
         echo
-        echo "Available backups to restore from:"
+        echo "Geri yüklenebilecek yedekler:"
         for i in "${!backups[@]}"; do
             bdir="${backups[$i]}"
             bname="$(basename "$bdir")"
@@ -89,15 +100,15 @@ if [[ -d "$BUNDLE_DIR/backups" ]]; then
             if [[ -f "$bdir/previous_shell.txt" ]]; then
                 prev_shell="$(cat "$bdir/previous_shell.txt")"
                 prev_shell_name="$(basename "$prev_shell")"
-                tag="${tag} [Shell: ${prev_shell_name}]"
+                tag="${tag} [Kabuk: ${prev_shell_name}]"
             fi
 
             echo "  $((i+1))) $formatted_date$tag"
         done
-        echo "  0) None (Do not restore from backup)"
+        echo "  0) Hiçbiri (yedekten geri yükleme)"
 
         while true; do
-            read -r -p "Select a backup to restore [1]: " _bsel
+            read -r -p "Geri yüklenecek yedeği seçin [1]: " _bsel
             _bsel="${_bsel:-1}"
             if [[ "$_bsel" == "0" ]]; then
                 SELECTED_BACKUP=""
@@ -112,18 +123,18 @@ if [[ -d "$BUNDLE_DIR/backups" ]]; then
                 # happened to be present.
                 if [[ -f "$SELECTED_BACKUP/.config/quickshell/caelestia/shell.qml" ]]; then
                     echo
-                    warn "The selected backup contains Caelestia configurations."
-                    echo "   Restoring this backup will NOT revert to a clean KDE desktop!"
-                    echo "    Instead, it will restore a previous Caelestia state."
-                    read -r -p "Are you sure you want to restore this backup? [y/N]: " _cwarn
-                    if [[ "${_cwarn,,}" != "y" && "${_cwarn,,}" != "yes" ]]; then
-                        echo "  Backup selection cancelled. Please select again."
+                    warn "Seçilen yedek Caelestia yapılandırmaları içeriyor."
+                    echo "   Bu yedeği geri yüklemek temiz bir KDE masaüstüne DÖNDÜRMEZ!"
+                    echo "    Bunun yerine önceki bir Caelestia durumunu geri yükler."
+                    read -r -p "Bu yedeği geri yüklemek istediğinizden emin misiniz? [e/H]: " _cwarn
+                    if ! answer_is_yes "$_cwarn"; then
+                        echo "  Yedek seçimi iptal edildi. Lütfen yeniden seçin."
                         continue
                     fi
                 fi
                 break
             else
-                echo "Invalid selection."
+                echo "Geçersiz seçim."
             fi
         done
     fi
@@ -143,7 +154,7 @@ ensure_konsave() {
         return 1
     fi
 
-    info "Installing konsave for KDE profile restore..."
+    info "KDE profilini geri yüklemek için konsave kuruluyor..."
     KONSAVE_VENV_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/caelestia-kde/konsave-venv"
     if [[ ! -x "$KONSAVE_VENV_DIR/bin/konsave" ]]; then
         python3 -m venv "$KONSAVE_VENV_DIR" >/dev/null 2>&1 || return 1
@@ -171,7 +182,7 @@ restore_or_remove() {
     # editing after install - deleting one because no backup exists destroys work
     # that has nothing to do with Caelestia.
     if [[ -z "$backup_path" && -d "$target" ]]; then
-        skip "No backup for $name - left in place (remove $target manually if you want it gone)"
+        skip "$name için yedek yok - yerinde bırakıldı (kaldırmak isterseniz $target konumunu elle silin)"
         return 0
     fi
 
@@ -179,18 +190,18 @@ restore_or_remove() {
 
     if [[ -n "$backup_path" ]]; then
         if cp -r "$backup_path" "$target"; then
-            ok "Restored $name from backup"
+            ok "$name yedekten geri yüklendi"
         else
-            warn "Failed to restore $name from backup - $target is now missing"
+            warn "$name yedekten geri yüklenemedi - $target artık yok"
         fi
     else
         # No backup and no directory: a file the installer created itself, so
         # there is nothing of the user's to lose.
-        skip "No backup for $name - removed without restore"
+        skip "$name için yedek yok - geri yüklenmeden kaldırıldı"
     fi
 }
 
-section "Step 0 - Put the Plasma Desktop Back"
+section "Adım 0 - Plasma Masaüstünü Geri Getir"
 
 # The shell draws the bar, the panels and the background itself, and this install
 # points plasmashell at Caelestia's own shell package, which has no panel of its
@@ -204,17 +215,17 @@ caelestia_restore_plasma_desktop() {
     kwriteconfig6 --file plasmashellrc --group Shell --key ShellPackage --delete 2>/dev/null || true
 
     if systemctl --user restart plasma-plasmashell.service >/dev/null 2>&1; then
-        ok "Restarted plasmashell on the stock Plasma shell"
+        ok "plasmashell standart Plasma kabuğuyla yeniden başlatıldı"
     elif pgrep -x plasmashell >/dev/null 2>&1; then
         plasmashell --replace >/dev/null 2>&1 &
-        ok "Restarted plasmashell on the stock Plasma shell"
+        ok "plasmashell standart Plasma kabuğuyla yeniden başlatıldı"
     else
         plasmashell >/dev/null 2>&1 &
-        ok "Started plasmashell on the stock Plasma shell"
+        ok "plasmashell standart Plasma kabuğuyla başlatıldı"
     fi
 
     if [[ -z "$qdbus_bin" ]]; then
-        skip "No qdbus found - cannot check for a default panel"
+        skip "qdbus bulunamadı - varsayılan panel denetlenemiyor"
         return 0
     fi
 
@@ -224,31 +235,31 @@ caelestia_restore_plasma_desktop() {
     local i
     for i in {1..20}; do
         "$qdbus_bin" org.kde.plasmashell /PlasmaShell evaluateScript "$(stock_panel_script)" 2>/dev/null && {
-            ok "Confirmed the Plasma desktop has a panel"
+            ok "Plasma masaüstünde bir panel olduğu doğrulandı"
             return 0
         }
         sleep 0.5
     done
 
-    warn "Could not add a default panel. Add one via Edit Mode if the desktop is empty."
+    warn "Varsayılan panel eklenemedi. Masaüstü boşsa Düzenleme Kipi'nden bir panel ekleyin."
 }
 
 if command -v plasmashell >/dev/null 2>&1 &&
    { systemctl --user is-active --quiet plasma-plasmashell.service 2>/dev/null || pgrep -x plasmashell >/dev/null 2>&1; }; then
     caelestia_restore_plasma_desktop "$(command -v qdbus6 || command -v qdbus || true)"
 else
-    skip "plasmashell is not running - nothing to put back"
+    skip "plasmashell çalışmıyor - geri getirilecek bir şey yok"
 fi
 
-section "Step 1 - Stop and Disable Services"
+section "Adım 1 - Hizmetleri Durdur ve Devre Dışı Bırak"
 
 for svc in qs-kwin-bridge cliphist ydotoold kde-material-you-colors; do
     if systemctl --user is-enabled --quiet "${svc}.service" 2>/dev/null ||
        systemctl --user is-active  --quiet "${svc}.service" 2>/dev/null; then
         systemctl --user disable --now "${svc}.service" 2>/dev/null || true
-        ok "Disabled user service: $svc"
+        ok "Kullanıcı hizmeti devre dışı bırakıldı: $svc"
     else
-        skip "User service not active: $svc"
+        skip "Kullanıcı hizmeti etkin değil: $svc"
     fi
 done
 
@@ -256,22 +267,22 @@ if systemctl --user is-enabled --quiet "caelestia-update-checker.timer" 2>/dev/n
    systemctl --user is-active  --quiet "caelestia-update-checker.timer" 2>/dev/null; then
     systemctl --user disable --now "caelestia-update-checker.timer" 2>/dev/null || true
     systemctl --user disable --now "caelestia-update-checker.service" 2>/dev/null || true
-    ok "Disabled user timer: caelestia-update-checker"
+    ok "Kullanıcı zamanlayıcısı devre dışı bırakıldı: caelestia-update-checker"
 fi
 
 if systemctl is-enabled --quiet keyd 2>/dev/null ||
    systemctl is-active  --quiet keyd 2>/dev/null; then
     caelestia_sudo systemctl disable --now keyd 2>/dev/null || true
-    ok "Disabled system service: keyd"
+    ok "Sistem hizmeti devre dışı bırakıldı: keyd"
 else
-    skip "keyd not active"
+    skip "keyd etkin değil"
 fi
 
 pkill -f "caelestia shell" 2>/dev/null || true
 pkill -f "quickshell.*caelestia" 2>/dev/null || true
-ok "Stopped any running shell processes"
+ok "Çalışan kabuk süreçleri durduruldu"
 
-section "Step 2 - Remove Service and Autostart Files"
+section "Adım 2 - Hizmet ve Otomatik Başlatma Dosyalarını Kaldır"
 
 USER_SYSTEMD="$HOME/.config/systemd/user"
 
@@ -285,74 +296,74 @@ for svc_file in \
 do
     if [[ -f "$svc_file" ]]; then
         rm -f "$svc_file"
-        ok "Removed: $svc_file"
+        ok "Kaldırıldı: $svc_file"
     fi
 done
 
 systemctl --user disable --now caelestia-shell.service >/dev/null 2>&1 || true
 if [[ -f "$USER_SYSTEMD/caelestia-shell.service" ]]; then
     rm -f "$USER_SYSTEMD/caelestia-shell.service"
-    ok "Removed: caelestia-shell.service"
+    ok "Kaldırıldı: caelestia-shell.service"
 fi
 
 for link in "$HOME"/.config/systemd/user/*.wants/caelestia-shell.service; do
     [[ -L "$link" ]] || continue
     [[ -e "$link" ]] && continue
     rm -f "$link"
-    ok "Removed an enable link whose unit is gone: $link"
+    ok "Birimi kalmamış bir etkinleştirme bağlantısı kaldırıldı: $link"
 done
 
 if [[ -f "$HOME/.config/autostart/caelestiashell.desktop" ]]; then
     systemctl --user disable app-caelestiashell@autostart.service >/dev/null 2>&1 || true
     rm -f "$HOME/.config/autostart/caelestiashell.desktop"
-    ok "Removed the retired autostart entry: caelestiashell.desktop"
+    ok "Kullanımdan kalkmış otomatik başlatma girdisi kaldırıldı: caelestiashell.desktop"
 fi
 
 systemctl --user daemon-reload 2>/dev/null || true
 
-section "Step 3 - Remove Shell Installation"
+section "Adım 3 - Kabuk Kurulumunu Kaldır"
 
 if [[ -d "$HOME/.config/quickshell/caelestia" ]]; then
     rm -rf "$HOME/.config/quickshell/caelestia"
-    ok "Removed ~/.config/quickshell/caelestia"
+    ok "Kaldırıldı: ~/.config/quickshell/caelestia"
 fi
 
 if [[ -d "$HOME/.local/lib/caelestia" ]]; then
     rm -rf "$HOME/.local/lib/caelestia"
-    ok "Removed ~/.local/lib/caelestia"
+    ok "Kaldırıldı: ~/.local/lib/caelestia"
 fi
 
 for desktop_file in quickshell.desktop org.quickshell.desktop; do
     _df="$HOME/.local/share/applications/$desktop_file"
     if [[ -f "$_df" ]] && grep -qE '^[[:space:]]*X-KDE-Wayland-Interfaces=' "$_df"; then
         rm -f "$_df"
-        ok "Removed ~/.local/share/applications/$desktop_file"
+        ok "Kaldırıldı: ~/.local/share/applications/$desktop_file"
     fi
 done
 
 for qml_mod in Caelestia M3Shapes; do
     if [[ -d "$HOME/.local/lib/qt6/qml/$qml_mod" ]]; then
         rm -rf "$HOME/.local/lib/qt6/qml/$qml_mod"
-        ok "Removed QML module: $qml_mod"
+        ok "QML modülü kaldırıldı: $qml_mod"
     fi
 done
 
 if [[ -d "$HOME/.local/share/caelestia-shell" ]]; then
     rm -rf "$HOME/.local/share/caelestia-shell"
-    ok "Removed legacy ~/.local/share/caelestia-shell"
+    ok "Eski ~/.local/share/caelestia-shell kaldırıldı"
 fi
 
 if [[ -d "$HOME/.local/share/caelestia" ]]; then
     rm -rf "$HOME/.local/share/caelestia"
-    ok "Removed ~/.local/share/caelestia"
+    ok "Kaldırıldı: ~/.local/share/caelestia"
 fi
 
-section "Step 3b - Remove Shell State"
+section "Adım 3b - Kabuk Durumunu Kaldır"
 
 for stolen_file in stolen-shortcuts.json stolen-screen-edges.json; do
     if [[ -f "$HOME/.config/caelestia/$stolen_file" ]]; then
         rm -f "$HOME/.config/caelestia/$stolen_file"
-        ok "Removed stranded recovery file: ~/.config/caelestia/$stolen_file"
+        ok "Arta kalan kurtarma dosyası kaldırıldı: ~/.config/caelestia/$stolen_file"
     fi
 done
 
@@ -361,18 +372,18 @@ rm -f "$HOME/.config/caelestia/status_icons_order.txt"
 for shell_cache in "$HOME/.cache/Caelestia" "$HOME/.cache/caelestia-shell"; do
     if [[ -d "$shell_cache" ]]; then
         rm -rf "$shell_cache"
-        ok "Removed $shell_cache"
+        ok "Kaldırıldı: $shell_cache"
     fi
 done
 
 if [[ -d "$HOME/.config/Caelestia" ]]; then
     rm -rf "$HOME/.config/Caelestia"
-    ok "Removed legacy ~/.config/Caelestia"
+    ok "Eski ~/.config/Caelestia kaldırıldı"
 fi
 
 if [[ -d "$HOME/.local/share/plasma/shells/caelestia.desktop" ]]; then
     rm -rf "$HOME/.local/share/plasma/shells/caelestia.desktop"
-    ok "Removed ~/.local/share/plasma/shells/caelestia.desktop"
+    ok "Kaldırıldı: ~/.local/share/plasma/shells/caelestia.desktop"
 fi
 
 if command -v kpackagetool6 >/dev/null 2>&1; then
@@ -380,18 +391,18 @@ if command -v kpackagetool6 >/dev/null 2>&1; then
 fi
 if [[ -d "$HOME/.local/share/plasma/wallpapers/net.dosowisko.PlasmaApplicationWallpaper" ]]; then
     rm -rf "$HOME/.local/share/plasma/wallpapers/net.dosowisko.PlasmaApplicationWallpaper"
-    ok "Removed Plasma wallpaper plugin: net.dosowisko.PlasmaApplicationWallpaper"
+    ok "Plasma duvar kâğıdı eklentisi kaldırıldı: net.dosowisko.PlasmaApplicationWallpaper"
 fi
 rm -f "${XDG_CACHE_HOME:-$HOME/.cache}/caelestia-kde/wallpaper-plugin-installed"
 
-section "Step 4 - Remove Bridge Scripts"
+section "Adım 4 - Köprü Betiklerini Kaldır"
 
 for source_file in "$BUNDLE_DIR"/src/bin/*; do
     [[ -f "$source_file" ]] || continue
     bin_target="$HOME/.local/bin/$(basename -- "$source_file")"
     if [[ -f "$bin_target" ]]; then
         rm -f "$bin_target"
-        ok "Removed: $bin_target"
+        ok "Kaldırıldı: $bin_target"
     fi
 done
 
@@ -399,16 +410,16 @@ for name in kcolorpicker qs-kwin-bridge.py caelestia-shortcuts caelestia-keyd-ru
     bin_target="$HOME/.local/bin/$name"
     if [[ -f "$bin_target" ]]; then
         rm -f "$bin_target"
-        ok "Removed: $bin_target"
+        ok "Kaldırıldı: $bin_target"
     fi
 done
 
 if [[ -d "$HOME/.local/share/kwin/scripts/quickshell-kde-bridge" ]]; then
     rm -rf "$HOME/.local/share/kwin/scripts/quickshell-kde-bridge"
-    ok "Removed KWin script: quickshell-kde-bridge"
+    ok "KWin betiği kaldırıldı: quickshell-kde-bridge"
 fi
 
-section "Step 5 - Restore or Remove Config Directories"
+section "Adım 5 - Yapılandırma Dizinlerini Geri Yükle ya da Kaldır"
 
 for cfg in btop fastfetch fish foot kitty micro thunar; do
     if [[ -e "$HOME/.config/$cfg" ]]; then
@@ -420,7 +431,7 @@ if [[ -f "$HOME/.config/starship.toml" ]]; then
     restore_or_remove "starship.toml" "$HOME/.config/starship.toml" ".config"
 fi
 
-section "Step 6 - Revert KDE Settings"
+section "Adım 6 - KDE Ayarlarını Geri Al"
 
 kwriteconfig6 --file plasmarc         --group "OSD"              --key "Enabled"            "true"  2>/dev/null || true
 kwriteconfig6 --file plasmarc         --group "OSD"              --key "ShowOnActiveScreen"  "true"  2>/dev/null || true
@@ -429,21 +440,21 @@ kwriteconfig6 --file plasmanotifyrc   --group "Notifications"    --key "Loudness
 kwriteconfig6 --file powerdevilrc     --group "BrightnessControl"--key "showOSD"            "true"  2>/dev/null || true
 kwriteconfig6 --file powerdevilrc     --group "AC"               --key "brightnessosd"       "true"  2>/dev/null || true
 kwriteconfig6 --file kmixrc           --group "Global"           --key "ShowOSD"            "true"  2>/dev/null || true
-ok "Re-enabled KDE OSD notifications"
+ok "KDE OSD bildirimleri yeniden etkinleştirildi"
 
 if [[ -n "$SELECTED_KNSV" ]]; then
     if ensure_konsave; then
-        info "Restoring KDE settings from konsave archive..."
+        info "KDE ayarları konsave arşivinden geri yükleniyor..."
         if "$KONSAVE_BIN" -i "$SELECTED_KNSV" >/dev/null 2>&1 && \
            "$KONSAVE_BIN" -a caelestia-preinstall >/dev/null 2>&1; then
             THEME_RESTORED_FROM_BACKUP="true"
-            ok "Restored KDE settings from konsave backup."
+            ok "KDE ayarları konsave yedeğinden geri yüklendi."
         else
-            warn "konsave restore failed, falling back to manual restore paths."
+            warn "konsave geri yüklemesi başarısız oldu, elle geri yükleme yollarına dönülüyor."
             SELECTED_KNSV=""
         fi
     else
-        warn "konsave is unavailable, falling back to manual restore paths."
+        warn "konsave kullanılamıyor, elle geri yükleme yollarına dönülüyor."
         SELECTED_KNSV=""
     fi
 fi
@@ -451,7 +462,7 @@ fi
 if [[ -z "$SELECTED_KNSV" ]]; then
     MANUAL_KDE_RESTORE_COUNT=0
     if [[ -n "$SELECTED_BACKUP" ]]; then
-        info "Restoring core KDE configuration files from backup..."
+        info "Temel KDE yapılandırma dosyaları yedekten geri yükleniyor..."
         for kde_cfg in \
             kdeglobals ksplashrc plasmarc kwinrc kwinrulesrc kcminputrc \
             plasma-org.kde.plasma.desktop-appletsrc; do
@@ -463,14 +474,14 @@ if [[ -z "$SELECTED_KNSV" ]]; then
         done
         if (( MANUAL_KDE_RESTORE_COUNT > 0 )); then
             THEME_RESTORED_FROM_BACKUP="true"
-            ok "Restored $MANUAL_KDE_RESTORE_COUNT core KDE configuration file(s) from backup (including wallpaper and splash when present)."
+            ok "$MANUAL_KDE_RESTORE_COUNT temel KDE yapılandırma dosyası yedekten geri yüklendi (varsa duvar kâğıdı ve açılış ekranı dahil)."
         else
-            warn "Selected backup did not contain expected core KDE config files. Falling back to Breeze defaults."
+            warn "Seçilen yedek beklenen temel KDE yapılandırma dosyalarını içermiyor. Breeze varsayılanlarına dönülüyor."
         fi
     fi
 
     if [[ "$THEME_RESTORED_FROM_BACKUP" != "true" ]]; then
-        info "No theme backup found. Reverting to default Breeze theme..."
+        info "Tema yedeği bulunamadı. Varsayılan Breeze temasına dönülüyor..."
         kwriteconfig6 --file plasmarc --group "Theme" --key "name" "default"  2>/dev/null || true
         kwriteconfig6 --file kdeglobals --group "KDE"     --key "widgetStyle"  "Breeze" 2>/dev/null || true
         kwriteconfig6 --file kdeglobals --group "General" --key "ColorScheme"  "BreezeLight" 2>/dev/null || true
@@ -481,7 +492,7 @@ if [[ -z "$SELECTED_KNSV" ]]; then
             kwriteconfig6 --file kwinrc --group "org.kde.kdecoration2" --key "theme"   "@breeze"        2>/dev/null || true
         fi
         kwriteconfig6 --file kcminputrc --group Mouse --key cursorTheme "breeze_cursors" 2>/dev/null || true
-        ok "Reset KDE theme settings to Breeze."
+        ok "KDE tema ayarları Breeze olarak sıfırlandı."
     fi
 fi
 
@@ -489,16 +500,16 @@ if [[ "$THEME_RESTORED_FROM_BACKUP" != "true" ]] && pgrep -x plasmashell >/dev/n
     _qdbus="$(command -v qdbus6 || command -v qdbus || true)"
     if [[ -n "$_qdbus" ]]; then
         if "$_qdbus" org.kde.plasmashell /PlasmaShell evaluateScript "$(stock_panel_script)" 2>/dev/null; then
-            ok "Created a default bottom panel (no backup was available)"
+            ok "Varsayılan bir alt panel oluşturuldu (yedek yoktu)"
         else
-            warn "Could not create a default panel. Add one via Edit Mode if the desktop is empty."
+            warn "Varsayılan panel oluşturulamadı. Masaüstü boşsa Düzenleme Kipi'nden bir panel ekleyin."
         fi
     fi
 fi
 
 kwriteconfig6 --file kwinrc --group "Plugins" --key "quickshell-kde-bridgeEnabled" "false" 2>/dev/null || true
 kwriteconfig6 --file kwinrc --group "Plugins" --key "kwin_workspace_trackerEnabled" "false" 2>/dev/null || true
-ok "Disabled KWin plugins: quickshell-kde-bridge, kwin_workspace_tracker"
+ok "KWin eklentileri devre dışı bırakıldı: quickshell-kde-bridge, kwin_workspace_tracker"
 # Plasmyr is a tiling suite of its own with its own settings, so its plugin stays as the
 # user left it. Krohnkite is what older releases installed in its place; it is switched off
 # here as before, since nothing installs it any more.
@@ -535,7 +546,7 @@ else
     kwriteconfig6 --file kwinrulesrc --group General --key rules --delete 2>/dev/null || true
     kwriteconfig6 --file kwinrulesrc --group General --key count --delete 2>/dev/null || true
 fi
-ok "Removed the Caelestia window rules from kwinrulesrc"
+ok "Caelestia pencere kuralları kwinrulesrc dosyasından kaldırıldı"
 
 kwriteconfig6 --file plasmashellrc --group "Shell" --key "ShellPackage" --delete 2>/dev/null || true
 kwriteconfig6 --file kscreenlockerrc --group "Greeter" --key "Theme" "org.kde.breeze.desktop" 2>/dev/null || true
@@ -544,7 +555,7 @@ kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group n
 kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group net.dosowisko.PlasmaApplicationWallpaper --group General --key fps --delete 2>/dev/null || true
 kwriteconfig6 --file kscreenlockerrc --group Greeter --group LnF --group General --key alwaysShowClock --delete 2>/dev/null || true
 kwriteconfig6 --file kscreenlockerrc --group Greeter --group LnF --group General --key showMediaControls --delete 2>/dev/null || true
-ok "Restored stock KDE lock screen configuration."
+ok "Standart KDE kilit ekranı yapılandırması geri yüklendi."
 
 _sync_wallpaper_script=""
 for _candidate in \
@@ -558,9 +569,9 @@ done
 
 if [[ -n "$_sync_wallpaper_script" ]]; then
     if bash "$_sync_wallpaper_script" folder >/dev/null 2>&1; then
-        ok "Switched KDE desktop layout to Folder View"
+        ok "KDE masaüstü düzeni Klasör Görünümü'ne çevrildi"
     else
-        warn "Could not switch KDE desktop layout to Folder View"
+        warn "KDE masaüstü düzeni Klasör Görünümü'ne çevrilemedi"
     fi
 fi
 
@@ -570,7 +581,7 @@ if [[ "$THEME_RESTORED_FROM_BACKUP" != "true" ]]; then
     for i in $(seq 1 5); do
         kwriteconfig6 --file kwinrc --group "Desktops" --key "Name_$i" "Desktop $i" 2>/dev/null || true
     done
-    ok "Restored desktop count to 1"
+    ok "Masaüstü sayısı 1'e geri döndürüldü"
 fi
 
 for i in $(seq 1 5); do
@@ -579,12 +590,12 @@ for i in $(seq 1 5); do
     kwriteconfig6 --file kglobalshortcutsrc --group "kwin" \
         --key "Window to Desktop $i"  "none,none,Move Window to Desktop $i"     2>/dev/null || true
 done
-ok "Cleared installer workspace shortcuts from kglobalshortcutsrc"
+ok "Kurulumun çalışma alanı kısayolları kglobalshortcutsrc dosyasından temizlendi"
 
 _bk_dir="$SELECTED_BACKUP"
 if [[ -n "$_bk_dir" ]] && [[ -f "$_bk_dir/.config/kglobalshortcutsrc" ]]; then
     cp "$_bk_dir/.config/kglobalshortcutsrc" "$HOME/.config/kglobalshortcutsrc"
-    ok "Restored kglobalshortcutsrc from backup"
+    ok "kglobalshortcutsrc yedekten geri yüklendi"
 fi
 
 rm -f "$HOME/.local/share/konsole/MaterialYou.colorscheme"
@@ -592,12 +603,12 @@ rm -f "$HOME/.local/share/konsole/MaterialYouAlt.colorscheme"
 rm -f "$HOME/.local/share/konsole/TempMyou.profile"
 rm -f "$HOME/.local/share/color-schemes/MaterialYou"*.colors
 rm -f "$HOME/.local/share/color-schemes/Matugen"*.colors
-ok "Removed Konsole profiles generated by Caelestia"
+ok "Caelestia'nın oluşturduğu Konsole profilleri kaldırıldı"
 
 _DARKLY_GTK_THEME="${XDG_DATA_HOME:-$HOME/.local/share}/themes/Darkly"
 _GTK4_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/gtk-4.0"
 if [[ -d "$_DARKLY_GTK_THEME" ]]; then
-    info "Leaving $_DARKLY_GTK_THEME in place (delete manually if you want)."
+    info "$_DARKLY_GTK_THEME yerinde bırakılıyor (isterseniz elle silin)."
 fi
 rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/plasma/desktoptheme/Darkly" 2>/dev/null || true
 rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/plasma/desktoptheme/darkly" 2>/dev/null || true
@@ -607,22 +618,22 @@ fi
 if [[ -f "$_GTK4_DIR/gtk-darkly.css" || -d "$_GTK4_DIR/darkly-gtk-assets" ]]; then
     rm -f "$_GTK4_DIR/gtk-darkly.css"
     rm -rf "$_GTK4_DIR/darkly-gtk-assets"
-    ok "Removed Darkly GTK libadwaita files"
+    ok "Darkly GTK libadwaita dosyaları kaldırıldı"
 fi
 
 if [[ -n "$_bk_dir" ]]; then
     if [[ -f "$_bk_dir/.config/konsolerc" ]]; then
         cp "$_bk_dir/.config/konsolerc" "$HOME/.config/konsolerc"
-        ok "Restored konsolerc from backup"
+        ok "konsolerc yedekten geri yüklendi"
     fi
     if [[ -d "$_bk_dir/local/konsole" ]]; then
         rm -rf "$HOME/.local/share/konsole"
         cp -r  "$_bk_dir/local/konsole" "$HOME/.local/share/konsole"
-        ok "Restored ~/.local/share/konsole from backup"
+        ok "~/.local/share/konsole yedekten geri yüklendi"
     fi
 fi
 
-section "Step 7 - Revert Shell Changes"
+section "Adım 7 - Kabuk Değişikliklerini Geri Al"
 
 restore_shell_rc() {
     local key="$1"
@@ -641,13 +652,13 @@ restore_shell_rc() {
             mkdir -p "$(dirname "$target")"
             if [[ -f "$backup_file" ]]; then
                 cp "$backup_file" "$target"
-                ok "Restored $target from backup"
+                ok "$target yedekten geri yüklendi"
                 return 0
             fi
             ;;
         missing)
             rm -f "$target"
-            ok "Removed $target (it did not exist before install)"
+            ok "$target kaldırıldı (kurulumdan önce yoktu)"
             return 0
             ;;
     esac
@@ -673,14 +684,14 @@ if [[ -n "$SELECTED_BACKUP" ]] && [[ -f "$SELECTED_BACKUP/previous_shell.txt" ]]
     if grep -x -q "$_PREV_SHELL" /etc/shells 2>/dev/null; then
         _RESTORE_SHELL="$_PREV_SHELL"
     else
-        warn "Previous shell ($_PREV_SHELL) is not listed in /etc/shells. Falling back to bash."
+        warn "Önceki kabuk ($_PREV_SHELL) /etc/shells içinde listelenmiyor. bash kullanılacak."
     fi
 fi
 
 if [[ -z "$SELECTED_BACKUP" ]] || [[ ! -f "$SELECTED_BACKUP/previous_shell.txt" ]]; then
     current_shell="$(getent passwd "$(id -un)" | cut -d: -f7)"
     if [[ -n "$current_shell" && "$current_shell" != "$(command -v bash 2>/dev/null || echo /bin/bash)" ]]; then
-        info "No shell backup was recorded, so the login shell ($current_shell) is left as it is."
+        info "Kabuk yedeği kaydedilmemiş, bu yüzden giriş kabuğu ($current_shell) olduğu gibi bırakıldı."
     fi
 elif [[ -z "$_RESTORE_SHELL" ]]; then
     if command -v bash >/dev/null 2>&1; then
@@ -692,12 +703,12 @@ fi
 
 if [[ -n "$_RESTORE_SHELL" ]]; then
     caelestia_sudo chsh -s "$_RESTORE_SHELL" "$(id -un)" 2>/dev/null || \
-        warn "Could not change login shell to $_RESTORE_SHELL. Run: chsh -s $_RESTORE_SHELL"
-    ok "Login shell reverted to $_RESTORE_SHELL"
+        warn "Giriş kabuğu $_RESTORE_SHELL olarak değiştirilemedi. Şunu çalıştırın: chsh -s $_RESTORE_SHELL"
+    ok "Giriş kabuğu $_RESTORE_SHELL olarak geri alındı"
 fi
 
 if [[ "$SHELL_RC_RESTORED" == "true" ]]; then
-    info "Skipped shell rc line cleanup because original rc files were restored exactly from backup."
+    info "Özgün rc dosyaları yedekten birebir geri yüklendiği için kabuk rc satırı temizliği atlandı."
 else
     strip_caelestia_env() {
         local rc="$1"
@@ -719,26 +730,26 @@ else
             *)             strip_caelestia_env "$rc" "export" ;;
         esac
 
-        ok "Removed Caelestia env vars from $rc"
+        ok "Caelestia ortam değişkenleri $rc dosyasından kaldırıldı"
     done
 fi
 
 if [[ -f "$HOME/.config/environment.d/caelestia.conf" ]]; then
     rm -f "$HOME/.config/environment.d/caelestia.conf"
-    ok "Removed the Caelestia environment file"
+    ok "Caelestia ortam dosyası kaldırıldı"
 fi
 
 if [[ -f "$HOME/.config/plasma-workspace/env/caelestia.sh" ]]; then
     rm -f "$HOME/.config/plasma-workspace/env/caelestia.sh"
     rmdir "$HOME/.config/plasma-workspace/env" 2>/dev/null || true
-    ok "Removed the Caelestia Plasma session environment script"
+    ok "Caelestia Plasma oturumu ortam betiği kaldırıldı"
 fi
 
-section "Step 8 - Remove System-level Files"
+section "Adım 8 - Sistem Düzeyindeki Dosyaları Kaldır"
 
 if [[ -f /etc/keyd/quickshell.conf ]]; then
     caelestia_sudo rm -f /etc/keyd/quickshell.conf
-    ok "Removed /etc/keyd/quickshell.conf"
+    ok "Kaldırıldı: /etc/keyd/quickshell.conf"
     caelestia_sudo rmdir /etc/keyd 2>/dev/null || true
 fi
 
@@ -746,7 +757,7 @@ for uinput_rule in /etc/udev/rules.d/70-uinput.rules /etc/udev/rules.d/80-uinput
     if [[ -f "$uinput_rule" ]]; then
         caelestia_sudo rm -f "$uinput_rule"
         caelestia_sudo udevadm control --reload-rules 2>/dev/null || true
-        ok "Removed udev rule: $(basename "$uinput_rule")"
+        ok "udev kuralı kaldırıldı: $(basename "$uinput_rule")"
     fi
 done
 
@@ -754,30 +765,30 @@ CCACHE_FLAG="${XDG_STATE_HOME:-$HOME/.local/state}/caelestia/ccache-enabled"
 if [[ -f "$CCACHE_FLAG" ]] && [[ -f /etc/makepkg.conf ]]; then
     if caelestia_sudo sed -i 's/\(^\|[[:space:]]\)ccache\([[:space:]]\|$\)/\1!ccache\2/' /etc/makepkg.conf; then
         rm -f "$CCACHE_FLAG"
-        ok "Reverted ccache in /etc/makepkg.conf"
+        ok "/etc/makepkg.conf içindeki ccache ayarı geri alındı"
     else
-        warn "Could not revert ccache in /etc/makepkg.conf; retaining ownership marker."
+        warn "/etc/makepkg.conf içindeki ccache ayarı geri alınamadı; sahiplik işareti korunuyor."
     fi
 fi
 
 if [[ -f /etc/sudoers.d/ydotoold-nopasswd ]]; then
     caelestia_sudo rm -f /etc/sudoers.d/ydotoold-nopasswd
-    ok "Removed sudoers rule: ydotoold-nopasswd"
+    ok "sudoers kuralı kaldırıldı: ydotoold-nopasswd"
 fi
 
 if [[ -f /etc/sudoers.d/caelestia-sddm-sync ]]; then
     caelestia_sudo rm -f /etc/sudoers.d/caelestia-sddm-sync
-    ok "Removed sudoers rule: caelestia-sddm-sync"
+    ok "sudoers kuralı kaldırıldı: caelestia-sddm-sync"
 fi
 
 if [[ -d /usr/share/sddm/themes/caelestia ]]; then
     caelestia_sudo rm -rf /usr/share/sddm/themes/caelestia
-    ok "Removed SDDM theme: /usr/share/sddm/themes/caelestia"
+    ok "SDDM teması kaldırıldı: /usr/share/sddm/themes/caelestia"
 fi
 for dropin in /etc/sddm.conf.d/caelestia.conf /etc/sddm.conf.d/zz-caelestia.conf; do
     if [[ -f "$dropin" ]]; then
         caelestia_sudo rm -f "$dropin"
-        ok "Removed SDDM config drop-in: $(basename "$dropin")"
+        ok "SDDM ek yapılandırma dosyası kaldırıldı: $(basename "$dropin")"
     fi
 done
 SDDM_CONF_BACKUP="${XDG_STATE_HOME:-$HOME/.local/state}/caelestia/sddm.conf.theme-current"
@@ -786,38 +797,38 @@ if command -v kwriteconfig6 >/dev/null 2>&1; then
         PREVIOUS_CURRENT="$(cat "$SDDM_CONF_BACKUP")"
         if [[ "$PREVIOUS_CURRENT" == "#none" ]]; then
             caelestia_sudo kwriteconfig6 --file /etc/sddm.conf --group Theme --key Current --delete 2>/dev/null || true
-            ok "Removed the login screen theme selection from /etc/sddm.conf"
+            ok "Giriş ekranı tema seçimi /etc/sddm.conf dosyasından kaldırıldı"
         else
             caelestia_sudo kwriteconfig6 --file /etc/sddm.conf --group Theme --key Current "$PREVIOUS_CURRENT" 2>/dev/null || true
-            ok "Restored the login screen theme in /etc/sddm.conf (${PREVIOUS_CURRENT})"
+            ok "/etc/sddm.conf içindeki giriş ekranı teması geri yüklendi (${PREVIOUS_CURRENT})"
         fi
         rm -f "$SDDM_CONF_BACKUP"
     elif [[ "$(kreadconfig6 --file /etc/sddm.conf --group Theme --key Current 2>/dev/null || true)" == "caelestia" ]]; then
         caelestia_sudo kwriteconfig6 --file /etc/sddm.conf --group Theme --key Current --delete 2>/dev/null || true
-        ok "Removed the login screen theme selection from /etc/sddm.conf"
+        ok "Giriş ekranı tema seçimi /etc/sddm.conf dosyasından kaldırıldı"
     fi
 fi
 
 if [[ -f /usr/local/bin/caelestia-greeter-sync ]]; then
     caelestia_sudo rm -f /usr/local/bin/caelestia-greeter-sync
-    ok "Removed login screen sync helper: caelestia-greeter-sync"
+    ok "Giriş ekranı eşitleme yardımcısı kaldırıldı: caelestia-greeter-sync"
 fi
 if [[ -f /etc/plasmalogin.conf ]] && command -v kwriteconfig6 >/dev/null 2>&1; then
     caelestia_sudo kwriteconfig6 --file /etc/plasmalogin.conf --group Greeter --group Wallpaper --group org.kde.image --group General --key Image --delete 2>/dev/null || true
-    ok "Removed the login screen wallpaper from /etc/plasmalogin.conf"
+    ok "Giriş ekranı duvar kâğıdı /etc/plasmalogin.conf dosyasından kaldırıldı"
 fi
 PLASMALOGIN_HOME="$(getent passwd plasmalogin | cut -d: -f6)"
 if [[ -n "$PLASMALOGIN_HOME" && "$PLASMALOGIN_HOME" != "/" ]]; then
     if [[ -d "$PLASMALOGIN_HOME/wallpapers/caelestia" ]]; then
         caelestia_sudo rm -rf "$PLASMALOGIN_HOME/wallpapers/caelestia"
-        ok "Removed the login screen's copy of the wallpaper"
+        ok "Giriş ekranındaki duvar kâğıdı kopyası kaldırıldı"
     fi
     for file in kdeglobals plasmarc kxkbrc kcminputrc plasma-localerc; do
         [[ -f "$PLASMALOGIN_HOME/.config/$file" ]] && caelestia_sudo rm -f "$PLASMALOGIN_HOME/.config/$file"
     done
     if [[ -d "$PLASMALOGIN_HOME/.local/share/color-schemes" ]]; then
         caelestia_sudo rm -f "$PLASMALOGIN_HOME/.local/share/color-schemes/Matugen"*.colors
-        ok "Removed the login screen's copies of the colour schemes"
+        ok "Giriş ekranındaki renk şeması kopyaları kaldırıldı"
     fi
 fi
 
@@ -851,7 +862,7 @@ if changed:
     with open(cli_path, "w") as f:
         json.dump(config, f, indent=4)
 PYEOF
-    ok "Removed SDDM posthooks from cli.json"
+    ok "SDDM sonrası kancaları (postHook) cli.json dosyasından kaldırıldı"
 fi
 
 rm -f "$HOME/.config/caelestia/templates/sddm-theme.conf"
@@ -859,25 +870,25 @@ rm -f "$HOME/.config/caelestia/templates/sddm-theme.conf"
 for link in /usr/local/bin/sass /usr/local/bin/qdbus6 /usr/local/bin/caelestia /usr/local/bin/wl-clip-persist /usr/local/bin/gpu-screen-recorder; do
     if [[ -L "$link" ]]; then
         caelestia_sudo rm -f "$link"
-        ok "Removed: $link"
+        ok "Kaldırıldı: $link"
     fi
 done
 
 for effect_lib in /usr/lib/qt6/plugins/kwin/effects/plugins/kwin_workspace_tracker.so /usr/lib64/qt6/plugins/kwin/effects/plugins/kwin_workspace_tracker.so; do
     if [[ -f "$effect_lib" ]]; then
         caelestia_sudo rm -f "$effect_lib"
-        ok "Removed system KWin effect: $effect_lib"
+        ok "Sistem KWin efekti kaldırıldı: $effect_lib"
     fi
 done
 
 if groups "$(id -un)" | grep -q '\binput\b'; then
     caelestia_sudo gpasswd -d "$(id -un)" input 2>/dev/null || \
-        warn "Could not remove the user from input group. Run: sudo gpasswd -d $(id -un) input"
-    ok "Removed $(id -un) from 'input' group (takes effect on next login)"
+        warn "Kullanıcı input grubundan çıkarılamadı. Şunu çalıştırın: sudo gpasswd -d $(id -un) input"
+    ok "$(id -un) kullanıcısı 'input' grubundan çıkarıldı (bir sonraki girişte etkinleşir)"
 fi
 
 if [[ "$REMOVE_PACKAGES" == "true" ]]; then
-    section "Step 9 - Remove Packages (Optional)"
+    section "Adım 9 - Paketleri Kaldır (İsteğe Bağlı)"
 
     ARCH_PACKAGES=(
         quickshell matugen
@@ -937,19 +948,19 @@ if [[ "$REMOVE_PACKAGES" == "true" ]]; then
     if [[ ${#_pkg_list[@]} -gt 0 ]]; then
         mapfile -t _installed < <(filter_installed "${_pkg_list[@]}")
         if [[ ${#_installed[@]} -eq 0 ]]; then
-            skip "None of the listed packages are installed"
+            skip "Listelenen paketlerin hiçbiri kurulu değil"
         else
-            warn "Packages installed by caelestia that are also common desktop tools:"
+            warn "Caelestia'nın kurduğu, aynı zamanda yaygın masaüstü araçları olan paketler:"
             for _i in "${!_installed[@]}"; do
                 printf '  %2d) %s\n' "$((_i + 1))" "${_installed[_i]}"
             done
-            echo "  Enter the numbers to remove (e.g. 1 3 5-9), 'all' for every package,"
-            echo "  or press Enter to keep them all."
+            echo "  Kaldırılacakların numaralarını girin (ör. 1 3 5-9), tümü için 'hepsi' yazın"
+            echo "  ya da hepsini tutmak için Enter tuşuna basın."
 
             _selected=()
-            read -r -p "Selection [keep all]: " _pkg_choice || _pkg_choice=""
+            read -r -p "Seçim [hepsini tut]: " _pkg_choice || _pkg_choice=""
             case "${_pkg_choice,,}" in
-                all|a)
+                all|a|hepsi|tümü|tumu)
                     _selected=("${_installed[@]}")
                 ;;
                 *)
@@ -962,10 +973,10 @@ if [[ "$REMOVE_PACKAGES" == "true" ]]; then
 
             if [[ ${#_selected[@]} -gt 0 ]]; then
                 "${_remove_cmd[@]}" "${_selected[@]}" 2>/dev/null || \
-                    warn "Some packages could not be removed automatically. Check manually."
-                ok "Removed ${#_selected[@]} package(s)"
+                    warn "Bazı paketler otomatik olarak kaldırılamadı. Elle denetleyin."
+                ok "${#_selected[@]} paket kaldırıldı"
             else
-                skip "Package removal skipped"
+                skip "Paket kaldırma atlandı"
             fi
         fi
     fi
@@ -973,61 +984,61 @@ if [[ "$REMOVE_PACKAGES" == "true" ]]; then
     if command -v caelestia >/dev/null 2>&1 || python3 -m caelestia --help &>/dev/null 2>&1; then
         caelestia_sudo pip3 uninstall -y caelestia 2>/dev/null || true
         pip3 uninstall -y caelestia 2>/dev/null || true
-        ok "Removed caelestia pip package"
+        ok "caelestia pip paketi kaldırıldı"
     fi
 
     if command -v uv >/dev/null 2>&1; then
         uv tool uninstall kde-material-you-colors 2>/dev/null || true
-        ok "Removed uv tools: kde-material-you-colors"
+        ok "uv araçları kaldırıldı: kde-material-you-colors"
     fi
 
     if command -v kpackagetool6 >/dev/null 2>&1; then
         if kpackagetool6 -t KWin/Script -s krohnkite >/dev/null 2>&1; then
             kpackagetool6 -t KWin/Script -r krohnkite 2>/dev/null || true
-            ok "Removed Krohnkite KWin script"
+            ok "Krohnkite KWin betiği kaldırıldı"
         fi
         # Only the per-user copy is Caelestia's: it builds one where no plasmyr-git package
         # exists. The package belongs to pacman and is left to the user.
         if [[ -d "${XDG_DATA_HOME:-$HOME/.local/share}/kwin/scripts/plasmyr" ]]; then
             kpackagetool6 -t KWin/Script -r plasmyr 2>/dev/null || true
             kwriteconfig6 --file kwinrc --group "Plugins" --key "plasmyrEnabled" "false" 2>/dev/null || true
-            ok "Removed Plasmyr KWin script"
+            ok "Plasmyr KWin betiği kaldırıldı"
         fi
     fi
     if command -v pacman >/dev/null 2>&1 && pacman -Q plasmyr-git >/dev/null 2>&1; then
-        info "Plasmyr (plasmyr-git) is left installed; remove it with: sudo pacman -R plasmyr-git"
+        info "Plasmyr (plasmyr-git) kurulu bırakıldı; kaldırmak için: sudo pacman -R plasmyr-git"
     fi
 else
-    skip "Package removal skipped (user chose to keep packages)"
+    skip "Paket kaldırma atlandı (kullanıcı paketleri tutmayı seçti)"
 fi
 
-section "Step 10 - Clean Up Cache and Build Artifacts"
+section "Adım 10 - Önbelleği ve Derleme Çıktılarını Temizle"
 
 for build_dir in "$BUNDLE_DIR/shell/build" "$BUNDLE_DIR/shell/plugin/build"; do
     if [[ -d "$build_dir" ]]; then
         rm -rf "$build_dir"
-        ok "Removed build dir: $build_dir"
+        ok "Derleme dizini kaldırıldı: $build_dir"
     fi
 done
 
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/caelestia-kde"
 if [[ -d "$CACHE_DIR" ]]; then
-    read -r -p "Remove installer cache at $CACHE_DIR? [y/N]: " _cache_confirm
-    if [[ "${_cache_confirm,,}" == "y" || "${_cache_confirm,,}" == "yes" ]]; then
+    read -r -p "$CACHE_DIR konumundaki kurulum önbelleği kaldırılsın mı? [e/H]: " _cache_confirm
+    if answer_is_yes "$_cache_confirm"; then
         rm -rf "$CACHE_DIR"
-        ok "Removed installer cache"
+        ok "Kurulum önbelleği kaldırıldı"
     else
-        skip "Kept installer cache at $CACHE_DIR"
+        skip "Kurulum önbelleği tutuldu: $CACHE_DIR"
     fi
 fi
 
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/caelestia"
 if [[ -d "$STATE_DIR" ]]; then
     rm -rf "$STATE_DIR"
-    ok "Removed $STATE_DIR"
+    ok "Kaldırıldı: $STATE_DIR"
 fi
 
-section "Step 11 - Reload KDE"
+section "Adım 11 - KDE'yi Yeniden Yükle"
 
 qdbus6 org.kde.KWin /KWin reconfigure                    2>/dev/null || true
 systemctl --user restart plasma-kglobalaccel.service      2>/dev/null || true
@@ -1035,11 +1046,11 @@ kbuildsycoca6 --noincremental                             2>/dev/null || true
 
 if command -v lookandfeeltool >/dev/null 2>&1; then
     if [[ -n "$PREVIOUS_LOOKANDFEEL" ]]; then
-        info "Reapplying previous KDE look-and-feel: $PREVIOUS_LOOKANDFEEL"
+        info "Önceki KDE görünüm ve davranışı yeniden uygulanıyor: $PREVIOUS_LOOKANDFEEL"
         lookandfeeltool --apply "$PREVIOUS_LOOKANDFEEL" 2>/dev/null || \
-            warn "Could not apply $PREVIOUS_LOOKANDFEEL with lookandfeeltool."
+            warn "$PREVIOUS_LOOKANDFEEL lookandfeeltool ile uygulanamadı."
     elif [[ "$THEME_RESTORED_FROM_BACKUP" == "true" ]]; then
-        info "Skipping Breeze look-and-feel apply because theme was restored from backup."
+        info "Tema yedekten geri yüklendiği için Breeze görünüm ve davranışı uygulanmıyor."
     else
         lookandfeeltool --apply "org.kde.breeze.desktop" 2>/dev/null || true
     fi
@@ -1052,28 +1063,28 @@ if command -v plasmashell >/dev/null 2>&1; then
        ! pgrep -x plasmashell >/dev/null 2>&1; then
         systemctl --user restart plasma-plasmashell.service >/dev/null 2>&1 ||
             { plasmashell >/dev/null 2>&1 & }
-        ok "Restarted plasmashell"
+        ok "plasmashell yeniden başlatıldı"
     fi
 fi
 
-ok "KDE reloaded"
+ok "KDE yeniden yüklendi"
 
-section "Uninstall Complete"
+section "Kaldırma Tamamlandı"
 echo
-ok "Caelestia has been uninstalled."
+ok "Caelestia kaldırıldı."
 echo
-echo "  Backups of your original configs are in:  $BUNDLE_DIR/backups/"
+echo "  Özgün yapılandırmalarınızın yedekleri şurada:  $BUNDLE_DIR/backups/"
 echo
-warn "Please log out and back in to fully apply all changes."
+warn "Tüm değişikliklerin tam olarak uygulanması için oturumu kapatıp yeniden açın."
 echo
 
-read -r -p "Would you like to log out now? (y/N): " response
+read -r -p "Oturum şimdi kapatılsın mı? (e/H): " response
 case "$response" in
-    [yY][eE][sS]|[yY])
-        echo "Logging out..."
+    [yY][eE][sS]|[yY]|[eE]|[eE][vV][eE][tT])
+        echo "Oturum kapatılıyor..."
         qdbus6 org.kde.Shutdown /Shutdown org.kde.Shutdown.logout 2>/dev/null
         ;;
     *)
-        echo "Exiting script. Please remember to log out manually later."
+        echo "Betikten çıkılıyor. Daha sonra oturumu elle kapatmayı unutmayın."
         ;;
 esac

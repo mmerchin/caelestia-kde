@@ -60,22 +60,22 @@ run_step7() {
         printf 'SHELL_CHANGED=%d\n' "$SHELL_CHANGED" >> "$log"
 
         if [[ "${CAELESTIA_SKIP_BUILD:-0}" == "1" ]]; then
-            info "Build skipped; the running shell is already what is installed."
+            info "Derleme atlandı; çalışan kabuk zaten kurulu olanla aynı."
         elif [[ "$SHELL_CHANGED" -eq 1 ]]; then
-            notify_update "Log out to load the new shell: it was rebuilt and a restart alone leaves it on the old plugin."
-            if ask_yes_no "The shell itself was rebuilt. Restarting it is not enough, so log out to load it. Log out now? [y/N] "; then
-                info "Logging out..."
-                log_out_now || warn "Could not log out automatically; log out manually to load the new shell."
+            notify_update "Yeni kabuğu yüklemek için oturumu kapatın: kabuk yeniden derlendi ve yalnızca yeniden başlatmak onu eski eklentide bırakır."
+            if ask_yes_no "Kabuğun kendisi yeniden derlendi. Yeniden başlatmak yetmez; yüklemek için oturumu kapatın. Oturum şimdi kapatılsın mı? [e/H] "; then
+                info "Oturum kapatılıyor..."
+                log_out_now || warn "Oturum otomatik kapatılamadı; yeni kabuğu yüklemek için oturumu elle kapatın."
             else
-                info "Log out when convenient to load the new shell."
+                info "Yeni kabuğu yüklemek için uygun bir anda oturumu kapatın."
             fi
         else
-            notify_update "Restart the shell to load it."
-            if ask_yes_no "Restart the Caelestia shell to load the update? [y/N] "; then
-                info "Restarting the shell..."
-                restart_shell_now || warn "Could not restart the shell automatically; restart it manually."
+            notify_update "Güncellemeyi yüklemek için kabuk yeniden başlatılıyor."
+            if ask_yes_no "Güncellemeyi yüklemek için Caelestia kabuğu yeniden başlatılsın mı? [e/H] "; then
+                info "Kabuk yeniden başlatılıyor..."
+                restart_shell_now || warn "Kabuk otomatik yeniden başlatılamadı; elle yeniden başlatın."
             else
-                info "The update will apply the next time the shell starts."
+                info "Güncelleme, kabuk bir sonraki başlatılışında uygulanacak."
             fi
         fi
     )
@@ -263,8 +263,8 @@ test_shell_changed_detected_when_shell_directory_modified() {
     run_step7 "$bundle" "$tmp/config" "$bin" "$log" "$rev1" "$rev2" 1 0
 
     assert_file_contains "$log" "SHELL_CHANGED=1" "should detect changes under shell/"
-    assert_file_contains "$log" "Log out when convenient" "should inform user to log out"
-    assert_file_contains "$tmp/notify.log" "Log out to load the new shell" "notification should recommend logout"
+    assert_file_contains "$log" "uygun bir anda oturumu kapatın" "should inform user to log out"
+    assert_file_contains "$tmp/notify.log" "Yeni kabuğu yüklemek için oturumu kapatın" "notification should recommend logout"
 }
 
 test_shell_not_changed_when_only_config_modified() {
@@ -299,8 +299,8 @@ test_shell_not_changed_when_only_config_modified() {
     run_step7 "$bundle" "$tmp/config" "$bin" "$log" "$rev1" "$rev2" 1 0
 
     assert_file_contains "$log" "SHELL_CHANGED=0" "should not flag shell changed when only config changed"
-    assert_file_contains "$log" "The update will apply the next time the shell starts" "should inform user of shell restart"
-    assert_file_contains "$tmp/notify.log" "Restart the shell to load it" "notification should recommend restart"
+    assert_file_contains "$log" "Güncelleme, kabuk bir sonraki başlatılışında uygulanacak" "should inform user of shell restart"
+    assert_file_contains "$tmp/notify.log" "kabuk yeniden başlatılıyor" "notification should recommend restart"
 }
 
 test_fake_logout_called_when_confirmed() {
@@ -350,7 +350,7 @@ test_fallback_to_logout_when_git_diff_cannot_compare() {
     run_step7 "$bundle" "$tmp/config" "$bin" "$log" "$rev1" "$rev2" 1 0
 
     assert_file_contains "$log" "SHELL_CHANGED=1" "unreachable revision must fall back to SHELL_CHANGED=1"
-    assert_file_contains "$tmp/notify.log" "Log out to load the new shell" "notification should advise logout on missing diff"
+    assert_file_contains "$tmp/notify.log" "Yeni kabuğu yüklemek için oturumu kapatın" "notification should advise logout on missing diff"
 }
 
 test_fallback_to_logout_when_prev_rev_empty() {
@@ -367,7 +367,7 @@ test_fallback_to_logout_when_prev_rev_empty() {
     run_step7 "$bundle" "$tmp/config" "$bin" "$log" "" "$rev2" 1 0
 
     assert_file_contains "$log" "SHELL_CHANGED=1" "empty PREV_REV must fall back to SHELL_CHANGED=1"
-    assert_file_contains "$tmp/notify.log" "Log out to load the new shell" "should advise logout when previous commit unknown"
+    assert_file_contains "$tmp/notify.log" "Yeni kabuğu yüklemek için oturumu kapatın" "should advise logout when previous commit unknown"
 }
 
 test_argument_injection_safety_in_commit_hash() {
@@ -410,7 +410,7 @@ test_build_skipped_bypasses_prompts_and_notifications() {
 
     run_step7 "$tmp/repo" "$tmp/config" "$bin" "$log" "rev1" "rev2" 1 1
 
-    assert_file_contains "$log" "Build skipped" "should report build skipped"
+    assert_file_contains "$log" "Derleme atlandı" "should report build skipped"
     assert_file_missing "$tmp/notify.log" "notify-send must not be called when build is skipped"
     assert_file_missing "$tmp/systemctl.log" "systemctl must not be called when build is skipped"
 }
@@ -432,12 +432,12 @@ test_dbus_logout_failure_warns_and_does_not_abort() {
         warn() { printf '[WARN] %s\n' "$*" >> "$log"; }
 
         eval "$(extract_function "$UPDATE_BIN" "log_out_now")"
-        log_out_now || warn "Could not log out automatically; log out manually to load the new shell."
+        log_out_now || warn "Oturum otomatik kapatılamadı; yeni kabuğu yüklemek için oturumu elle kapatın."
     )
     local status=$?
 
     assert_status 0 "$status" "DBus logout failure must be caught gracefully"
-    assert_file_contains "$log" "Could not log out automatically" "should warn rather than abort"
+    assert_file_contains "$log" "Oturum otomatik kapatılamadı" "should warn rather than abort"
 }
 
 test_systemctl_restart_failure_warns_and_does_not_abort() {
@@ -494,7 +494,7 @@ test_rollback_to_older_commit_detects_shell_change_and_offers_logout() {
     run_step7 "$bundle" "$tmp/config" "$bin" "$log" "$rev2" "$rev1" 1 0
 
     assert_file_contains "$log" "SHELL_CHANGED=1" "rollback must detect shell differences and set SHELL_CHANGED=1"
-    assert_file_contains "$tmp/notify.log" "Log out to load the new shell" "rollback must recommend logout so older plugin is reloaded"
+    assert_file_contains "$tmp/notify.log" "Yeni kabuğu yüklemek için oturumu kapatın" "rollback must recommend logout so older plugin is reloaded"
 }
 
 test_reinstall_same_version_offers_restart() {
@@ -523,7 +523,7 @@ test_reinstall_same_version_offers_restart() {
     run_step7 "$bundle" "$tmp/config" "$bin" "$log" "$rev1" "$rev1" 1 0
 
     assert_file_contains "$log" "SHELL_CHANGED=0" "reinstalling same version has identical tree; SHELL_CHANGED=0"
-    assert_file_contains "$tmp/notify.log" "Restart the shell to load it" "reinstalling same version must offer shell restart"
+    assert_file_contains "$tmp/notify.log" "kabuk yeniden başlatılıyor" "reinstalling same version must offer shell restart"
 }
 
 test_unknown_version_new_rev_empty_falls_back_to_logout() {
@@ -541,7 +541,7 @@ test_unknown_version_new_rev_empty_falls_back_to_logout() {
     run_step7 "$bundle" "$tmp/config" "$bin" "$log" "$rev1" "" 1 0
 
     assert_file_contains "$log" "SHELL_CHANGED=1" "missing/unknown NEW_REV must safely fall back to SHELL_CHANGED=1"
-    assert_file_contains "$tmp/notify.log" "Log out to load the new shell" "unknown revision state must recommend logout"
+    assert_file_contains "$tmp/notify.log" "Yeni kabuğu yüklemek için oturumu kapatın" "unknown revision state must recommend logout"
 }
 
 test_restart_shell_now_executes_quickshell_dir_script() {

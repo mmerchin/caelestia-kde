@@ -18,56 +18,56 @@ section() {
 }
 
 export BUNDLE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cd "$BUNDLE_DIR" || die "Could not enter $BUNDLE_DIR"
+cd "$BUNDLE_DIR" || die "$BUNDLE_DIR dizinine girilemedi"
 
 # Prevent concurrent update runs from racing on git/CMake/config writes.
-caelestia_runtime_dir || die "Could not secure the runtime directory for the update lock."
+caelestia_runtime_dir || die "Güncelleme kilidi için çalışma zamanı dizini güvenceye alınamadı."
 exec 9>"$CAELESTIA_RUNTIME_DIR/update.lock"
-flock -n 9 || { echo "Another Caelestia update is already running."; exit 1; }
+flock -n 9 || { echo "Başka bir Caelestia güncellemesi zaten çalışıyor."; exit 1; }
 
-section "Step 1 - Source Code Update"
+section "Adım 1 - Kaynak Kodu Güncellemesi"
 
-info "Checking dependencies..."
+info "Bağımlılıklar denetleniyor..."
 for cmd in git cmake make; do
     if ! command -v "$cmd" &> /dev/null; then
-        die "Required command '$cmd' is missing. Please install it first."
+        die "Gerekli '$cmd' komutu eksik. Lütfen önce onu kurun."
     fi
 done
 
 if [ -d "$BUNDLE_DIR/.git" ]; then
-    info "Fetching remote branches..."
-    git -C "$BUNDLE_DIR" fetch origin || warn "Failed to fetch from origin. Network issue?"
+    info "Uzak dallar alınıyor..."
+    git -C "$BUNDLE_DIR" fetch origin || warn "origin deposundan veri alınamadı. Ağ sorunu olabilir mi?"
 
     STASHED=0
     if ! git -C "$BUNDLE_DIR" diff-index --quiet HEAD --; then
-        warn "You have uncommitted changes in the repository."
-        info "Stashing your local changes..."
-        git -C "$BUNDLE_DIR" stash -m "Auto-stash before Caelestia update" || die "Failed to stash changes."
+        warn "Depoda işlenmemiş değişiklikleriniz var."
+        info "Yerel değişiklikleriniz git stash ile saklanıyor..."
+        git -C "$BUNDLE_DIR" stash -m "Caelestia güncellemesi öncesi otomatik saklama" || die "Değişiklikler git stash ile saklanamadı."
         STASHED=1
     fi
 
     if [ -n "${1:-}" ]; then
         BRANCH="$1"
         if [[ "$BRANCH" != "main" && "$BRANCH" != "dev" ]]; then
-            warn "Branch '$BRANCH' is not allowed. Falling back to main."
+            warn "'$BRANCH' dalına izin verilmiyor. main dalına dönülüyor."
             BRANCH="main"
         fi
-        info "Using provided branch: $BRANCH"
+        info "Verilen dal kullanılıyor: $BRANCH"
     else
         if [ -t 1 ]; then
             BRANCHES="main dev"
             echo
-            info "Available remote branches (default: main):"
+            info "Kullanılabilir uzak dallar (varsayılan: main):"
             select BRANCH in $BRANCHES; do
                 if [ -z "$REPLY" ]; then
                     BRANCH="main"
-                    info "Defaulted to branch: $BRANCH"
+                    info "Varsayılan dal seçildi: $BRANCH"
                     break
                 elif [ -n "$BRANCH" ]; then
-                    info "Selected branch: $BRANCH"
+                    info "Seçilen dal: $BRANCH"
                     break
                 else
-                    warn "Invalid selection. Please enter a valid number or press Enter for main."
+                    warn "Geçersiz seçim. Geçerli bir numara girin ya da main için Enter tuşuna basın."
                 fi
             done
         else
@@ -75,45 +75,45 @@ if [ -d "$BUNDLE_DIR/.git" ]; then
             if [ -z "$BRANCH" ] || [ "$BRANCH" == "HEAD" ]; then
                 BRANCH="main"
             fi
-            info "Auto-detected branch: $BRANCH (GUI Mode)"
+            info "Algılanan dal: $BRANCH (grafik arayüz kipi)"
         fi
     fi
 
     if [[ "$BRANCH" != "main" && "$BRANCH" != "dev" ]]; then
-        warn "Branch '$BRANCH' is not allowed. Falling back to main."
+        warn "'$BRANCH' dalına izin verilmiyor. main dalına dönülüyor."
         BRANCH="main"
     elif ! git -C "$BUNDLE_DIR" ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
-        warn "Remote branch '$BRANCH' not found. Falling back to main."
+        warn "'$BRANCH' uzak dalı bulunamadı. main dalına dönülüyor."
         BRANCH="main"
     fi
 
-    info "Checking out $BRANCH..."
-    git -C "$BUNDLE_DIR" checkout "$BRANCH" || die "Failed to checkout $BRANCH"
+    info "$BRANCH dalına geçiliyor..."
+    git -C "$BUNDLE_DIR" checkout "$BRANCH" || die "$BRANCH dalına geçilemedi"
 
-    info "Pulling latest changes for $BRANCH..."
-    git -C "$BUNDLE_DIR" pull origin "$BRANCH" || die "Failed to pull from origin/$BRANCH"
+    info "$BRANCH için son değişiklikler çekiliyor..."
+    git -C "$BUNDLE_DIR" pull origin "$BRANCH" || die "origin/$BRANCH dalından çekilemedi"
 
     if [[ -f "$BUNDLE_DIR/.gitmodules" ]]; then
-        info "Syncing submodules..."
+        info "Alt modüller eşitleniyor..."
         prune_removed_submodules "$BUNDLE_DIR"
         git -C "$BUNDLE_DIR" submodule sync --recursive >/dev/null 2>&1 || true
         git -C "$BUNDLE_DIR" submodule update --init --recursive || \
-            die "Failed to initialize submodules"
+            die "Alt modüller hazırlanamadı"
     fi
 
     if [ "$STASHED" -eq 1 ]; then
         echo
-        warn "Your local uncommitted changes were backed up to the git stash to allow a clean update."
-        warn "If you need to recover them, you can manually run 'git stash pop' later."
+        warn "Temiz bir güncelleme için işlenmemiş yerel değişiklikleriniz git stash ile yedeklendi."
+        warn "Geri almanız gerekirse daha sonra 'git stash pop' komutunu elle çalıştırabilirsiniz."
     fi
 else
-    warn "Not a git repository. Skipping source code update."
+    warn "Bir git deposu değil. Kaynak kodu güncellemesi atlanıyor."
 fi
 
-section "Step 2 - Core Updates"
+section "Adım 2 - Temel Güncellemeler"
 
 if [ ! -f "$BUNDLE_DIR/scripts/03-deploy-configs.sh" ] || [ ! -f "$BUNDLE_DIR/scripts/08-build-shell.sh" ]; then
-    die "Critical internal scripts are missing from $BUNDLE_DIR/scripts/"
+    die "Kritik iç betikler $BUNDLE_DIR/scripts/ içinde eksik"
 fi
 
 if [ -f "$HOME/.config/caelestia-kde/install.env" ]; then
@@ -125,22 +125,22 @@ fi
 
 trap 'caelestia_stop_sudo_keepalive' EXIT
 
-bash "$BUNDLE_DIR/scripts/03-deploy-configs.sh" || die "Config deployment failed."
+bash "$BUNDLE_DIR/scripts/03-deploy-configs.sh" || die "Yapılandırma dağıtımı başarısız oldu."
 
-info "Building the Caelestia shell UI..."
-bash "$BUNDLE_DIR/scripts/08-build-shell.sh" || die "Shell build failed."
+info "Caelestia kabuk arayüzü derleniyor..."
+bash "$BUNDLE_DIR/scripts/08-build-shell.sh" || die "Kabuk derlemesi başarısız oldu."
 
-info "Re-applying system tweaks..."
-bash "$BUNDLE_DIR/scripts/09-system-tweaks.sh" || warn "System tweaks step reported errors (non-fatal)."
+info "Sistem ince ayarları yeniden uygulanıyor..."
+bash "$BUNDLE_DIR/scripts/09-system-tweaks.sh" || warn "Sistem ince ayarları adımı hata bildirdi (önemli değil)."
 
 caelestia_stop_sudo_keepalive
 
-section "Update Completed Successfully"
+section "Güncelleme Başarıyla Tamamlandı"
 echo
-info "The core shell and bridge scripts have been updated."
-info "System tweaks (OSD, desktops, CLI patches) have been re-applied to keep KDE in sync."
+info "Temel kabuk ve köprü betikleri güncellendi."
+info "KDE ile uyumlu kalması için sistem ince ayarları (OSD, masaüstleri, CLI yamaları) yeniden uygulandı."
 echo
-echo "Restarting bridge and shell to apply changes..."
+echo "Değişiklikleri uygulamak için köprü ve kabuk yeniden başlatılıyor..."
 
 if command -v caelestia >/dev/null 2>&1; then
     CAELESTIA_BIN=$(command -v caelestia)
@@ -202,11 +202,11 @@ else
 fi
 
 if ! wait_for_nonempty_file "$SCHEME_FILE" 15; then
-    warn "The restarted shell has not written $SCHEME_FILE yet; the lock screen may fall back to its default colors."
+    warn "Yeniden başlatılan kabuk $SCHEME_FILE dosyasını henüz yazmadı; kilit ekranı varsayılan renklerine dönebilir."
 fi
 
-echo "Shell restarted successfully!"
+echo "Kabuk başarıyla yeniden başlatıldı!"
 echo
-echo "If the shell doesn't start, restart it with the same wrapper the shell uses:"
+echo "Kabuk başlamazsa, kabuğun kendi kullandığı sarmalayıcıyla yeniden başlatın:"
 echo "  bash \"\$HOME/.config/quickshell/caelestia/scripts/restart_shell.sh\""
-echo "Check logs by running: $CAELESTIA_BIN shell -l"
+echo "Günlükleri görmek için şunu çalıştırın: $CAELESTIA_BIN shell -l"

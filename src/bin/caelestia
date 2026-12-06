@@ -75,7 +75,7 @@ helper() {
     shift
     local path="$BIN_DIR/$name"
     if [[ ! -x "$path" ]]; then
-        printf '[ERR] %s is missing or not executable: %s\n' "$name" "$path" >&2
+        printf '[ERR] %s eksik ya da çalıştırılabilir değil: %s\n' "$name" "$path" >&2
         exit 127
     fi
     exec "$path" "$@"
@@ -83,50 +83,50 @@ helper() {
 
 usage() {
     cat <<'EOF'
-caelestia - control the Caelestia shell
+caelestia - Caelestia kabuğunu yönet
 
-Usage: caelestia <command> [args...]
+Kullanım: caelestia <komut> [argümanlar...]
 
-Commands
-  shell [OPTS] [MESSAGE...]    start the shell, or message the running one
-  install                      set up this user's half of the shell
-  update [REF]                 update the shell and re-apply the configuration
-  login-screen                 configure the login screen for the display manager in use
-  wallpaper [OPTS]             set the wallpaper and derive the palette from it
-  scheme <list|get|set> [...]  manage the color scheme
-  screenshot [OPTS]            take a screenshot
-  record [OPTS]                record the screen
-  version                      print the version
-  help                         print this message
+Komutlar
+  shell [SEÇENEKLER] [MESAJ...]  kabuğu başlat ya da çalışan kabuğa mesaj gönder
+  install                        kabuğun bu kullanıcıya ait yarısını kur
+  update [REF]                   kabuğu güncelle ve yapılandırmayı yeniden uygula
+  login-screen                   kullanılan ekran yöneticisi için giriş ekranını yapılandır
+  wallpaper [SEÇENEKLER]         duvar kâğıdını ayarla ve paleti ondan türet
+  scheme <list|get|set> [...]    renk şemasını yönet
+  screenshot [SEÇENEKLER]        ekran görüntüsü al
+  record [SEÇENEKLER]            ekranı kaydet
+  version                        sürümü yazdır
+  help                           bu iletiyi yazdır
 
-Shell options
-  -d, --daemon    start the shell detached
-  -r, --restart   restart the shell
-  -s, --show      list the shell IPC commands
-  -l, --log       print the shell log
-  -k, --kill      stop the shell
+Kabuk seçenekleri
+  -d, --daemon    kabuğu arka planda başlat
+  -r, --restart   kabuğu yeniden başlat
+  -s, --show      kabuğun IPC komutlarını listele
+  -l, --log       kabuk günlüğünü yazdır
+  -k, --kill      kabuğu durdur
 
-Screenshot options
-  -r, --region    capture a region instead of the whole screen
+Ekran görüntüsü seçenekleri
+  -r, --region    tüm ekran yerine bir bölge yakala
 
-Run 'caelestia <command> -h' for the options of a command.
+Bir komutun seçenekleri için 'caelestia <komut> -h' çalıştırın.
 EOF
 }
 
 shell_usage() {
     cat <<'EOF'
-Usage: caelestia shell [OPTS] [MESSAGE...]
+Kullanım: caelestia shell [SEÇENEKLER] [MESAJ...]
 
-With no MESSAGE the shell is started. With a MESSAGE, that IPC command is sent
-to the running shell, for example: caelestia shell nexus openPage 0 8
+MESAJ verilmezse kabuk başlatılır. MESAJ verilirse o IPC komutu çalışan kabuğa
+gönderilir, örneğin: caelestia shell nexus openPage 0 8
 
-Options
-  -d, --daemon    start the shell detached. The shell always runs under systemd
-                  on KDE, so this is accepted for parity and changes nothing
-  -r, --restart   restart the shell
-  -s, --show      list the shell IPC commands
-  -l, --log       print the shell log
-  -k, --kill      stop the shell
+Seçenekler
+  -d, --daemon    kabuğu arka planda başlat. KDE'de kabuk her zaman systemd
+                  altında çalışır; bu seçenek uyumluluk için kabul edilir, bir şey değiştirmez
+  -r, --restart   kabuğu yeniden başlat
+  -s, --show      kabuğun IPC komutlarını listele
+  -l, --log       kabuk günlüğünü yazdır
+  -k, --kill      kabuğu durdur
 EOF
 }
 
@@ -165,7 +165,7 @@ cmd_shell() {
                 break
                 ;;
             -*)
-                printf '[ERR] unknown option for shell: %s\n' "$1" >&2
+                printf '[ERR] shell için bilinmeyen seçenek: %s\n' "$1" >&2
                 return 2
                 ;;
             *)
@@ -196,12 +196,12 @@ cmd_shell() {
 
 screenshot_usage() {
     cat <<'EOF'
-Usage: caelestia screenshot [OPTS]
+Kullanım: caelestia screenshot [SEÇENEKLER]
 
-Options
-  -r, --region    capture a region instead of the whole screen
+Seçenekler
+  -r, --region    tüm ekran yerine bir bölge yakala
 
-Also accepted by the helper: --save PATH, --open.
+Yardımcı komut şunları da kabul eder: --save YOL, --open.
 EOF
 }
 
@@ -215,7 +215,7 @@ cmd_screenshot() {
                 shift
                 ;;
             -f|--freeze)
-                printf '[WARN] screenshot: --freeze has no equivalent here; ignoring\n' >&2
+                printf '[WARN] screenshot: --freeze seçeneğinin burada karşılığı yok; yok sayılıyor\n' >&2
                 shift
                 ;;
             -h|--help)
@@ -223,7 +223,7 @@ cmd_screenshot() {
                 return 0
                 ;;
             -*)
-                printf '[ERR] unknown option for screenshot: %s\n' "$1" >&2
+                printf '[ERR] screenshot için bilinmeyen seçenek: %s\n' "$1" >&2
                 return 2
                 ;;
             *)
@@ -257,10 +257,11 @@ has_step_scripts() {
 packaged_install() {
     if ! has_step_scripts; then
         cat >&2 <<EOF
-[ERR] no installer scripts found in $SCRIPTS_DIR
+[ERR] $SCRIPTS_DIR içinde kurulum betiği bulunamadı
 
-  A package keeps them in /usr/share/caelestia and runs this command from its own
-  copy. Reinstall the package, or set CAELESTIA_DATA_DIR to where they are.
+  Paket kurulumunda betikler /usr/share/caelestia içindedir ve bu komut paketin kendi
+  kopyasından çalışır. Paketi yeniden kurun ya da CAELESTIA_DATA_DIR değişkenini
+  betiklerin bulunduğu yere ayarlayın.
 EOF
         return 1
     fi
@@ -268,7 +269,7 @@ EOF
     # Only a package's install runs from here: a checkout has its own installer, which also
     # does the machine's half, so running half of it would leave those files unwritten.
     if [[ "$KIND" != package ]]; then
-        printf '[ERR] %s is a checkout, not a package install.\n\n  Run its installer instead: bash %s/install.sh\n' "$DATA_DIR" "$DATA_DIR" >&2
+        printf '[ERR] %s bir kaynak kopyası, paket kurulumu değil.\n\n  Bunun yerine kendi kurulum betiğini çalıştırın: bash %s/install.sh\n' "$DATA_DIR" "$DATA_DIR" >&2
         return 1
     fi
 
@@ -286,23 +287,23 @@ EOF
 
     export CAELESTIA_FRESH_INSTALL="${CAELESTIA_FRESH_INSTALL:-1}"
 
-    echo "Deploying the user's half of a packaged Caelestia install"
-    echo "  steps: $SCRIPTS_DIR"
+    echo "Paketle kurulan Caelestia'nın kullanıcıya ait yarısı yerleştiriliyor"
+    echo "  adımlar: $SCRIPTS_DIR"
     echo
 
     for step in "${steps[@]}"; do
         printf '== %s\n' "$step"
         if ! BUNDLE_DIR="$DATA_DIR" CAELESTIA_INSTALL_KIND=package bash "$SCRIPTS_DIR/$step"; then
-            printf '[ERR] %s failed; nothing after it was run.\n' "$step" >&2
+            printf '[ERR] %s başarısız oldu; sonraki adımlar çalıştırılmadı.\n' "$step" >&2
             return 1
         fi
         echo
     done
 
-    echo "PROGRESS: done: User configuration applied"
+    echo "PROGRESS: done: Kullanıcı yapılandırması uygulandı"
     # Not just "log out and back in": enabling a unit does not start it once
     # graphical-session.target is reached, which it is for a user reading this in-session.
-    echo "The shell starts at your next login. To start it now:"
+    echo "Kabuk bir sonraki oturum açışınızda başlar. Hemen başlatmak için:"
     echo "  systemctl --user start caelestia-shell.service"
 }
 
@@ -310,20 +311,20 @@ cmd_install() {
     case "${1:-}" in
         -h|--help)
             cat <<'EOF'
-Usage: caelestia install
+Kullanım: caelestia install
 
-Set up this user's half of the shell, idempotently: the configuration files, the
-KDE settings, the user services, the environment and the autostart state. Run it
-after installing the package, and again after each update.
+Kabuğun bu kullanıcıya ait yarısını, tekrar çalıştırılması güvenli biçimde kurar:
+yapılandırma dosyaları, KDE ayarları, kullanıcı hizmetleri, ortam ve otomatik
+başlatma durumu. Paketi kurduktan sonra ve her güncellemeden sonra yeniden çalıştırın.
 
-A checkout is installed through its own installer, which does the machine's half
-as well: set CAELESTIA_DIR to point at one other than ~/caelestia.
+Kaynak kopyası kendi kurulum betiğiyle kurulur; bu betik makineye ait yarıyı da
+kurar: ~/caelestia dışındaki bir kopyayı göstermek için CAELESTIA_DIR ayarlayın.
 EOF
             return 0
             ;;
     esac
     if [[ $# -gt 0 ]]; then
-        printf '[ERR] unknown option for install: %s\n' "$1" >&2
+        printf '[ERR] install için bilinmeyen seçenek: %s\n' "$1" >&2
         return 2
     fi
 
@@ -344,28 +345,28 @@ cmd_login_screen() {
     case "${1:-}" in
         -h|--help)
             cat <<'EOF'
-Usage: caelestia login-screen
+Kullanım: caelestia login-screen
 
-Configure the login screen for the display manager this machine boots. Run it after
-switching between Plasma Login and SDDM: the installer configures the manager that
-was live when it ran.
+Bu makinenin açılışta kullandığı ekran yöneticisi için giriş ekranını yapılandırır.
+Plasma Login ile SDDM arasında geçiş yaptıktan sonra çalıştırın: kurulum betiği,
+çalıştığı sırada etkin olan yöneticiyi yapılandırır.
 
-The theme is installed in the variant that is already there, so an install made with
-SDDM_THEME_VARIANT=mini keeps the mini theme.
+Tema, zaten kurulu olan varyantıyla kurulur; yani SDDM_THEME_VARIANT=mini ile
+yapılmış bir kurulum mini temayı korur.
 EOF
             return 0
             ;;
     esac
     if [[ $# -gt 0 ]]; then
-        printf '[ERR] unknown option for login-screen: %s\n' "$1" >&2
+        printf '[ERR] login-screen için bilinmeyen seçenek: %s\n' "$1" >&2
         return 2
     fi
 
     local step="$SCRIPTS_DIR/05-sddm-theme.sh"
     if [[ ! -f "$step" ]]; then
-        printf '[ERR] no login screen step script at %s\n\n' "$step" >&2
-        printf '      A package keeps the installer scripts in /usr/share/caelestia;\n' >&2
-        printf '      a checkout is named with CAELESTIA_DIR.\n' >&2
+        printf '[ERR] %s konumunda giriş ekranı adım betiği yok\n\n' "$step" >&2
+        printf '      Paket kurulumunda kurulum betikleri /usr/share/caelestia içindedir;\n' >&2
+        printf '      kaynak kopyası CAELESTIA_DIR ile belirtilir.\n' >&2
         return 1
     fi
 
@@ -389,7 +390,7 @@ cmd_version() {
         version="v$version"
     fi
 
-    printf 'caelestia %s\n' "${version:-unknown}"
+    printf 'caelestia %s\n' "${version:-bilinmiyor}"
 }
 
 main() {
@@ -429,7 +430,7 @@ main() {
             usage
             ;;
         *)
-            printf '[ERR] unknown command: %s\n\n' "$command" >&2
+            printf '[ERR] bilinmeyen komut: %s\n\n' "$command" >&2
             usage >&2
             return 2
             ;;

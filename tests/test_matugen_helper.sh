@@ -148,7 +148,7 @@ test_install_matugen_github_refuses_an_archive_that_escapes_the_extraction_direc
     status=$?
 
     assert_status 1 "$status" "an archive with an escaping entry must not be unpacked"
-    assert_contains "$out" "Refusing to unpack" "and the refusal has to be said out loud"
+    assert_contains "$out" "açılmayacak: arşivde" "and the refusal has to be said out loud"
     assert_file_missing "$tmp/usr/local/bin/matugen" "nothing from it may be installed"
 }
 
@@ -182,7 +182,7 @@ test_install_matugen_github_installs_the_pinned_release() {
     assert_status 0 "$status" "install_matugen_github should succeed when the pinned asset exists"
     assert_contains "$out" "releases/download/v4.2.0/matugen-4.2.0-x86_64.tar.gz" \
         "the download must come from the pinned release rather than from latest"
-    assert_contains "$out" "matches the release" "and the digest the release reported has to be checked"
+    assert_contains "$out" "sağlama toplamı sürümdekiyle eşleşiyor" "and the digest the release reported has to be checked"
     assert_file_exists "$tmp/usr/local/bin/matugen" "github release binary should be installed"
 }
 
@@ -214,7 +214,7 @@ test_install_matugen_github_refuses_an_asset_that_does_not_match_the_reported_di
     status=$?
 
     assert_status 1 "$status" "an archive that does not match the reported digest must not be installed"
-    assert_contains "$out" "Checksum mismatch" "and the reason has to be stated"
+    assert_contains "$out" "sağlama toplamı uyuşmuyor" "and the reason has to be stated"
     assert_file_missing "$tmp/usr/local/bin/matugen" "nothing from it may be installed"
 }
 
@@ -240,7 +240,7 @@ test_install_matugen_github_refuses_a_release_with_no_digest_anywhere() {
     status=$?
 
     assert_status 1 "$status" "an archive with no published hash must not be unpacked"
-    assert_contains "$out" "No published checksum" "the missing hash has to be reported"
+    assert_contains "$out" "yayımlanmış sağlama toplamı yok" "the missing hash has to be reported"
     assert_contains "$out" "CAELESTIA_ALLOW_UNVERIFIED_DOWNLOAD=1" "and the way to accept it named"
     assert_file_missing "$tmp/usr/local/bin/matugen" "nothing may be installed without a hash"
 }

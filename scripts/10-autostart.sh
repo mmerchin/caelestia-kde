@@ -13,7 +13,7 @@ mkdir -p "$HOME/.local/bin"
 
 echo
 echo ""
-info "Setting up autostart entries"
+info "Otomatik başlatma girdileri kuruluyor"
 echo ""
 
 SHELL_CONFIG="$(install_shell_config)"
@@ -30,24 +30,24 @@ elif [ -x "/usr/bin/quickshell" ]; then
 elif [ -x "/usr/local/bin/quickshell" ]; then
     QUICKSHELL_PATH="/usr/local/bin/quickshell"
 else
-    die "Quickshell is not installed or is not available in PATH."
+    die "Quickshell kurulu değil ya da PATH içinde bulunamıyor."
 fi
 
 if install_is_packaged; then
     if [[ -f "$HOME/.config/systemd/user/caelestia-shell.service" ]]; then
         rm -f "$HOME/.config/systemd/user/caelestia-shell.service"
-        info "Removed the user's copy of the shell unit; the package's is the one to use."
+        info "Kabuk biriminin kullanıcı kopyası kaldırıldı; kullanılacak olan paketinki."
     fi
     if [[ -f "$HOME/.local/bin/caelestia-autostart.sh" ]]; then
         rm -f "$HOME/.local/bin/caelestia-autostart.sh"
-        info "Removed the user's copy of the shell launcher; the package's is the one to use."
+        info "Kabuk başlatıcısının kullanıcı kopyası kaldırıldı; kullanılacak olan paketinki."
     fi
 else
     if [[ ! -f "$SHELL_CONFIG" ]]; then
-        die "Caelestia Shell entrypoint not found: $SHELL_CONFIG (run scripts/08-build-shell.sh first)"
+        die "Caelestia kabuğu giriş noktası bulunamadı: $SHELL_CONFIG (önce scripts/08-build-shell.sh çalıştırın)"
     fi
 
-    echo "  Creating Caelestia Shell autostart entry..."
+    echo "  Caelestia kabuğu otomatik başlatma girdisi oluşturuluyor..."
     cat > "$HOME/.local/bin/caelestia-autostart.sh" << EOF
 #!/bin/bash
 # Where this install's files are. environment.d carries the same values for a
@@ -99,7 +99,7 @@ exec "$QUICKSHELL_PATH" -n -p "$SHELL_CONFIG"
 EOF
     chmod +x "$HOME/.local/bin/caelestia-autostart.sh"
 
-    echo "  Creating the Caelestia Shell unit..."
+    echo "  Caelestia kabuğu birimi oluşturuluyor..."
     mkdir -p "$HOME/.config/systemd/user"
     cat > "$HOME/.config/systemd/user/caelestia-shell.service" << EOF
 [Unit]
@@ -129,7 +129,7 @@ fi
 if [[ -f "$AUTOSTART_DIR/caelestiashell.desktop" ]]; then
     rm -f "$AUTOSTART_DIR/caelestiashell.desktop"
     systemctl --user disable app-caelestiashell@autostart.service >/dev/null 2>&1 || true
-    info "Removed the retired autostart entry; the shell's unit replaced it."
+    info "Kullanımdan kalkmış otomatik başlatma girdisi kaldırıldı; yerini kabuğun birimi aldı."
 fi
 
 systemctl --user reset-failed caelestia-shell.service >/dev/null 2>&1 || true
@@ -138,17 +138,17 @@ for link in "$HOME"/.config/systemd/user/*.wants/caelestia-shell.service; do
     [[ -L "$link" ]] || continue
     [[ -e "$link" ]] && continue
     rm -f "$link"
-    info "Removed an enable link that named a copy of the shell unit that is gone."
+    info "Artık var olmayan bir kabuk birimi kopyasını gösteren etkinleştirme bağı kaldırıldı."
 done
 
 systemctl --user daemon-reload
 if systemctl --user enable caelestia-shell.service >/dev/null 2>&1; then
-    ok "Caelestia Shell unit enabled."
+    ok "Caelestia kabuğu birimi etkinleştirildi."
 else
-    warn "Could not enable caelestia-shell.service; start the shell with 'systemctl --user start caelestia-shell.service'."
+    warn "caelestia-shell.service etkinleştirilemedi; kabuğu 'systemctl --user start caelestia-shell.service' ile başlatın."
 fi
 
-echo "  Creating quickshell KDE Wayland interface declaration..."
+echo "  quickshell için KDE Wayland arayüz bildirimi oluşturuluyor..."
 mkdir -p "$HOME/.local/share/applications"
 QUICKSHELL_CANONICAL_PATH="$(realpath "$QUICKSHELL_PATH")"
 cat > "$HOME/.local/share/applications/quickshell.desktop" << DESKEOF
@@ -165,9 +165,9 @@ if command -v kbuildsycoca6 >/dev/null 2>&1; then
 elif command -v kbuildsycoca5 >/dev/null 2>&1; then
     kbuildsycoca5 --noincremental >/dev/null 2>&1 || true
 fi
-ok "Quickshell Wayland interface declaration created."
+ok "Quickshell Wayland arayüz bildirimi oluşturuldu."
 
-echo "  Retiring the KDE Material You Colors service..."
+echo "  KDE Material You Colors hizmeti kaldırılıyor..."
 rm -f "$AUTOSTART_DIR/kde-material-you-colors.desktop" 2>/dev/null || true
 
 KMY_UNIT="$HOME/.config/systemd/user/kde-material-you-colors.service"
@@ -175,19 +175,19 @@ if [[ -e "$KMY_UNIT" ]]; then
     systemctl --user disable --now kde-material-you-colors.service >/dev/null 2>&1 || true
     rm -f "$KMY_UNIT"
     systemctl --user daemon-reload
-    ok "kde-material-you-colors no longer applies the scheme; its service was removed."
+    ok "kde-material-you-colors artık şemayı uygulamıyor; hizmeti kaldırıldı."
 else
-    skip "kde-material-you-colors service is not installed."
+    skip "kde-material-you-colors hizmeti kurulu değil."
 fi
 
 rm -f "$HOME/.local/share/color-schemes/MaterialYou"*.colors 2>/dev/null || true
 
 if [[ -f "$HOME/.config/caelestia/status_icons_order.txt" ]]; then
-    skip "Status icon order file left to the shell, which migrates it into bar.statusIcons."
+    skip "Durum simgesi sıra dosyası kabuğa bırakıldı; kabuk onu bar.statusIcons içine taşır."
 fi
 
 if [[ -f "$BUNDLE_DIR/assets/org.quickshell.desktop" ]]; then
-    echo "  Requesting KWin screencast interface for window previews..."
+    echo "  Pencere önizlemeleri için KWin ekran yayını arayüzü isteniyor..."
     mkdir -p "$HOME/.local/share/applications"
     mkdir -p "$HOME/.local/share/icons/hicolor/scalable/apps"
     cp -f "$BUNDLE_DIR/assets/caelestia.svg" "$HOME/.local/share/icons/hicolor/scalable/apps/caelestia.svg" 2>/dev/null || true
@@ -196,7 +196,7 @@ if [[ -f "$BUNDLE_DIR/assets/org.quickshell.desktop" ]]; then
         "$BUNDLE_DIR/assets/org.quickshell.desktop" \
         > "$HOME/.local/share/applications/org.quickshell.desktop" 2>/dev/null || true
     kbuildsycoca6 >/dev/null 2>&1 || true
-    echo "  [OK]  Window preview interface requested."
+    echo "  [OK]  Pencere önizleme arayüzü istendi."
 fi
 
-ok "Autostart entries configured."
+ok "Otomatik başlatma girdileri yapılandırıldı."

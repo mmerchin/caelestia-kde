@@ -60,7 +60,8 @@ asset_matches_digest() {
 is_own_release() {
     local url="$1"
     case "$url" in
-        https://github.com/caelestia-kde/*/releases/download/* | https://github.com/ladybug-me/*/releases/download/*) return 0 ;;
+        https://github.com/caelestia-kde/*/releases/download/* | https://github.com/ladybug-me/*/releases/download/* | \
+            https://github.com/mmerchin/caelestia-kde/releases/download/*) return 0 ;;
         *) return 1 ;;
     esac
 }
@@ -134,9 +135,15 @@ release_digest_for_url() {
 # decision rather than a silent default.
 fetch_verified_asset() { # url dest [digest] [verb]
     local url="$1" dest="$2" digest="${3:-}" verb="${4:-install}" status=0
+    local verb_not verb_doing
+    case "$verb" in
+        unpack) verb_not="açılmayacak" verb_doing="açılıyor" ;;
+        run) verb_not="çalıştırılmayacak" verb_doing="çalıştırılıyor" ;;
+        *) verb_not="kurulmayacak" verb_doing="kuruluyor" ;;
+    esac
 
     if ! fetch_asset "$url" "$dest" 2>/dev/null; then
-        err "Failed to download $url."
+        err "$url indirilemedi."
         return 1
     fi
 
@@ -149,11 +156,11 @@ fetch_verified_asset() { # url dest [digest] [verb]
 
     case "$status" in
         0)
-            info "Checksum for $url matches the release."
+            info "$url sağlama toplamı sürümdekiyle eşleşiyor."
             return 0
             ;;
         1)
-            err "Checksum mismatch for $url - not ${verb}ing it."
+            err "$url için sağlama toplamı uyuşmuyor - ${verb_not}."
             return 1
             ;;
         2) ;; # nothing published a hash, so the block below decides
@@ -163,15 +170,15 @@ fetch_verified_asset() { # url dest [digest] [verb]
     # such because "no published checksum" reads like a third party's omission, and here it
     # is this project that has not published one.
     if is_own_release "$url"; then
-        warn "Our release publishes no checksum for $url (SHA-256 $(file_sha256 "$dest"))."
+        warn "Kendi sürümümüz $url için sağlama toplamı yayımlamıyor (SHA-256 $(file_sha256 "$dest"))."
     else
-        warn "No published checksum for $url (SHA-256 $(file_sha256 "$dest"))."
+        warn "$url için yayımlanmış sağlama toplamı yok (SHA-256 $(file_sha256 "$dest"))."
     fi
     if ! unverified_download_allowed; then
-        err "Refusing to $verb $url unverified; set CAELESTIA_ALLOW_UNVERIFIED_DOWNLOAD=1 to accept it."
+        err "$url doğrulanmadan ${verb_not}; kabul etmek için CAELESTIA_ALLOW_UNVERIFIED_DOWNLOAD=1 ayarlayın."
         return 1
     fi
-    warn "${verb^}ing $url unverified because CAELESTIA_ALLOW_UNVERIFIED_DOWNLOAD=1 is set."
+    warn "CAELESTIA_ALLOW_UNVERIFIED_DOWNLOAD=1 ayarlı olduğu için $url doğrulanmadan ${verb_doing}."
 }
 
 # Refuse an archive that could escape where it is unpacked or leave a setuid binary

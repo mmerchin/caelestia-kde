@@ -154,7 +154,7 @@ bool take_idle_inhibitor() {
             dup2(cookie_fd, STDOUT_FILENO);
         execlp("qdbus6", "qdbus6", "org.freedesktop.ScreenSaver",
                "/ScreenSaver", "org.freedesktop.ScreenSaver.Inhibit",
-               "Caelestia installer", "Installation in progress",
+               "Caelestia kurulumu", "Kurulum sürüyor",
                static_cast<char*>(nullptr));
         _exit(127);
     }

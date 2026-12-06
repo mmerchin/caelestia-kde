@@ -10,14 +10,14 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/packages.sh"
 if [[ "$BASE_DISTRO" == "arch" ]]; then
     ensure_yay() {
         if command -v yay >/dev/null 2>&1; then
-            ok "yay is already installed."
+            ok "yay zaten kurulu."
             return 0
         fi
 
-        info "yay not found, installing..."
+        info "yay bulunamadı, kuruluyor..."
 
         if ! command -v pacman >/dev/null 2>&1; then
-            die "pacman not found. This installer requires Arch Linux."
+            die "pacman bulunamadı. Bu kurulum Arch Linux gerektirir."
         fi
 
         caelestia_sudo pacman -S --needed --noconfirm base-devel git
@@ -30,55 +30,55 @@ if [[ "$BASE_DISTRO" == "arch" ]]; then
             makepkg -si --noconfirm
         )
         rm -rf "$tmpdir"
-        ok "yay installed."
+        ok "yay kuruldu."
     }
 
     ensure_yay
 
-    info "Enabling ccache for makepkg builds (caches AUR rebuilds)..."
+    info "makepkg derlemeleri için ccache etkinleştiriliyor (AUR yeniden derlemelerini önbelleğe alır)..."
     if ! command -v ccache >/dev/null 2>&1; then
-        info "ccache not found, installing..."
+        info "ccache bulunamadı, kuruluyor..."
         caelestia_sudo pacman -S --needed --noconfirm ccache
     fi
     if [[ -f /etc/makepkg.conf ]] && grep -q '!ccache' /etc/makepkg.conf; then
-        info "Enabling ccache in /etc/makepkg.conf (system-wide makepkg setting)..."
+        info "/etc/makepkg.conf içinde ccache etkinleştiriliyor (sistem geneli makepkg ayarı)..."
         mkdir -p "${XDG_STATE_HOME:-$HOME/.local/state}/caelestia"
         touch "${XDG_STATE_HOME:-$HOME/.local/state}/caelestia/ccache-enabled"
         caelestia_sudo sed -i 's/!ccache/ccache/' /etc/makepkg.conf
     fi
-    ok "makepkg ccache configured."
+    ok "makepkg ccache yapılandırıldı."
 
-    info "Configuring yay sudo looping and disabling interactive menus..."
+    info "yay için sudo döngüsü ayarlanıyor ve etkileşimli menüler kapatılıyor..."
     yay -Y --sudoloop --nocleanmenu --nodiffmenu --save 2>/dev/null || true
-    ok "yay configured."
+    ok "yay yapılandırıldı."
 
 elif [[ "$BASE_DISTRO" == "fedora" ]]; then
-    info "Checking for Fedora prerequisites (dnf, yq, createrepo_c, jq)..."
+    info "Fedora ön gereksinimleri denetleniyor (dnf, yq, createrepo_c, jq)..."
 
     if ! command -v dnf >/dev/null 2>&1; then
-        die "dnf not found. This installer requires Fedora 42 or later."
+        die "dnf bulunamadı. Bu kurulum Fedora 42 ya da sonrasını gerektirir."
     fi
 
     if command -v yq >/dev/null 2>&1 && command -v createrepo_c >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
-        ok "Prerequisites are already installed."
+        ok "Ön gereksinimler zaten kurulu."
     else
-        info "Missing prerequisites, installing..."
+        info "Eksik ön gereksinimler kuruluyor..."
         caelestia_sudo dnf install -y yq createrepo_c jq
-        ok "Prerequisites installed."
+        ok "Ön gereksinimler kuruldu."
     fi
 elif [[ "$BASE_DISTRO" == "debian" ]]; then
-    info "Checking for Debian prerequisites (apt-get, yq, jq, build-essential)..."
+    info "Debian ön gereksinimleri denetleniyor (apt-get, yq, jq, build-essential)..."
 
     if ! command -v apt-get >/dev/null 2>&1; then
-        die "apt-get not found. This installer requires a Debian-based distribution."
+        die "apt-get bulunamadı. Bu kurulum Debian tabanlı bir dağıtım gerektirir."
     fi
 
     if command -v yq >/dev/null 2>&1 && command -v jq >/dev/null 2>&1 && command -v g++ >/dev/null 2>&1; then
-        ok "Prerequisites are already installed."
+        ok "Ön gereksinimler zaten kurulu."
     else
-        info "Missing prerequisites, installing..."
+        info "Eksik ön gereksinimler kuruluyor..."
         caelestia_sudo apt-get update
         caelestia_sudo apt-get install -y yq jq build-essential git curl
-        ok "Prerequisites installed."
+        ok "Ön gereksinimler kuruldu."
     fi
 fi

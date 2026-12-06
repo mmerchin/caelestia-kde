@@ -59,7 +59,7 @@ test_a_fresh_install_keeps_a_count_the_user_chose() {
     run_ensure "3" 1
 
     assert_eq "" "$(written)" "the desktops a user configured should be left alone"
-    assert_contains "$RUN_OUTPUT" "Keeping the existing 3 virtual desktops." \
+    assert_contains "$RUN_OUTPUT" "Mevcut 3 sanal masaüstü korunuyor." \
         "the step should report why it stood down"
 }
 
@@ -73,7 +73,7 @@ test_an_update_at_kwins_default_of_one_changes_nothing() {
     run_ensure "1" ""
 
     assert_eq "" "$(written)" "an update must not touch the desktop count"
-    assert_contains "$RUN_OUTPUT" "Not an install" "the step should report that it stood down"
+    assert_contains "$RUN_OUTPUT" "Bu bir kurulum değil" "the step should report that it stood down"
 }
 
 test_an_update_without_the_flag_changes_nothing() {

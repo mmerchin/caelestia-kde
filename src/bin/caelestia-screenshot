@@ -15,38 +15,38 @@ case "$ACTION" in
     full|--full|-f)
         FILE="${SCREENSHOT_DIR}/screenshot-$(date +%Y-%m-%d_%H.%M.%S).png"
         spectacle -b -n -f -o "$FILE" 2>/dev/null || {
-            echo "Error: spectacle failed" >&2
+            echo "Hata: spectacle başarısız oldu" >&2
             exit 1
         }
         if command -v wl-copy >/dev/null 2>&1; then
             wl-copy -t image/png < "$FILE"
         fi
-        _notify "Screenshot Captured" "Saved to $FILE"
+        _notify "Ekran Görüntüsü Alındı" "Kaydedildi: $FILE"
         echo "$FILE"
         ;;
 
     region|--region|-r)
         FILE="${SCREENSHOT_DIR}/screenshot-$(date +%Y-%m-%d_%H.%M.%S).png"
         spectacle -b -n -r -o "$FILE" 2>/dev/null || {
-            echo "Error: spectacle region capture failed" >&2
+            echo "Hata: spectacle bölge yakalaması başarısız oldu" >&2
             exit 1
         }
         if command -v wl-copy >/dev/null 2>&1; then
             wl-copy -t image/png < "$FILE"
         fi
-        _notify "Screenshot Captured" "Saved to $FILE"
+        _notify "Ekran Görüntüsü Alındı" "Kaydedildi: $FILE"
         echo "$FILE"
         ;;
 
     --save|-o)
         if [[ -z "${2:-}" ]]; then
-            echo "Usage: caelestia-screenshot --save PATH" >&2
+            echo "Kullanım: caelestia-screenshot --save YOL" >&2
             exit 1
         fi
         FILE="$2"
         mkdir -p "$(dirname "$FILE")"
         spectacle -b -n -f -o "$FILE" 2>/dev/null || {
-            echo "Error: spectacle failed" >&2
+            echo "Hata: spectacle başarısız oldu" >&2
             exit 1
         }
         echo "$FILE"
@@ -57,7 +57,7 @@ case "$ACTION" in
         ;;
 
     *)
-        echo "Usage: caelestia-screenshot [full|region|--save PATH|--open]" >&2
+        echo "Kullanım: caelestia-screenshot [full|region|--save YOL|--open]" >&2
         exit 1
         ;;
 esac

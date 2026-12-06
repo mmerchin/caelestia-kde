@@ -1,29 +1,29 @@
-# Blur architecture
+# Bulanıklaştırma mimarisi
 
-How KWin background blur works in Caelestia, and how to add it to a new panel.
-
----
-
-## Overview
-
-Caelestia uses KWin's native background-blur effect, exposed through Quickshell's
-`BackgroundEffect.blurRegion`. Rather than blurring the whole layer-shell window, it
-registers a set of **Wayland surface regions** that KWin blurs behind. Every panel that
-wants blur must register its on-screen rectangle in that region, and keep it in sync as
-the panel moves or resizes.
-
-`BlurMask` (in `shell/modules/drawers/blur/`) is the component that owns this
-responsibility for a single panel. It lives in `ContentWindow`'s region tree.
+Caelestia'da KWin arka plan bulanıklaştırmasının nasıl çalıştığı ve yeni bir panele nasıl eklendiği.
 
 ---
 
-## Components
+## Genel bakış
+
+Caelestia, KWin'in yerel arka plan bulanıklaştırma efektini kullanır; bu efekt Quickshell'in
+`BackgroundEffect.blurRegion` özelliğiyle açılır. Katman kabuğu penceresinin tamamını
+bulanıklaştırmak yerine, KWin'in arkasını bulanıklaştırdığı bir **Wayland yüzey bölgeleri**
+kümesi kaydeder. Bulanıklık isteyen her panel, ekrandaki dikdörtgenini bu bölgeye kaydetmeli
+ve panel hareket ettikçe ya da boyutu değiştikçe onu eşit tutmalıdır.
+
+`BlurMask` (`shell/modules/drawers/blur/` içinde), tek bir panel için bu sorumluluğu üstlenen
+bileşendir. `ContentWindow` içindeki bölge ağacında yaşar.
+
+---
+
+## Bileşenler
 
 ### `BackgroundEffect.blurRegion` (`ContentWindow.qml`)
 
-The root `StyledWindow` sets `BackgroundEffect.blurRegion` to a combined `Region`
-tree. This is the single Wayland protocol surface sent to KWin. Everything else is
-additive.
+Kök `StyledWindow`, `BackgroundEffect.blurRegion` özelliğini birleşik bir `Region` ağacına
+ayarlar. KWin'e gönderilen tek Wayland protokol yüzeyi budur. Geri kalan her şey buna
+eklenir.
 
 ```qml
 BackgroundEffect.blurRegion: Region {
@@ -37,46 +37,46 @@ BackgroundEffect.blurRegion: Region {
 
 ### `BlurMask` (`shell/modules/drawers/blur/BlurMask.qml`)
 
-A `Region` subtype that wraps three helpers:
+Üç yardımcıyı saran bir `Region` alt türü:
 
-| Helper | Job |
+| Yardımcı | Görevi |
 |---|---|
-| `BlurOffsets` | Computes the panel's on-screen rect, accounting for `blurOffset*`, deform matrix, and per-edge radii (`rTop`, `rBottom`, `rLeft`, `rRight`) |
-| `BlurBodies` | Emits the main rectangular cross region (`bX`, `bY`, `bW`, `bH`) bounded by `inLeft`, `inRight`, `inTop`, `inBottom` |
-| `BlurCorners` | Emits stepped horizontal rectangular strip regions approximating quarter-circle rounded corners when `blurMask` is enabled |
+| `BlurOffsets` | Panelin ekrandaki dikdörtgenini `blurOffset*` değerlerini, bozma matrisini ve kenar başına yarıçapları (`rTop`, `rBottom`, `rLeft`, `rRight`) hesaba katarak hesaplar |
+| `BlurBodies` | `inLeft`, `inRight`, `inTop`, `inBottom` ile sınırlanan ana dikdörtgen artı bölgesini (`bX`, `bY`, `bW`, `bH`) üretir |
+| `BlurCorners` | `blurMask` açıkken çeyrek daire yuvarlak köşelere yaklaşan basamaklı yatay dikdörtgen şerit bölgeleri üretir |
 
-**Required properties:**
+**Zorunlu özellikler:**
 
-| Property | Source |
+| Özellik | Kaynak |
 |---|---|
-| `target` | The `Item` to blur behind (set to `null` when hidden) |
-| `contentItem` | `root.contentItem` — the layer shell's surface item |
-| `blurOffsetTop/Bottom/Left/Right` | `root.blurOffset*` — per-edge crop for the bar border |
+| `target` | Arkası bulanıklaştırılacak `Item` (gizliyken `null` yapılır) |
+| `contentItem` | `root.contentItem` — katman kabuğunun yüzey öğesi |
+| `blurOffsetTop/Bottom/Left/Right` | `root.blurOffset*` — çubuk kenarlığı için kenar başına kırpma |
 
-**Optional properties** (pulled from `target` automatically if present):
+**İsteğe bağlı özellikler** (varsa `target` üzerinden otomatik alınır):
 
-| Property | Default | Usage |
+| Özellik | Varsayılan | Kullanım |
 |---|---|---|
-| `vAnchor` | `"bottom"` | `"top"`, `"bottom"`, `"both"`, or `"none"` |
-| `hAnchor` | `"right"` | `"left"`, `"right"`, `"both"`, or `"none"` |
-| `offsetScale` | `0` | Fraction of the panel's slide-in animation offset already applied |
-| `deformMatrix` | identity | Transform applied by a `BlobRect` background shape |
+| `vAnchor` | `"bottom"` | `"top"`, `"bottom"`, `"both"` ya da `"none"` |
+| `hAnchor` | `"right"` | `"left"`, `"right"`, `"both"` ya da `"none"` |
+| `offsetScale` | `0` | Panelin içeri kayma animasyonu kaymasının zaten uygulanmış kesri |
+| `deformMatrix` | birim matris | Bir `BlobRect` arka plan şeklinin uyguladığı dönüşüm |
 
 > [!NOTE]
-> `vAnchor` and `hAnchor` default to `"bottom"` and `"right"` if omitted on both `target` and `BlurMask`.
-> For floating panels or menus that need rounded corners, you must explicitly set `vAnchor` and `hAnchor` to `"none"` or the appropriate seam anchor.
+> `vAnchor` ve `hAnchor`, hem `target` hem `BlurMask` üzerinde verilmezse `"bottom"` ve `"right"` olur.
+> Yuvarlak köşe isteyen yüzen paneller ya da menüler için `vAnchor` ve `hAnchor` değerlerini açıkça `"none"` ya da uygun ek yeri dayanağına ayarlamanız gerekir.
 
-Setting `target: null` when the panel is closed is important — it collapses the
-region to zero so KWin stops blurring that area immediately.
+Panel kapalıyken `target: null` ayarlamak önemlidir — bölgeyi sıfıra indirir ve KWin o alanı
+bulanıklaştırmayı hemen bırakır.
 
 ---
 
-## How to add blur to a new panel
+## Yeni bir panele bulanıklık eklemek
 
-### 1. Expose the panel item
+### 1. Panel öğesini açın
 
-`BlurMask.target` must be the concrete `Item` whose on-screen bounds KWin blurs.
-If that item is internal to a component, expose it via a `readonly property alias`.
+`BlurMask.target`, ekrandaki sınırlarının arkasını KWin'in bulanıklaştırdığı somut `Item`
+olmalıdır. Bu öğe bir bileşenin içindeyse onu bir `readonly property alias` ile açın.
 
 ```qml
 // MyPanel.qml
@@ -91,11 +91,11 @@ Item {
 }
 ```
 
-This mirrors the pattern `Controls.Menu` uses for `backgroundItem`.
+Bu, `Controls.Menu` bileşeninin `backgroundItem` için kullandığı kalıbın aynısıdır.
 
-### 2. Register a `BlurMask` in `ContentWindow.qml`
+### 2. `ContentWindow.qml` içine bir `BlurMask` kaydedin
 
-Inside the existing `BackgroundEffect.blurRegion` block, add one entry:
+Var olan `BackgroundEffect.blurRegion` bloğunun içine bir girdi ekleyin:
 
 ```qml
 BlurMask {
@@ -108,79 +108,80 @@ BlurMask {
 }
 ```
 
-- For **docked panels sliding from an edge**: Set the edge anchor (e.g. `hAnchor: "left"` for a left-docked sidebar).
-- For **floating popups / menus with 4 rounded corners** (like `Controls.Menu`): Set `vAnchor: "none"` and `hAnchor: "none"` on the target (or pass to `BlurMask`).
-- For **seamed panels / submenus**: Set `vAnchor: "none"` and `hAnchor: opensRight ? "left" : "right"`. This squares off the shared seam while rounding the outer corners.
-- Add `deformMatrix: myPanelBg.deformMatrix` if the panel uses a `BlobRect` background (for animated wave-deform shape panels).
+- **Bir kenardan kayan yerleşik paneller** için: kenar dayanağını ayarlayın (örneğin solda duran bir kenar çubuğu için `hAnchor: "left"`).
+- **Dört köşesi yuvarlak yüzen açılır pencereler / menüler** için (`Controls.Menu` gibi): hedefte `vAnchor: "none"` ve `hAnchor: "none"` ayarlayın (ya da `BlurMask`'e verin).
+- **Ek yerli paneller / alt menüler** için: `vAnchor: "none"` ve `hAnchor: opensRight ? "left" : "right"` ayarlayın. Bu, ortak ek yerini düz keserken dış köşeleri yuvarlar.
+- Panel bir `BlobRect` arka planı kullanıyorsa (animasyonlu dalga bozmalı şekil panelleri için) `deformMatrix: myPanelBg.deformMatrix` ekleyin.
 
-### 3. Verify
+### 3. Doğrulayın
 
-Run `verify_qml_conventions` on modified files. The blur region updates live
-with no build step needed.
+Değiştirilen dosyalarda `verify_qml_conventions` çalıştırın. Bulanıklık bölgesi derleme
+adımı gerekmeden canlı güncellenir.
 
 ---
 
-## `vAnchor` / `hAnchor` & corner rounding reference
+## `vAnchor` / `hAnchor` ve köşe yuvarlama başvurusu
 
-Corner radii in `BlurOffsets` are determined by:
+`BlurOffsets` içindeki köşe yarıçapları şöyle belirlenir:
+
 - `rTop`: `(!isIsland && (vAnchor === "top" || vAnchor === "both")) ? 0 : r`
 - `rBottom`: `(!isIsland && (vAnchor === "bottom" || vAnchor === "both")) ? 0 : r`
 - `rLeft`: `(!isIsland && (hAnchor === "left" || hAnchor === "both")) ? 0 : r`
 - `rRight`: `(!isIsland && (hAnchor === "right" || hAnchor === "both")) ? 0 : r`
 
-Corner radii in `BlurCorners` are then computed as:
-- Top-Left: `rTL = Math.min(rTop, rLeft)`
-- Top-Right: `rTR = Math.min(rTop, rRight)`
-- Bottom-Left: `rBL = Math.min(rBottom, rLeft)`
-- Bottom-Right: `rBR = Math.min(rBottom, rRight)`
+`BlurCorners` içindeki köşe yarıçapları ardından şöyle hesaplanır:
 
-| Panel type | `vAnchor` | `hAnchor` | Resulting corner rounding |
+- Sol üst: `rTL = Math.min(rTop, rLeft)`
+- Sağ üst: `rTR = Math.min(rTop, rRight)`
+- Sol alt: `rBL = Math.min(rBottom, rLeft)`
+- Sağ alt: `rBR = Math.min(rBottom, rRight)`
+
+| Panel türü | `vAnchor` | `hAnchor` | Ortaya çıkan köşe yuvarlaması |
 |---|---|---|---|
-| Top bar | `"top"` | `"both"` | Top, left, and right squared; bottom corners rounded |
-| Bottom bar | `"bottom"` | `"both"` | Bottom, left, and right squared; top corners rounded |
-| Left sidebar | `"both"` | `"left"` | Top, bottom, and left squared; right corners rounded |
-| Right sidebar | `"both"` | `"right"` | Top, bottom, and right squared; left corners rounded |
-| Overview (full-screen) | `"both"` | `"both"` | All 4 edges squared (no rounded corners) |
-| Floating popup / menu | `"none"` | `"none"` | All 4 corners rounded (`rTL`, `rTR`, `rBL`, `rBR` = `r`) |
-| Seamed submenu (opens right) | `"none"` | `"left"` | Left seam squared (`rTL=0, rBL=0`); outer right corners rounded (`rTR=r, rBR=r`) |
-| Seamed submenu (opens left) | `"none"` | `"right"` | Right seam squared (`rTR=0, rBR=0`); outer left corners rounded (`rTL=r, rBL=r`) |
+| Üst çubuk | `"top"` | `"both"` | Üst, sol ve sağ düz; alt köşeler yuvarlak |
+| Alt çubuk | `"bottom"` | `"both"` | Alt, sol ve sağ düz; üst köşeler yuvarlak |
+| Sol kenar çubuğu | `"both"` | `"left"` | Üst, alt ve sol düz; sağ köşeler yuvarlak |
+| Sağ kenar çubuğu | `"both"` | `"right"` | Üst, alt ve sağ düz; sol köşeler yuvarlak |
+| Genel bakış (tam ekran) | `"both"` | `"both"` | Dört kenar da düz (yuvarlak köşe yok) |
+| Yüzen açılır pencere / menü | `"none"` | `"none"` | Dört köşe de yuvarlak (`rTL`, `rTR`, `rBL`, `rBR` = `r`) |
+| Ek yerli alt menü (sağa açılır) | `"none"` | `"left"` | Sol ek yeri düz (`rTL=0, rBL=0`); dış sağ köşeler yuvarlak (`rTR=r, rBR=r`) |
+| Ek yerli alt menü (sola açılır) | `"none"` | `"right"` | Sağ ek yeri düz (`rTR=0, rBR=0`); dış sol köşeler yuvarlak (`rTL=r, rBL=r`) |
 
 ---
 
-## How rounded blur masks work
+## Yuvarlak bulanıklık maskeleri nasıl çalışır
 
-Wayland protocol surfaces (`wl_region`) only accept collections of axis-aligned rectangles. To produce smooth rounded corners behind curved surfaces, `shell/modules/drawers/blur/` decomposes the panel into two cooperative components:
+Wayland protokol yüzeyleri (`wl_region`) yalnızca eksene hizalı dikdörtgen kümelerini kabul eder. Kavisli yüzeylerin arkasında düzgün yuvarlak köşeler elde etmek için `shell/modules/drawers/blur/`, paneli birlikte çalışan iki bileşene ayırır:
 
-1. **`BlurBodies.qml` (Core cross regions)**:
-   Emits two overlapping central rectangles that cover the core area without protruding into the rounded corner spaces:
-   - Horizontal cross: spans `x: bX` to `bX + bW`, `y: inTop` to `inBottom`
-   - Vertical cross: spans `x: inLeft` to `inRight`, `y: bY` to `bY + bH`
-   Here `inLeft = bX + rLeft`, `inRight = bX + bW - rRight`, `inTop = bY + rTop`, and `inBottom = bY + bH - rBottom`. When an edge radius is `0`, the body region extends all the way to that edge without any inset.
+1. **`BlurBodies.qml` (çekirdek artı bölgeleri)**:
+   Yuvarlak köşe alanlarına taşmadan çekirdek alanı kaplayan, üst üste binen iki merkez dikdörtgen üretir:
+   - Yatay artı: `x: bX` ile `bX + bW`, `y: inTop` ile `inBottom` arası
+   - Dikey artı: `x: inLeft` ile `inRight`, `y: bY` ile `bY + bH` arası
+   Burada `inLeft = bX + rLeft`, `inRight = bX + bW - rRight`, `inTop = bY + rTop` ve `inBottom = bY + bH - rBottom` olur. Bir kenarın yarıçapı `0` olduğunda gövde bölgesi hiç içe çekilmeden o kenara kadar uzanır.
 
-2. **`BlurCorners.qml` (Discretized quarter-circle slices)**:
-   For each corner where the effective radius is non-zero (`rTL`, `rTR`, `rBL`, `rBR`), it generates up to 100 horizontal strip `Region` elements based on the circle formula $x = r \cdot \sqrt{1 - (y/r)^2}$. The number of active strip slices is controlled by `blurSettings.blurQuality`.
+2. **`BlurCorners.qml` (ayrıklaştırılmış çeyrek daire dilimleri)**:
+   Etkin yarıçapı sıfır olmayan her köşe için (`rTL`, `rTR`, `rBL`, `rBR`), daire formülü $x = r \cdot \sqrt{1 - (y/r)^2}$ temel alınarak en fazla 100 yatay şerit `Region` öğesi üretir. Etkin şerit dilimi sayısını `blurSettings.blurQuality` belirler.
 
-When `GlobalConfig.appearance.blurMask` is disabled, `BlurMask` falls back to a single flat bounding rectangle covering `(tX, tY, tW, tH)`.
+`GlobalConfig.appearance.blurMask` kapalıyken `BlurMask`, `(tX, tY, tW, tH)` alanını kaplayan tek bir düz sınır dikdörtgenine geri döner.
 
-When `GlobalConfig.appearance.islands` is enabled, edge anchors do not collapse `rTop`/`rBottom`/`rLeft`/`rRight` to zero, allowing floating island panels to retain rounded corners along screen boundaries.
-
----
-
-## Config guards
-
-`BlurMask` and `BlurCorners` internally respect `GlobalConfig.appearance.blur` and
-`GlobalConfig.appearance.blurMask`. You do **not** need to wrap your `BlurMask` in
-a condition — when the user disables blur the component emits zero-sized regions
-automatically.
+`GlobalConfig.appearance.islands` açıkken kenar dayanakları `rTop`/`rBottom`/`rLeft`/`rRight` değerlerini sıfıra indirmez; böylece yüzen ada panelleri ekran kenarları boyunca da yuvarlak köşelerini korur.
 
 ---
 
-## Files
+## Yapılandırma korumaları
 
-| File | Role |
+`BlurMask` ve `BlurCorners`, `GlobalConfig.appearance.blur` ve `GlobalConfig.appearance.blurMask`
+ayarlarına kendi içlerinde uyar. `BlurMask` bileşeninizi bir koşulla sarmanız **gerekmez** —
+kullanıcı bulanıklığı kapattığında bileşen otomatik olarak sıfır boyutlu bölgeler üretir.
+
+---
+
+## Dosyalar
+
+| Dosya | Rolü |
 |---|---|
-| [`shell/modules/drawers/ContentWindow.qml`](../../shell/modules/drawers/ContentWindow.qml) | Hosts all `BlurMask` entries inside `BackgroundEffect.blurRegion` |
-| [`shell/modules/drawers/blur/BlurMask.qml`](../../shell/modules/drawers/blur/BlurMask.qml) | Per-panel blur region component |
-| [`shell/modules/drawers/blur/BlurOffsets.qml`](../../shell/modules/drawers/blur/BlurOffsets.qml) | Geometry computation |
-| [`shell/modules/drawers/blur/BlurBodies.qml`](../../shell/modules/drawers/blur/BlurBodies.qml) | Main rectangular region |
-| [`shell/modules/drawers/blur/BlurCorners.qml`](../../shell/modules/drawers/blur/BlurCorners.qml) | Rounded-corner mask regions |
+| [`shell/modules/drawers/ContentWindow.qml`](../../shell/modules/drawers/ContentWindow.qml) | Tüm `BlurMask` girdilerini `BackgroundEffect.blurRegion` içinde barındırır |
+| [`shell/modules/drawers/blur/BlurMask.qml`](../../shell/modules/drawers/blur/BlurMask.qml) | Panel başına bulanıklık bölgesi bileşeni |
+| [`shell/modules/drawers/blur/BlurOffsets.qml`](../../shell/modules/drawers/blur/BlurOffsets.qml) | Geometri hesabı |
+| [`shell/modules/drawers/blur/BlurBodies.qml`](../../shell/modules/drawers/blur/BlurBodies.qml) | Ana dikdörtgen bölge |
+| [`shell/modules/drawers/blur/BlurCorners.qml`](../../shell/modules/drawers/blur/BlurCorners.qml) | Yuvarlak köşe maskesi bölgeleri |

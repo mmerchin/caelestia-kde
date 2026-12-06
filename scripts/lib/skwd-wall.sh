@@ -52,12 +52,12 @@ install_skwd_paper_plasma_source() {
     if skwd_paper_plasma_present; then
         return 0
     fi
-    info "Installing skwd-paper-plasma plugin from source..."
+    info "skwd-paper-plasma eklentisi kaynaktan kuruluyor..."
     local tmp_dir
     tmp_dir="$(mktemp -d)"
     if git clone --depth 1 --branch "$SKWD_PAPER_PLASMA_REF" "https://github.com/liixini/skwd-paper-plasma.git" "$tmp_dir" 2>/dev/null; then
         if [[ "$(git -C "$tmp_dir" rev-parse HEAD)" != "$SKWD_PAPER_PLASMA_COMMIT" ]]; then
-            warn "skwd-paper-plasma: $SKWD_PAPER_PLASMA_REF no longer points at $SKWD_PAPER_PLASMA_COMMIT; refusing to build it."
+            warn "skwd-paper-plasma: $SKWD_PAPER_PLASMA_REF artık $SKWD_PAPER_PLASMA_COMMIT işlemesini göstermiyor; derlenmeyecek."
             rm -rf "$tmp_dir"
             return 1
         fi
@@ -79,7 +79,7 @@ install_skwd_paper_plasma_source() {
 }
 
 install_skwd_wall_source() {
-    info "Attempting to build skwd-wall from source..."
+    info "skwd-wall kaynaktan derlenmeye çalışılıyor..."
     local src_dir="${BUNDLE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}/wallpaper-selector"
     local built=false
 
@@ -96,7 +96,7 @@ install_skwd_wall_source() {
                 }
                 built=true
             else
-                warn "Refusing to install a symlinked skwd-wall build artifact."
+                warn "Sembolik bağlantı olan bir skwd-wall derleme çıktısı kurulmayacak."
             fi
         fi
     fi
@@ -107,7 +107,7 @@ install_skwd_wall_source() {
     if [[ "$built" == "true" ]] || skwd_wall_binary_present; then
         enable_skwd_walld_service
         apply_skwd_wall_config
-        ok "skwd-wall built and installed successfully from source."
+        ok "skwd-wall kaynaktan başarıyla derlendi ve kuruldu."
         return 0
     fi
 
@@ -116,7 +116,7 @@ install_skwd_wall_source() {
 
 install_skwd_wall_arch() {
     # Priority 1: Prebuilt AUR packages (-bin) as recommended in README to avoid heavy Rust compilation
-    info "Installing skwd-wall on Arch (Priority 1: Prebuilt AUR packages)..."
+    info "skwd-wall Arch üzerine kuruluyor (Öncelik 1: önceden derlenmiş AUR paketleri)..."
     local aur_helper=""
     if command -v yay >/dev/null 2>&1; then
         aur_helper="yay"
@@ -130,19 +130,19 @@ install_skwd_wall_arch() {
             enable_skwd_walld_service
             if skwd_wall_present; then
                 apply_skwd_wall_config
-                ok "skwd-wall installed successfully via AUR (prebuilt)."
+                ok "skwd-wall AUR üzerinden başarıyla kuruldu (önceden derlenmiş)."
                 return 0
             fi
         fi
 
         # Priority 2: Source AUR packages (compile Rust via AUR helper)
-        warn "Prebuilt AUR install failed; attempting source AUR packages (Priority 2)..."
+        warn "Önceden derlenmiş AUR kurulumu başarısız oldu; kaynak AUR paketleri deneniyor (Öncelik 2)..."
         if "$aur_helper" -S --needed --noconfirm skwd-wall-v2 skwd-lens skwd-paper-plasma 2>/dev/null || \
            "$aur_helper" -S --needed --noconfirm skwd-wall-v2 skwd-paper-plasma 2>/dev/null; then
             enable_skwd_walld_service
             if skwd_wall_present; then
                 apply_skwd_wall_config
-                ok "skwd-wall installed successfully via AUR (source build)."
+                ok "skwd-wall AUR üzerinden başarıyla kuruldu (kaynaktan derleme)."
                 return 0
             fi
         fi
@@ -153,20 +153,20 @@ install_skwd_wall_arch() {
         install_skwd_paper_plasma_source || true
         if skwd_wall_present; then
             apply_skwd_wall_config
-            ok "skwd-wall installed successfully via pacman."
+            ok "skwd-wall pacman ile başarıyla kuruldu."
             return 0
         fi
     fi
 
     # Priority 3: Local source compilation fallback
-    warn "AUR installation failed or helper unavailable; falling back to source build for Arch (Priority 3)..."
+    warn "AUR kurulumu başarısız ya da yardımcı yok; Arch için kaynaktan derlemeye geçiliyor (Öncelik 3)..."
     caelestia_sudo pacman -S --needed --noconfirm rust cargo cmake extra-cmake-modules libplasma 2>/dev/null || true
     install_skwd_wall_source
 }
 
 install_skwd_wall_fedora() {
     # Priority 1: COPR packages (piixini/skwd-wall-v2) as documented in README
-    info "Installing skwd-wall on Fedora (Priority 1: COPR piixini/skwd-wall-v2)..."
+    info "skwd-wall Fedora üzerine kuruluyor (Öncelik 1: COPR piixini/skwd-wall-v2)..."
 
     # Support immutable / ostree systems (Bazzite, Silverblue) if rpm-ostree is present
     if command -v rpm-ostree >/dev/null 2>&1; then
@@ -176,7 +176,7 @@ install_skwd_wall_fedora() {
                caelestia_sudo rpm-ostree install -y skwd-wall-v2 skwd-paper-plasma 2>/dev/null; then
                 enable_skwd_walld_service
                 apply_skwd_wall_config
-                ok "skwd-wall installed successfully via rpm-ostree."
+                ok "skwd-wall rpm-ostree ile başarıyla kuruldu."
                 return 0
             fi
         fi
@@ -188,28 +188,28 @@ install_skwd_wall_fedora() {
             enable_skwd_walld_service
             if skwd_wall_present; then
                 apply_skwd_wall_config
-                ok "skwd-wall is installed via dnf (piixini/skwd-wall-v2)."
+                ok "skwd-wall dnf (piixini/skwd-wall-v2) ile kurulu."
                 return 0
             fi
         fi
     fi
 
     # Priority 2: Local source compilation fallback
-    warn "COPR installation failed; falling back to source build for Fedora (Priority 2)..."
+    warn "COPR kurulumu başarısız oldu; Fedora için kaynaktan derlemeye geçiliyor (Öncelik 2)..."
     caelestia_sudo dnf install -y cargo rust cmake extra-cmake-modules libplasma-devel 2>/dev/null || true
     install_skwd_wall_source
 }
 
 install_skwd_wall_debian() {
     # Priority 1: Source compilation (Debian packaging is WIP upstream)
-    info "Installing skwd-wall on Debian (Priority 1: Source build)..."
+    info "skwd-wall Debian üzerine kuruluyor (Öncelik 1: kaynaktan derleme)..."
     caelestia_sudo apt-get update 2>/dev/null || true
     caelestia_sudo apt-get install -y cargo rustc cmake extra-cmake-modules libplasma-dev build-essential 2>/dev/null || true
     if install_skwd_wall_source; then
         return 0
     fi
 
-    warn "skwd-wall Debian packaging is WIP upstream and local build did not complete."
+    warn "skwd-wall Debian paketlemesi üst kaynakta henüz hazırlanıyor ve yerel derleme tamamlanmadı."
     return 1
 }
 
@@ -217,7 +217,7 @@ apply_skwd_wall_config() {
     local repo_root="${BUNDLE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
     local export_script="$repo_root/shell/scripts/export-plasma-config.sh"
     if [[ -x "$export_script" ]]; then
-        info "Applying skwd-wall configuration..."
+        info "skwd-wall yapılandırması uygulanıyor..."
         "$export_script" skwd 2>/dev/null || true
     fi
 }
@@ -226,7 +226,7 @@ ensure_skwd_wall() {
     if skwd_wall_present; then
         enable_skwd_walld_service
         apply_skwd_wall_config
-        ok "skwd-wall (picker + Plasma integration + daemon) is installed."
+        ok "skwd-wall (seçici + Plasma tümleştirmesi + arka plan hizmeti) kurulu."
         return 0
     fi
 
@@ -254,7 +254,7 @@ ensure_skwd_wall() {
         return 0
     fi
 
-    warn "skwd-wall is not installed."
+    warn "skwd-wall kurulu değil."
     record_failed_package "skwd-wall" 2>/dev/null || true
     return 1
 }

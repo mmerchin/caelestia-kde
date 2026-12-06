@@ -58,7 +58,7 @@ def check_section_filled(body: str, section_header: str) -> bool:
     """Verify that a section has real content, not just placeholder text."""
     header_pattern = re.escape(section_header)
     section_match = re.search(
-        rf"#{1,3}\s+{header_pattern}.*?\n(.*?)(?=\n#{1,3}\s+|\Z)",  # noqa: E231
+        rf"#{{1,3}}\s+{header_pattern}.*?\n(.*?)(?=\n#{{1,3}}\s+|\Z)",  # noqa: E231
         body,
         re.DOTALL | re.IGNORECASE,
     )
@@ -73,6 +73,7 @@ def check_section_filled(body: str, section_header: str) -> bool:
         "Describe how you tested these changes",
         "Add screenshots if they are relevant",
         "Add any other context here",
+        "Bu PR'ın ne yaptığını bir iki cümleyle anlatın",
     ]
 
     for placeholder in placeholder_texts:
@@ -97,7 +98,9 @@ def main() -> int:
 
     print(f"{BOLD}=== PR Description Check ==={RESET}")
 
-    check_section_filled(body, "What does this change?")
+    # The template is Turkish; the English heading is still accepted for older PRs.
+    for header in ("Bu değişiklik ne yapıyor?", "What does this change?"):
+        check_section_filled(body, header)
 
     if not body or len(body.strip()) < 20:
         error("PR description is empty - please add a sentence about what this changes")

@@ -21,7 +21,7 @@ source "${BUNDLE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)}/sc
 # shellcheck source=scripts/lib/plasma-audio-visualizer.sh
 source "${BUNDLE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)}/scripts/lib/plasma-audio-visualizer.sh"
 
-info "Installing Arch packages..."
+info "Arch paketleri kuruluyor..."
 
 INSTALL_FISH="${INSTALL_FISH:-true}"
 INSTALL_PAPIRUS="${INSTALL_PAPIRUS:-true}"
@@ -29,7 +29,7 @@ INSTALL_DARKLY="${INSTALL_DARKLY:-true}"
 INSTALL_PLASMYR="${INSTALL_PLASMYR:-true}"
 
 if ! command -v yay >/dev/null 2>&1; then
-    info "yay not found - installing..."
+    info "yay bulunamadı - kuruluyor..."
     caelestia_sudo pacman -S --needed --noconfirm base-devel git || true
     tmpdir="$(mktemp -d)"
     git clone --depth 1 https://aur.archlinux.org/yay-bin.git "$tmpdir"
@@ -95,7 +95,7 @@ if [[ "$PACKAGE_GROUP" == "all" || "$PACKAGE_GROUP" == "shell" ]]; then
     if [[ "$INSTALL_FISH" == "true" ]]; then
         PACKAGES+=(fish)
     else
-        info "Skipping Fish installation by user choice."
+        info "Kullanıcı tercihiyle Fish kurulumu atlanıyor."
     fi
 fi
 
@@ -103,13 +103,13 @@ if [[ "$PACKAGE_GROUP" == "all" || "$PACKAGE_GROUP" == "themes" ]]; then
     if [[ "$INSTALL_PAPIRUS" == "true" ]]; then
         PACKAGES+=(papirus-icon-theme)
     else
-        info "Skipping Papirus icon theme installation by user choice."
+        info "Kullanıcı tercihiyle Papirus simge teması kurulumu atlanıyor."
     fi
 fi
 
 if [[ "$PACKAGE_GROUP" == "all" || "$PACKAGE_GROUP" == "core" ]]; then
     if cava_sdk_installed || install_cava_sdk arch; then
-        info "CAVA SDK ready."
+        info "CAVA SDK hazır."
     else
         PACKAGES+=(libcava)
     fi
@@ -118,16 +118,16 @@ if [[ "$PACKAGE_GROUP" == "all" || "$PACKAGE_GROUP" == "themes" ]]; then
     if [[ "$INSTALL_DARKLY" == "true" ]]; then
         PACKAGES+=(darkly-bin)
     else
-        info "Skipping Darkly package installation by user choice."
+        info "Kullanıcı tercihiyle Darkly paket kurulumu atlanıyor."
     fi
 fi
 
 if grep -q '^\[caelestia-bin\]' /etc/pacman.conf 2>/dev/null; then
-    info "Removing stale caelestia-bin repo entry from pacman.conf..."
+    info "pacman.conf içindeki eski caelestia-bin depo girdisi kaldırılıyor..."
     caelestia_sudo sed -i '/^\[caelestia-bin\]/,/^$/d' /etc/pacman.conf
 fi
 
-info "Installing packages (group: $PACKAGE_GROUP)..."
+info "Paketler kuruluyor (grup: $PACKAGE_GROUP)..."
 FAILED_PKGS=()
 
 SOURCE_BUILD_REPOS=(
@@ -152,7 +152,7 @@ build_from_source() {
     local pkg="$1" repo="$2" tmpdir
     tmpdir="$(mktemp -d)"
     if ! git clone --depth 1 "$repo" "$tmpdir"; then
-        err "Failed to clone source for $pkg from $repo."
+        err "$pkg kaynağı $repo üzerinden klonlanamadı."
         rm -rf "$tmpdir"
         return 1
     fi
@@ -168,11 +168,11 @@ build_from_source() {
         elif [ -f "Makefile" ] || [ -f "makefile" ] || [ -f "GNUmakefile" ]; then
             make && install_staged_tree / make install
         else
-            err "No recognized build system for $pkg; skipping source build."
+            err "$pkg için tanınan bir derleme sistemi yok; kaynaktan derleme atlanıyor."
             exit 1
         fi
     ) || {
-        err "Manual build for $pkg failed."
+        err "$pkg için elle derleme başarısız oldu."
         rm -rf "$tmpdir"
         return 1
     }
@@ -184,13 +184,13 @@ mapfile -t MISSING_PKGS < <(filter_missing "${PACKAGES[@]}")
 
 if (( ${#MISSING_PKGS[@]} > 0 )); then
     if ! yay -S --needed --noconfirm "${MISSING_PKGS[@]}"; then
-        info "Batch install had failures. Retrying individually..."
+        info "Toplu kurulumda hatalar oldu. Tek tek yeniden deneniyor..."
         for pkg in "${MISSING_PKGS[@]}"; do
             if package_present "$pkg"; then
                 continue
             fi
             if ! yay -S --needed --noconfirm "$pkg"; then
-                info "yay failed to install $pkg. Attempting manual build from AUR..."
+                info "yay $pkg paketini kuramadı. AUR üzerinden elle derleme deneniyor..."
                 _built=no
                 tmpdir="$(mktemp -d)"
                 if git clone --depth 1 "https://aur.archlinux.org/${pkg}.git" "$tmpdir"; then
@@ -198,24 +198,24 @@ if (( ${#MISSING_PKGS[@]} > 0 )); then
                         cd "$tmpdir" || exit 1
                         makepkg -si --noconfirm
                     ) && _built=yes || {
-                        err "Manual build from AUR for $pkg failed."
+                        err "$pkg için AUR üzerinden elle derleme başarısız oldu."
                     }
                 else
-                    err "Could not fetch AUR repository for $pkg."
+                    err "$pkg için AUR deposu getirilemedi."
                 fi
                 rm -rf "$tmpdir"
 
                 if [[ "$_built" != "yes" ]]; then
                     repo="$(source_repo_for "$pkg")"
                     if [[ -n "$repo" ]]; then
-                        info "Compiling $pkg from source ($repo)..."
+                        info "$pkg kaynaktan derleniyor ($repo)..."
                         if build_from_source "$pkg" "$repo"; then
-                            info "Built $pkg from source."
+                            info "$pkg kaynaktan derlendi."
                         else
                             FAILED_PKGS+=("$pkg")
                         fi
                     else
-                        err "No source repository mapping for $pkg."
+                        err "$pkg için kaynak depo eşlemesi yok."
                         FAILED_PKGS+=("$pkg")
                     fi
                 fi
@@ -223,18 +223,18 @@ if (( ${#MISSING_PKGS[@]} > 0 )); then
         done
     fi
 else
-    info "All requested packages for group $PACKAGE_GROUP are already installed."
+    info "$PACKAGE_GROUP grubu için istenen tüm paketler zaten kurulu."
 fi
 
 if [[ "$PACKAGE_GROUP" == "all" || "$PACKAGE_GROUP" == "themes" ]]; then
     if [[ "$INSTALL_DARKLY" == "true" ]]; then
         if ! darkly_gtk_installed; then
-            info "Installing Darkly GTK theme..."
+            info "Darkly GTK teması kuruluyor..."
             yay -S --needed --noconfirm sassc >/dev/null 2>&1 || caelestia_sudo pacman -S --needed --noconfirm sassc >/dev/null 2>&1 || true
             install_darkly_gtk_theme || FAILED_PKGS+=("darkly-gtk")
         fi
     else
-        info "Skipping Darkly GTK theme by user choice."
+        info "Kullanıcı tercihiyle Darkly GTK teması atlanıyor."
     fi
 fi
 
@@ -243,7 +243,7 @@ if [[ "$PACKAGE_GROUP" == "all" || "$PACKAGE_GROUP" == "themes" ]]; then
         # plasmyr-git is built from the PKGBUILD in its repository; it is not on the AUR.
         install_plasmyr || FAILED_PKGS+=("plasmyr-git")
     else
-        info "Skipping Plasmyr installation by user choice."
+        info "Kullanıcı tercihiyle Plasmyr kurulumu atlanıyor."
     fi
 fi
 
@@ -257,11 +257,11 @@ fi
 
 if [ ${#FAILED_PKGS[@]} -ne 0 ]; then
     mkdir -p "${XDG_CACHE_HOME:-$HOME/.cache}/caelestia-kde"
-    err "The following packages could not be installed:"
+    err "Şu paketler kurulamadı:"
     for pkg in "${FAILED_PKGS[@]}"; do
         err "  - $pkg"
         echo "$pkg" >> "${XDG_CACHE_HOME:-$HOME/.cache}/caelestia-kde/failed_packages.txt"
     done
 fi
 
-info "Arch package installation complete."
+info "Arch paket kurulumu tamamlandı."

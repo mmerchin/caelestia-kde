@@ -57,7 +57,7 @@ void run_external(const std::string& script_path) {
         waitpid(child, &status, 0);
     int rc = WIFEXITED(status) ? WEXITSTATUS(status) : 1;
     std::cout << "\n"
-              << (rc == 0 ? "Finished." : "Finished with errors.")
+              << (rc == 0 ? "Tamamlandı." : "Hatalarla tamamlandı.")
               << std::endl;
     if (rc == 0)
         std::cerr << "[installer] done (success)" << std::endl;
@@ -99,7 +99,7 @@ int main(int argc, char** argv) {
         std::string scripts_dir = g_bundle_dir + "/scripts";
         if (!std::ifstream(scripts_dir + "/00a-system-update.sh").good()) {
             std::cerr << "[installer] WARNING: scripts directory missing at " << scripts_dir << std::endl;
-            g_startup_problems.push_back("step scripts not found - the installer cannot run any step");
+            g_startup_problems.push_back("adım betikleri bulunamadı - kurulum hiçbir adımı çalıştıramaz");
         }
     }
 
@@ -122,7 +122,7 @@ int main(int argc, char** argv) {
         if (g_quit) {
             std::cerr << "[installer] user quit at welcome screen" << std::endl;
             Term::restore();
-            std::cout << "\n\n\nExiting installer.\n";
+            std::cout << "\n\n\nKurulumdan çıkılıyor.\n";
             return 0;
         }
     }
@@ -161,7 +161,7 @@ int main(int argc, char** argv) {
 
         bool begin = false;
         while (!begin && !g_quit) {
-            if (!UI::render_menu(root_menu, "CONFIGURATION")) {
+            if (!UI::render_menu(root_menu, "YAPILANDIRMA")) {
                 std::cerr << "[installer] user backed out of menu" << std::endl;
                 Term::restore();
                 return 0;
@@ -241,11 +241,11 @@ int main(int argc, char** argv) {
     Sudo::cleanup();
 
     if (g_logout) {
-        cout << "\nLogging out...\n";
+        cout << "\nOturum kapatılıyor...\n";
         if (run_shell("qdbus6 org.kde.Shutdown /Shutdown org.kde.Shutdown.logout 2>/dev/null") != 0)
             cerr << "[installer] warning: the session did not accept the logout request; log out manually." << endl;
     } else {
-        cout << "\nCaelestia installation complete. Remember to log out to activate your new session.\n";
+        cout << "\nCaelestia kurulumu tamamlandı. Yeni oturumu etkinleştirmek için oturumu kapatmayı unutmayın.\n";
     }
 
     // Write completion marker so setup.sh can distinguish success from early exit

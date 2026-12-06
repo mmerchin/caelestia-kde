@@ -70,7 +70,7 @@ test_the_first_run_records_the_installer_it_ran() {
     status=$?
 
     assert_status 0 "$status" "a first install has nothing to compare against and has to run"
-    assert_contains "$out" "Recorded the Ollama installer's SHA-256" \
+    assert_contains "$out" "Ollama kurulum betiğinin SHA-256 değeri" \
         "so the machine remembers which installer it accepted"
     assert_eq "$expected" "$(cat "$tmp/pin.sha256")" "the record is the hash of what ran"
 }
@@ -85,7 +85,7 @@ test_the_same_installer_runs_again_without_a_word() {
     status=$?
 
     assert_status 0 "$status" "an unchanged installer is the ordinary case"
-    assert_not_contains "$out" "Refusing" "and must not be reported as a problem"
+    assert_not_contains "$out" "root olarak çalıştırılmıyor" "and must not be reported as a problem"
 }
 
 test_a_changed_installer_is_refused_with_both_hashes() {
@@ -99,7 +99,7 @@ test_a_changed_installer_is_refused_with_both_hashes() {
 
     assert_status 1 "$status" \
         "a different installer is exactly what an upstream release and a tampered one both look like"
-    assert_contains "$out" "Refusing to run Ollama's installer as root" "which the run has to say"
+    assert_contains "$out" "Ollama kurulum betiği root olarak çalıştırılmıyor" "which the run has to say"
     assert_contains "$out" "$(hash_of "$FIRST_INSTALLER")" "naming what it accepted before"
     assert_contains "$out" "$(hash_of "$CHANGED_INSTALLER")" "and what arrived this time"
     assert_contains "$out" "--accept-new-installer" "with the way to accept it deliberately"
@@ -117,7 +117,7 @@ test_accepting_the_new_installer_updates_the_record() {
     status=$?
 
     assert_status 0 "$status" "the flag is how a person says the change is expected"
-    assert_contains "$out" "changed upstream" "which the log should record"
+    assert_contains "$out" "kaynağında değişti" "which the log should record"
     assert_eq "$(hash_of "$CHANGED_INSTALLER")" "$(cat "$tmp/pin.sha256")" \
         "and the next run compares against the one that just ran"
 }
@@ -132,7 +132,7 @@ test_a_pinned_installer_that_does_not_match_fails_the_install() {
     status=$?
 
     assert_status 1 "$status" "an explicit pin outranks the record and has to stop the install"
-    assert_contains "$out" "checksum mismatch" "and the reason has to be stated"
+    assert_contains "$out" "sağlama toplamı uyuşmuyor" "and the reason has to be stated"
     assert_contains "$out" "$(hash_of "$FIRST_INSTALLER")" "naming what arrived"
 }
 
@@ -147,7 +147,7 @@ test_the_unverified_download_opt_in_is_honoured() {
     status=$?
 
     assert_status 0 "$status" "the documented opt-in lets an unexpected installer run"
-    assert_contains "$out" "CAELESTIA_ALLOW_UNVERIFIED_DOWNLOAD=1 is set" "and says that it did"
+    assert_contains "$out" "CAELESTIA_ALLOW_UNVERIFIED_DOWNLOAD=1 ayarlı olduğu için" "and says that it did"
     assert_contains "$out" "$(hash_of "$CHANGED_INSTALLER")" "with the hash of the script it ran"
 }
 

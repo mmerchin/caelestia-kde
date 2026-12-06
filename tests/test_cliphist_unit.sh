@@ -128,7 +128,7 @@ test_a_missing_helper_is_reported() {
     status="$(start_service "$home" "$root/bin")"
 
     assert_status 1 "$status" "the unit should fail rather than run half a clipboard stack"
-    assert_contains "$(cat "$home/runner.log")" 'missing: wl-clip-persist' \
+    assert_contains "$(cat "$home/runner.log")" 'eksik: wl-clip-persist' \
         "the journal should name the helper that is missing"
 }
 

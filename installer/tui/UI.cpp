@@ -29,14 +29,14 @@ std::map<std::string, std::string> g_answers;
 namespace {
 
 string distro_label(const string& id) {
-    if (id == "arch") return "Arch-based Linux";
+    if (id == "arch") return "Arch tabanlı Linux";
     if (id == "fedora") return "Fedora";
-    if (id == "debian") return "Debian-based Linux";
-    return id.empty() ? "unknown" : id;
+    if (id == "debian") return "Debian tabanlı Linux";
+    return id.empty() ? "bilinmiyor" : id;
 }
 
 const char* navigate_hint() {
-    return "Up/Down navigate  Enter select  Left/Esc back";
+    return "Yukarı/Aşağı gezin  Enter seç  Sol/Esc geri";
 }
 
 bool is_caelestia_installed() {
@@ -142,17 +142,17 @@ namespace UI {
                 art.push_back(line.get<string>());
             }
         }
-        if (art.empty()) art.push_back("Caelestia installer");
+        if (art.empty()) art.push_back("Caelestia kurulumu");
 
         int art_width = 0;
         for (const auto& line : art) {
-            if ((int)line.length() > art_width) art_width = (int)line.length();
+            if ((int)Draw::width(line) > art_width) art_width = (int)Draw::width(line);
         }
         int art_height = (int)art.size();
 
         string art_color = "accent";
-        string author = "By @ladybug-me";
-        string co_author = "Co-maintainer: 0xSolanaceae";
+        string author = "Yapımcı: @ladybug-me";
+        string co_author = "Ortak bakımcı: 0xSolanaceae";
         if (!g_theme.is_null() && g_theme.contains("splash_screen")) {
             if (g_theme["splash_screen"].contains("art_color"))
                 art_color = g_theme["splash_screen"]["art_color"].get<string>();
@@ -172,8 +172,8 @@ namespace UI {
             int h = g_term_height - 2;
 
             if (w < 30 || h < 12) {
-                Draw::text_center(g_term_height / 2 - 1, "Caelestia installer", "primary");
-                Draw::text_center(g_term_height / 2, "Press Enter to continue (Esc to quit)...", "muted");
+                Draw::text_center(g_term_height / 2 - 1, "Caelestia kurulumu", "primary");
+                Draw::text_center(g_term_height / 2, "Devam etmek için Enter’a basın (çıkmak için Esc)...", "muted");
                 cout << Draw::sync_end() << flush;
                 string key = Input::wait_key();
                 if (key == "enter" || key == " ") return;
@@ -197,13 +197,13 @@ namespace UI {
             int ty = top + art_height + 1;
             Draw::text_center(ty, author, "muted");
             Draw::text_center(ty + 1, co_author, "muted");
-            Draw::text_center(ty + 3, "Caelestia installer", "primary");
-            Draw::text_center(ty + 6, "Detected distribution: " + distro_label(g_base_distro), "secondary");
+            Draw::text_center(ty + 3, "Caelestia kurulumu", "primary");
+            Draw::text_center(ty + 6, "Algılanan dağıtım: " + distro_label(g_base_distro), "secondary");
 
             if (ty + 7 < y + h - 3)
                 Draw::problems(x + 2, ty + 7, w - 4, 2);
 
-            Draw::text_center(y + h - 2, "Press Enter to continue (Esc to quit)...", "muted");
+            Draw::text_center(y + h - 2, "Devam etmek için Enter’a basın (çıkmak için Esc)...", "muted");
 
             cout << Draw::sync_end() << flush;
 
@@ -220,12 +220,12 @@ namespace UI {
             string help;
         };
         vector<Action> actions;
-        actions.push_back({"install", "Install Caelestia", "Install the shell, packages, themes, and configs."});
+        actions.push_back({"install", "Caelestia’yı kur", "Kabuğu, paketleri, temaları ve yapılandırmaları kurar."});
         if (is_caelestia_installed()) {
-            actions.push_back({"update", "Update Caelestia", "Pull the latest code and rebuild the shell."});
-            actions.push_back({"uninstall", "Uninstall Caelestia", "Remove the shell and restore backups where available."});
+            actions.push_back({"update", "Caelestia’yı güncelle", "En son kodu çeker ve kabuğu yeniden derler."});
+            actions.push_back({"uninstall", "Caelestia’yı kaldır", "Kabuğu kaldırır ve varsa yedekleri geri yükler."});
         }
-        actions.push_back({"exit", "Exit", "Leave without changing anything."});
+        actions.push_back({"exit", "Çık", "Hiçbir şeyi değiştirmeden çıkar."});
 
         int selected = 0;
         while (!g_quit) {
@@ -240,7 +240,7 @@ namespace UI {
                 return "install";
             }
 
-            Draw::box(x, y, w, h, "CAELESTIA SETUP", "primary", "on_surface");
+            Draw::box(x, y, w, h, "CAELESTIA KURULUMU", "primary", "on_surface");
             Draw::text(x + 2, y + 2, navigate_hint(), "muted");
 
             for (size_t i = 0; i < actions.size(); ++i) {
@@ -256,7 +256,7 @@ namespace UI {
             if (y + h - 4 > help_y + 1)
                 Draw::problems(x + 2, y + h - 4, w - 4, 2);
 
-            Draw::text(x + 2, y + h - 2, Draw::fit("Esc - Exit", (size_t)(w - 4)), "muted");
+            Draw::text(x + 2, y + h - 2, Draw::fit("Esc - Çık", (size_t)(w - 4)), "muted");
 
             cout << Draw::sync_end() << flush;
 
@@ -290,11 +290,11 @@ namespace UI {
             int top = (g_term_height - box_height) / 2;
             if (top < 1) top = 1;
 
-            Draw::box(left, top, box_width, box_height, "PRIVILEGE ESCALATION", "accent", "on_surface");
-            Draw::text(left + 2, top + 2, "Root privileges are required to install packages.", "on_surface");
-            Draw::text(left + 2, top + 3, "Password: ", Draw::bold + Draw::color("primary"));
+            Draw::box(left, top, box_width, box_height, "YETKİ YÜKSELTME", "accent", "on_surface");
+            Draw::text(left + 2, top + 2, "Paketleri kurmak için root yetkisi gerekiyor.", "on_surface");
+            Draw::text(left + 2, top + 3, "Parola: ", Draw::bold + Draw::color("primary"));
 
-            string masked(pw.length(), '*');
+            string masked(Draw::width(pw), '*');
             masked.resize(30, ' ');
             Draw::text(left + 12, top + 3, masked, Draw::reset);
 
@@ -302,7 +302,7 @@ namespace UI {
                 Draw::text(left + 2, top + 5, error_msg, "error");
             }
 
-            Draw::text(left + 2, top + box_height - 2, "Esc - Cancel", "muted");
+            Draw::text(left + 2, top + box_height - 2, "Esc - İptal", "muted");
 
             cout << Draw::sync_end() << flush;
 
@@ -310,23 +310,23 @@ namespace UI {
 
             auto submit = [&](const string& candidate) -> bool {
                 cout << Draw::sync_start();
-                Draw::text(left + 2, top + 5, "Verifying...                                 ", "warning");
+                Draw::text(left + 2, top + 5, "Doğrulanıyor...                              ", "warning");
                 cout << Draw::sync_end() << flush;
 
                 if (sudo_accepts_password(candidate)) {
                     if (Sudo::prepare(candidate))
                         return true;
-                    error_msg = "Could not prepare secure sudo helpers.";
+                    error_msg = "Güvenli sudo yardımcıları hazırlanamadı.";
                     pw.clear();
                     return false;
                 }
                 attempts++;
                 if (attempts >= 3) {
                     Term::restore();
-                    cout << "Too many incorrect password attempts.\n";
+                    cout << "Çok fazla hatalı parola denemesi.\n";
                     exit(1);
                 }
-                error_msg = "Incorrect password, please try again. (" + to_string(attempts) + "/3)";
+                error_msg = "Parola yanlış, lütfen tekrar deneyin. (" + to_string(attempts) + "/3)";
                 pw.clear();
                 return false;
             };
@@ -335,6 +335,8 @@ namespace UI {
                 if (pw.empty()) continue;
                 if (submit(pw)) return true;
             } else if (key == "backspace" || (key.length() == 1 && (key[0] == '\x7f' || key[0] == '\x08'))) {
+                // Drop the whole last UTF-8 character, not just its final byte.
+                while (!pw.empty() && ((unsigned char)pw.back() & 0xC0) == 0x80) pw.pop_back();
                 if (!pw.empty()) pw.pop_back();
                 error_msg.clear();
             } else if (key == "escape") {
@@ -379,7 +381,7 @@ namespace UI {
                 return false;
             }
 
-            Draw::box(x, y, w, h, "REVIEW INSTALLATION", "primary", "on_surface");
+            Draw::box(x, y, w, h, "KURULUMU GÖZDEN GEÇİR", "primary", "on_surface");
 
             struct Line { string text; string color; };
             vector<Line> lines;
@@ -388,7 +390,7 @@ namespace UI {
                 for (const auto& st : Runner::steps) {
                     if (st.phase != ph.id) continue;
                     if (Runner::step_is_skipped(st)) {
-                        lines.push_back({"  " + Draw::glyph("skipped") + " " + st.name + " (skipped)", "muted"});
+                        lines.push_back({"  " + Draw::glyph("skipped") + " " + st.name + " (atlanacak)", "muted"});
                     } else {
                         lines.push_back({"  " + Draw::glyph("pending") + " " + st.name, "on_surface"});
                     }
@@ -410,9 +412,9 @@ namespace UI {
                 Draw::text(x + 2, y + 2 + r, Draw::fit(ln.text, (size_t)(w - 4)), ln.color);
             }
 
-            Draw::text_center(y + h - 3, "Press Enter to begin installation",
+            Draw::text_center(y + h - 3, "Kurulumu başlatmak için Enter’a basın",
                               Draw::bold + Draw::color("primary"));
-            Draw::text_center(y + h - 2, "Esc - go back to configuration", "muted");
+            Draw::text_center(y + h - 2, "Esc - yapılandırmaya geri dön", "muted");
 
             cout << Draw::sync_end() << flush;
 
@@ -499,7 +501,7 @@ namespace UI {
         int h = g_term_height - 2;
         if (w < 20 || h < 6) { cout << Draw::sync_end() << flush; return; }
 
-        Draw::box(x, y, w, h, "INSTALL LOG", "primary", "on_surface");
+        Draw::box(x, y, w, h, "KURULUM GÜNLÜĞÜ", "primary", "on_surface");
 
         for (int i = 0; i < show && (s.view_top + (long)i) < (long)s.lines.size(); ++i) {
             long idx = s.view_top + (long)i;
@@ -511,8 +513,8 @@ namespace UI {
             Draw::text(x + 2, y + 2 + i, Draw::fit(s.lines[idx], (size_t)(w - 4)), color);
         }
 
-        string status = s.follow ? "Following" : "Paused";
-        string help = "Up/Down/PgUp/PgDn scroll   n/p - next issue   L - back";
+        string status = s.follow ? "İzleniyor" : "Duraklatıldı";
+        string help = "Yukarı/Aşağı/PgUp/PgDn kaydır   n/p - sonraki/önceki sorun   L - geri";
         Draw::text(x + 2, y + h - 2,
                    Draw::fit(status + "    " + help, (size_t)(w - 4)), "muted");
         cout << Draw::sync_end() << flush;
@@ -629,7 +631,7 @@ namespace UI {
             }
             bool has_errors = !failed_pkgs.empty() || !failed_steps.empty();
 
-            Draw::box(left, top, w, h, has_errors ? "INSTALLATION COMPLETED WITH WARNINGS" : "INSTALLATION COMPLETE", has_errors ? "warning" : "success", "on_surface");
+            Draw::box(left, top, w, h, has_errors ? "KURULUM UYARILARLA TAMAMLANDI" : "KURULUM TAMAMLANDI", has_errors ? "warning" : "success", "on_surface");
 
             int y = top + 2;
 
@@ -640,17 +642,17 @@ namespace UI {
                 long mins = (elapsed % 3600) / 60;
                 long secs = elapsed % 60;
                 char buf[64];
-                snprintf(buf, sizeof(buf), "Finished in %ldh %ldm %lds", hours, mins, secs);
+                snprintf(buf, sizeof(buf), "%ld sa %ld dk %ld sn içinde tamamlandı", hours, mins, secs);
                 Draw::text(left + 2, y++, Draw::fit(Draw::glyph("ok") + " " + buf, content_width), "success");
             }
 
             if (has_errors) {
                 y++;
                 if (y < top + h - 4) {
-                    Draw::text(left + 2, y++, "ATTENTION NEEDED", Draw::bold + Draw::color("error"));
+                    Draw::text(left + 2, y++, "DİKKAT GEREKİYOR", Draw::bold + Draw::color("error"));
                 }
                 if (!failed_steps.empty() && y < top + h - 4) {
-                    string step_str = "- Failed steps: ";
+                    string step_str = "- Başarısız adımlar: ";
                     for (size_t i = 0; i < failed_steps.size(); ++i) {
                         if (i > 0) step_str += ", ";
                         step_str += failed_steps[i];
@@ -658,7 +660,7 @@ namespace UI {
                     Draw::text(left + 2, y++, Draw::fit(step_str, content_width), "error");
                 }
                 if (!failed_pkgs.empty() && y < top + h - 4) {
-                    string pkg_str = "- Failed packages: ";
+                    string pkg_str = "- Başarısız paketler: ";
                     for (size_t i = 0; i < failed_pkgs.size(); ++i) {
                         if (i > 0) pkg_str += ", ";
                         pkg_str += failed_pkgs[i];
@@ -669,31 +671,31 @@ namespace UI {
 
             y++;
             if (y < top + h - 11) {
-                Draw::text(left + 2, y++, "QUICK START & SHORTCUTS", Draw::bold + Draw::color("primary"));
-                Draw::text(left + 2, y++, Draw::fit("  Super / Super+Space   Application Launcher", content_width), "on_surface");
+                Draw::text(left + 2, y++, "HIZLI BAŞLANGIÇ VE KISAYOLLAR", Draw::bold + Draw::color("primary"));
+                Draw::text(left + 2, y++, Draw::fit("  Super / Super+Space   Uygulama başlatıcı", content_width), "on_surface");
                 Draw::text(left + 2, y++, Draw::fit("  Super+Return          Terminal", content_width), "on_surface");
-                Draw::text(left + 2, y++, Draw::fit("  Super+/               Show Keybinds Helper", content_width), "on_surface");
-                Draw::text(left + 2, y++, Draw::fit("  Super+V               Clipboard History", content_width), "on_surface");
-                Draw::text(left + 2, y++, Draw::fit("  Super+Shift+S         Screenshot Tool", content_width), "on_surface");
-                Draw::text(left + 2, y++, Draw::fit("  Super+B               Sidebar & Notifications", content_width), "on_surface");
+                Draw::text(left + 2, y++, Draw::fit("  Super+/               Kısayol yardımcısını göster", content_width), "on_surface");
+                Draw::text(left + 2, y++, Draw::fit("  Super+V               Pano geçmişi", content_width), "on_surface");
+                Draw::text(left + 2, y++, Draw::fit("  Super+Shift+S         Ekran görüntüsü aracı", content_width), "on_surface");
+                Draw::text(left + 2, y++, Draw::fit("  Super+B               Kenar çubuğu ve bildirimler", content_width), "on_surface");
             }
 
             y++;
             if (y < top + h - 6) {
-                Draw::text(left + 2, y++, "NEXT STEPS", Draw::bold + Draw::color("warning"));
-                Draw::text(left + 2, y++, Draw::fit("- Log out and back in to start your new Caelestia session.", content_width));
-                Draw::text(left + 2, y++, Draw::fit("- Full log saved to: " + log_path, content_width), "muted");
+                Draw::text(left + 2, y++, "SONRAKİ ADIMLAR", Draw::bold + Draw::color("warning"));
+                Draw::text(left + 2, y++, Draw::fit("- Yeni Caelestia oturumunu başlatmak için oturumu kapatıp yeniden açın.", content_width));
+                Draw::text(left + 2, y++, Draw::fit("- Tüm günlük şuraya kaydedildi: " + log_path, content_width), "muted");
             }
 
-            Draw::text(left + 2, top + h - 3, Draw::fit("Press L to view the full log", content_width), "muted");
-            Draw::text(left + 2, top + h - 2, Draw::fit("Log out now? (Y/n): ", content_width), Draw::bold + Draw::color("on_surface"));
+            Draw::text(left + 2, top + h - 3, Draw::fit("Tüm günlüğü görmek için L’ye basın", content_width), "muted");
+            Draw::text(left + 2, top + h - 2, Draw::fit("Oturum şimdi kapatılsın mı? (E/h): ", content_width), Draw::bold + Draw::color("on_surface"));
             cout << Draw::sync_end() << flush;
 
             string key = Input::wait_key();
-            if (key == "y" || key == "Y" || key == "enter") {
+            if (key == "y" || key == "Y" || key == "e" || key == "E" || key == "enter") {
                 g_logout = true;
                 break;
-            } else if (key == "n" || key == "N" || key == "escape") {
+            } else if (key == "n" || key == "N" || key == "h" || key == "H" || key == "escape") {
                 g_logout = false;
                 break;
             } else if (key == "l" || key == "L") {
@@ -724,7 +726,7 @@ namespace UI {
                     continue;
                 m.type = item["type"].get<string>();
             }
-            m.title = item.contains("title") && item["title"].is_string() ? item["title"].get<string>() : "Unknown";
+            m.title = item.contains("title") && item["title"].is_string() ? item["title"].get<string>() : "Bilinmiyor";
             m.id = item.contains("id") && item["id"].is_string() ? item["id"].get<string>() : "";
             m.help = item.contains("help") && item["help"].is_string() ? item["help"].get<string>() : "";
 
@@ -742,6 +744,13 @@ namespace UI {
                     // two spaces diverge as soon as a non-string entry is skipped.
                     m.option_index[opt.get<string>()] = static_cast<int>(m.options.size());
                     m.options.push_back(opt.get<string>());
+                }
+                // Optional display labels; the stored answer stays the raw option value.
+                if (item.contains("option_labels") && item["option_labels"].is_object()) {
+                    for (auto it = item["option_labels"].begin(); it != item["option_labels"].end(); ++it) {
+                        if (it.value().is_string() && m.option_index.count(it.key()))
+                            m.option_labels[it.key()] = it.value().get<string>();
+                    }
                 }
             }
 
@@ -778,7 +787,10 @@ namespace UI {
                 bool val = (g_answers[m.id] == "true");
                 display = (val ? Draw::glyph("checkbox_on") : Draw::glyph("checkbox_off")) + " " + m.title;
             } else if (m.type == "select") {
-                display = m.title + ": " + Draw::glyph("select_left") + " " + g_answers[m.id] + " " + Draw::glyph("select_right");
+                const string& value = g_answers[m.id];
+                auto label = m.option_labels.find(value);
+                const string& shown = label != m.option_labels.end() ? label->second : value;
+                display = m.title + ": " + Draw::glyph("select_left") + " " + shown + " " + Draw::glyph("select_right");
             } else {
                 display = m.title;
             }
@@ -790,7 +802,7 @@ namespace UI {
 
             int w = 64;
             for (int i = 0; i < num_items; ++i) {
-                int len = static_cast<int>(build_display(i).length());
+                int len = static_cast<int>(Draw::width(build_display(i)));
                 if (len + 8 > w) w = len + 8;
             }
             if (w > g_term_width - 4) w = g_term_width - 4;
@@ -812,8 +824,9 @@ namespace UI {
                 if (start_y + i >= top + h - 1) break;
                 string display = Draw::fit(build_display(i), (size_t)max_len);
                 string line = (i == selected ? "> " : "  ") + display;
-                if (static_cast<int>(line.length()) < max_len + 2) {
-                    line.append(static_cast<size_t>(max_len + 2 - static_cast<int>(line.length())), ' ');
+                const int line_cols = static_cast<int>(Draw::width(line));
+                if (line_cols < max_len + 2) {
+                    line.append(static_cast<size_t>(max_len + 2 - line_cols), ' ');
                 }
                 string color_name = (i == selected) ? "bold_primary" : "on_surface";
                 Draw::text(left + 4, start_y + i, line, color_name);

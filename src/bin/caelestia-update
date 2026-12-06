@@ -60,22 +60,22 @@ run_stage() {
 BRANCH="${1:-main}"
 TARGET_REF="${2:-}"
 if [ "$BRANCH" != "main" ] && [ "$BRANCH" != "dev" ]; then
-    echo "Warning: Branch '$BRANCH' is not allowed. Falling back to 'main'."
+    echo "Uyarı: '$BRANCH' dalına izin verilmiyor. 'main' dalına dönülüyor."
     BRANCH="main"
 fi
-if ! git ls-remote --exit-code --heads https://github.com/caelestia-kde/caelestia.git "$BRANCH" >/dev/null 2>&1; then
-    echo "Warning: Branch '$BRANCH' does not exist on remote. Falling back to 'main'."
+if ! git ls-remote --exit-code --heads https://github.com/mmerchin/caelestia-kde.git "$BRANCH" >/dev/null 2>&1; then
+    echo "Uyarı: '$BRANCH' dalı uzak depoda yok. 'main' dalına dönülüyor."
     BRANCH="main"
 fi
 
 if [ -n "$TARGET_REF" ]; then
-    if git ls-remote --exit-code --tags https://github.com/caelestia-kde/caelestia.git "$TARGET_REF" >/dev/null 2>&1; then
+    if git ls-remote --exit-code --tags https://github.com/mmerchin/caelestia-kde.git "$TARGET_REF" >/dev/null 2>&1; then
         TARGET_KIND="tag"
     elif [ "$BRANCH" = "dev" ] && [[ "$TARGET_REF" =~ ^[0-9a-f]{7,40}$ ]]; then
         # Dev can also install or revert to a specific commit, not just a tag.
         TARGET_KIND="commit"
     else
-        echo "Warning: Version tag '$TARGET_REF' not found on remote. Ignoring target and using branch head."
+        echo "Uyarı: '$TARGET_REF' sürüm etiketi uzak depoda bulunamadı. Hedef yok sayılıyor, dalın son hâli kullanılıyor."
         TARGET_REF=""
     fi
 fi
@@ -87,16 +87,16 @@ UPD_DIR="$HOME/.config/caelestia-update"
 # be followed if someone planted a symlink there first.
 LOCK_DIR="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/caelestia-$UID"
 if ! install -d -m 700 "$LOCK_DIR" 2>/dev/null || [ -L "$LOCK_DIR" ] || [ ! -O "$LOCK_DIR" ]; then
-    die "Could not secure the update lock directory at $LOCK_DIR."
+    die "$LOCK_DIR konumundaki güncelleme kilit dizini güvenceye alınamadı."
 fi
 exec 9>"$LOCK_DIR/update.lock"
-flock -n 9 || { echo "Another Caelestia update is already running."; exit 1; }
+flock -n 9 || { echo "Başka bir Caelestia güncellemesi zaten çalışıyor."; exit 1; }
 
 echo "---------------------------------------------"
 if [ -n "$TARGET_REF" ]; then
-    echo "  Caelestia Update (Branch: $BRANCH, Target: $TARGET_REF)"
+    echo "  Caelestia Güncellemesi (Dal: $BRANCH, Hedef: $TARGET_REF)"
 else
-    echo "  Caelestia Update (Branch: $BRANCH)"
+    echo "  Caelestia Güncellemesi (Dal: $BRANCH)"
 fi
 echo "---------------------------------------------"
 
@@ -124,7 +124,7 @@ esac
 if [ "$PACKAGED" -eq 0 ]; then
     for cmd in git cmake make; do
         if ! command -v "$cmd" &> /dev/null; then
-            die "Required command '$cmd' is missing. Please install it first."
+            die "Gerekli '$cmd' komutu eksik. Lütfen önce onu kurun."
         fi
     done
 fi
@@ -148,7 +148,7 @@ elif command -v ksshaskpass &> /dev/null; then
 elif command -v pkexec &> /dev/null; then
     exec pkexec "$@"
 else
-    echo "Cannot elevate privileges. Please install ksshaskpass, pkexec, or run from a terminal." >&2
+    echo "Yetki yükseltilemiyor. Lütfen ksshaskpass ya da pkexec kurun veya bir terminalden çalıştırın." >&2
     exit 1
 fi
 EOF
@@ -160,20 +160,20 @@ export PATH="$UPD_DIR/bin:$PATH"
 # package install can be staged: a checkout's download is its build, which is the install.
 if [ "$STAGE_REQUEST" -eq 1 ]; then
     if [ "$PACKAGED" -ne 1 ]; then
-        warn "Staging is for a package install; this checkout builds and installs in one run."
+        warn "Önceden indirme yalnızca paket kurulumu içindir; bu kaynak kopyası tek seferde derlenir ve kurulur."
         exit 1
     fi
-    info "Downloading the packages this update needs..."
+    info "Bu güncellemenin gerektirdiği paketler indiriliyor..."
     if sudo pacman -Syuw --noconfirm; then
         record staged-update staged "$UPDATE_LABEL"
         clear_progress
-        ok "Downloaded. Run the update again to install it."
-        stage 1 1 "Downloaded"
+        ok "İndirildi. Kurmak için güncellemeyi yeniden çalıştırın."
+        stage 1 1 "İndirildi"
         exit 0
     else
         STAGE_STATUS=$?
         record staged-update failed "$UPDATE_LABEL" "$STAGE_STATUS"
-        warn "The download did not finish; nothing was installed."
+        warn "İndirme tamamlanmadı; hiçbir şey kurulmadı."
         exit "$STAGE_STATUS"
     fi
 fi
@@ -185,40 +185,40 @@ fi
 # can explain a year later, and needs a toolchain the package does not.
 if [ "$PACKAGED" -eq 1 ]; then
     echo "---------------------------------------------"
-    echo "  Caelestia Update (this install came from a package)"
+    echo "  Caelestia Güncellemesi (bu kurulum bir paketten geliyor)"
     echo "---------------------------------------------"
     echo
-    stage 1 2 "Updating system packages"
+    stage 1 2 "Sistem paketleri güncelleniyor"
     # $1 is the branch, $2 the version: only the latter means "a version was asked for".
     if [ -n "${TARGET_REF:-}" ]; then
-        echo "  A single version cannot be selected from here; choose it where the"
-        echo "  package was installed from."
+        echo "  Buradan tek bir sürüm seçilemez; sürümü paketin kurulduğu"
+        echo "  kaynaktan seçin."
         echo
     fi
     PACKAGE_STATUS=0
     if command -v pacman &> /dev/null; then
-        info "Updating the system packages..."
+        info "Sistem paketleri güncelleniyor..."
         sudo pacman -Syu --noconfirm || PACKAGE_STATUS=$?
         if [ "$PACKAGE_STATUS" -ne 0 ]; then
-            warn "The package update failed or was cancelled."
+            warn "Paket güncellemesi başarısız oldu ya da iptal edildi."
         fi
     else
-        warn "No pacman found; update this package with the tool that installed it."
+        warn "pacman bulunamadı; bu paketi onu kuran araçla güncelleyin."
         PACKAGE_STATUS=1
     fi
-    info "And the shell itself:"
+    info "Kabuğun kendisi için:"
     echo "    pacman:  sudo pacman -Syu caelestia-kde"
-    echo "    AUR:     rebuild caelestia-kde with the helper it was installed with"
+    echo "    AUR:     caelestia-kde paketini kurulduğu yardımcıyla yeniden derleyin"
     echo
 
     # All this can do is the user's half: the package's step scripts are its own copies, and
     # `caelestia install` deploys from them idempotently (parity-6).
     if [[ -x "$SELF_DIR/caelestia" ]]; then
-        info "Re-applying the user's configuration..."
-        CAELESTIA_FRESH_INSTALL=0 "$SELF_DIR/caelestia" install || warn "Applying the user's configuration failed; see the output above."
+        info "Kullanıcı yapılandırması yeniden uygulanıyor..."
+        CAELESTIA_FRESH_INSTALL=0 "$SELF_DIR/caelestia" install || warn "Kullanıcı yapılandırması uygulanamadı; yukarıdaki çıktıya bakın."
     fi
 
-    echo "    then log out and back in."
+    echo "    ardından oturumu kapatıp yeniden açın."
     if [ "$PACKAGE_STATUS" -eq 0 ]; then
         record last-update ok "$UPDATE_LABEL"
     else
@@ -239,16 +239,16 @@ if [ "$EUID" -ne 0 ]; then
     elif command -v pkexec &> /dev/null; then
         # pkexec authorizes through PolicyKit, not sudo's timestamp cache, so there is nothing to
         # prime: each elevation goes through pkexec, which does its own caching.
-        info "Requesting administrator privileges via pkexec (PolicyKit)..."
-        pkexec true || die "Failed to obtain administrator privileges."
+        info "pkexec (PolicyKit) ile yönetici yetkisi isteniyor..."
+        pkexec true || die "Yönetici yetkisi alınamadı."
         SUDO_ASK_CMD=()  # Skip the keepalive below: no sudo timestamp exists.
     else
-        die "Cannot elevate privileges — no terminal, ksshaskpass, or pkexec available."
+        die "Yetki yükseltilemiyor — terminal, ksshaskpass ya da pkexec yok."
     fi
 
     if [[ ${#SUDO_ASK_CMD[@]} -gt 0 ]]; then
-        info "Requesting administrator privileges (used for system update and installing the shell)..."
-        "${SUDO_ASK_CMD[@]}" || die "Failed to obtain administrator privileges."
+        info "Yönetici yetkisi isteniyor (sistem güncellemesi ve kabuğun kurulumu için)..."
+        "${SUDO_ASK_CMD[@]}" || die "Yönetici yetkisi alınamadı."
     fi
 
     # So sub-scripts using raw `/usr/bin/sudo -A` do not have to rediscover it.
@@ -271,24 +271,24 @@ if [ "$EUID" -ne 0 ]; then
 fi
 
 # 1. Fetch from GitHub
-stage 1 5 "Fetching updates from GitHub"
-info "Checking for local repository cache..."
+stage 1 5 "Güncellemeler GitHub’dan alınıyor"
+info "Yerel depo önbelleği denetleniyor..."
 
 export BACKUP_DIR="$UPD_DIR/backups/$(date +%Y%m%d_%H%M%S)"
 mkdir -p "$BACKUP_DIR"
 
 if [[ ! -d "$UPD_DIR/repo/.git" ]]; then
     mkdir -p "$UPD_DIR/repo"
-    cd "$UPD_DIR/repo" || die "Failed to enter $UPD_DIR/repo"
+    cd "$UPD_DIR/repo" || die "$UPD_DIR/repo dizinine girilemedi"
     git init -q
-    git remote add origin https://github.com/caelestia-kde/caelestia.git
+    git remote add origin https://github.com/mmerchin/caelestia-kde.git
 else
-    cd "$UPD_DIR/repo" || die "Failed to enter $UPD_DIR/repo"
+    cd "$UPD_DIR/repo" || die "$UPD_DIR/repo dizinine girilemedi"
     if git rev-parse HEAD >/dev/null 2>&1; then
-        git reset --hard -q HEAD || die "Failed to reset repository state"
+        git reset --hard -q HEAD || die "Depo durumu sıfırlanamadı"
     fi
     git clean -fdx -q
-    git remote set-url origin https://github.com/caelestia-kde/caelestia.git
+    git remote set-url origin https://github.com/mmerchin/caelestia-kde.git
 fi
 
 # Always enforce sparse-checkout rules
@@ -309,24 +309,24 @@ if [ -n "$TARGET_REF" ] && [ "${TARGET_KIND:-}" = "commit" ]; then
     # back a pinned commit stays reachable. The filter keeps the fetch to commits and trees:
     # nothing here reads those revisions' blobs, and they include revisions that still
     # carried the shell's font files, which a plain fetch pulls down again - about 300 MiB.
-    git fetch -q --depth=50 --filter=blob:none origin "$BRANCH" || die "Failed to fetch repository"
+    git fetch -q --depth=50 --filter=blob:none origin "$BRANCH" || die "Depo alınamadı"
     if git cat-file -e "$TARGET_REF^{commit}" 2>/dev/null; then
-        git reset --hard -q "$TARGET_REF" || die "Failed to apply commit $TARGET_REF"
+        git reset --hard -q "$TARGET_REF" || die "$TARGET_REF commit’i uygulanamadı"
     else
-        warn "Commit '$TARGET_REF' not found on '$BRANCH'; falling back to branch head."
-        git reset --hard -q origin/"$BRANCH" || die "Failed to apply updates"
+        warn "'$TARGET_REF' commit’i '$BRANCH' dalında bulunamadı; dalın son hâline dönülüyor."
+        git reset --hard -q origin/"$BRANCH" || die "Güncellemeler uygulanamadı"
     fi
 elif [ -n "$TARGET_REF" ]; then
-    git fetch -q --depth 1 origin "refs/tags/$TARGET_REF:refs/tags/$TARGET_REF" || die "Failed to fetch version tag"
-    git reset --hard -q "$TARGET_REF" || die "Failed to apply version $TARGET_REF"
+    git fetch -q --depth 1 origin "refs/tags/$TARGET_REF:refs/tags/$TARGET_REF" || die "Sürüm etiketi alınamadı"
+    git reset --hard -q "$TARGET_REF" || die "$TARGET_REF sürümü uygulanamadı"
 else
-    git fetch -q --depth 1 origin "$BRANCH" || die "Failed to fetch repository"
-    git reset --hard -q origin/"$BRANCH" || die "Failed to apply updates"
+    git fetch -q --depth 1 origin "$BRANCH" || die "Depo alınamadı"
+    git reset --hard -q origin/"$BRANCH" || die "Güncellemeler uygulanamadı"
 fi
 
 # Initialize submodules
 if [[ -f "$UPD_DIR/repo/.gitmodules" ]]; then
-    info "Initializing all submodule..."
+    info "Tüm alt modüller hazırlanıyor..."
     # shellcheck source=/dev/null
     if [[ -f "$UPD_DIR/repo/scripts/lib/submodules.sh" ]]; then
         source "$UPD_DIR/repo/scripts/lib/submodules.sh"
@@ -337,33 +337,33 @@ if [[ -f "$UPD_DIR/repo/.gitmodules" ]]; then
         # The helper ships in the same commit and the sparse checkout always pulls scripts/, so
         # a missing lib means a damaged checkout - say so rather than keep a second copy of the
         # prune that can drift from the tested one.
-        warn "scripts/lib/submodules.sh is missing; skipping the submodule prune."
+        warn "scripts/lib/submodules.sh eksik; alt modül temizliği atlanıyor."
     fi
     git -C "$UPD_DIR/repo" submodule sync --recursive >/dev/null 2>&1 || true
-    git -C "$UPD_DIR/repo" submodule update --init --recursive --force >/dev/null 2>&1 || die "Failed to initialize all submodules"
+    git -C "$UPD_DIR/repo" submodule update --init --recursive --force >/dev/null 2>&1 || die "Alt modüller hazırlanamadı"
 fi
 
-[[ -f "$UPD_DIR/repo/src/dots/starship.toml" ]] || die "Missing src/dots content after update"
+[[ -f "$UPD_DIR/repo/src/dots/starship.toml" ]] || die "Güncellemeden sonra src/dots içeriği eksik"
 
 # 2. System update via Polkit
-stage 2 5 "Updating system packages"
+stage 2 5 "Sistem paketleri güncelleniyor"
 echo
 echo "---------------------------------------------"
-echo "  Step 1 - System Updates"
+echo "  Adım 1 - Sistem Güncellemeleri"
 echo "---------------------------------------------"
 if command -v pacman >/dev/null; then
-    info "Running system update via pacman..."
-    sudo pacman -Syu --noconfirm || warn "System update was canceled or failed. Continuing with non-sudo parts..."
+    info "pacman ile sistem güncellemesi çalıştırılıyor..."
+    sudo pacman -Syu --noconfirm || warn "Sistem güncellemesi iptal edildi ya da başarısız oldu. sudo gerektirmeyen kısımlarla devam ediliyor..."
 elif command -v dnf >/dev/null; then
-    info "Running system update via dnf..."
-    sudo dnf upgrade --refresh -y || warn "System update was canceled or failed. Continuing with non-sudo parts..."
+    info "dnf ile sistem güncellemesi çalıştırılıyor..."
+    sudo dnf upgrade --refresh -y || warn "Sistem güncellemesi iptal edildi ya da başarısız oldu. sudo gerektirmeyen kısımlarla devam ediliyor..."
 elif command -v apt-get >/dev/null; then
-    info "Running system update via apt..."
-    sudo apt-get update && sudo apt-get upgrade -y || warn "System update was canceled or failed. Continuing with non-sudo parts..."
+    info "apt ile sistem güncellemesi çalıştırılıyor..."
+    sudo apt-get update && sudo apt-get upgrade -y || warn "Sistem güncellemesi iptal edildi ya da başarısız oldu. sudo gerektirmeyen kısımlarla devam ediliyor..."
 fi
 
 # 3. 08-build-shell.sh handles GUI privilege escalation itself.
-info "Executing build scripts (GUI prompts will appear if required)..."
+info "Derleme betikleri çalıştırılıyor (gerekirse grafik yetki pencereleri açılır)..."
 
 export BUNDLE_DIR="$UPD_DIR/repo"
 
@@ -375,42 +375,42 @@ if [[ -f "$BUNDLE_DIR/scripts/lib/update-state.sh" ]]; then
 fi
 
 # 4. Deploy Configs
-stage 3 5 "Deploying configuration files"
+stage 3 5 "Yapılandırma dosyaları yerleştiriliyor"
 echo
 echo "---------------------------------------------"
-echo "  Step 2 - Deploy Configs"
+echo "  Adım 2 - Yapılandırmaları Yerleştir"
 echo "---------------------------------------------"
 if [[ "${CAELESTIA_SKIP_DEPLOY:-0}" == "1" ]]; then
-    info "Skipping deploy-configs per user settings."
+    info "Kullanıcı ayarları gereği deploy-configs atlanıyor."
 else
-    run_stage 900 bash "$UPD_DIR/repo/scripts/03-deploy-configs.sh" || die "Config deployment failed or timed out."
+    run_stage 900 bash "$UPD_DIR/repo/scripts/03-deploy-configs.sh" || die "Yapılandırma yerleştirme başarısız oldu ya da zaman aşımına uğradı."
 fi
-stage 3 5 "Configuration files deployed"
+stage 3 5 "Yapılandırma dosyaları yerleştirildi"
 
 # 5. Build Shell
-stage 4 5 "Building the shell"
+stage 4 5 "Kabuk derleniyor"
 echo
 echo "---------------------------------------------"
-echo "  Step 3 - Build Caelestia Shell UI"
+echo "  Adım 3 - Caelestia Kabuk Arayüzünü Derle"
 echo "---------------------------------------------"
 if [[ "${CAELESTIA_SKIP_BUILD:-0}" == "1" ]]; then
-    info "Skipping build-shell per user settings."
+    info "Kullanıcı ayarları gereği build-shell atlanıyor."
 else
-    run_stage 3600 bash "$UPD_DIR/repo/scripts/08-build-shell.sh" || die "Shell build failed or timed out."
+    run_stage 3600 bash "$UPD_DIR/repo/scripts/08-build-shell.sh" || die "Kabuk derlemesi başarısız oldu ya da zaman aşımına uğradı."
 
     # Fail fast on an incomplete QML install, or the shell dies at startup with 'module
     # "Caelestia.Config" is not installed'.
     QML_BASE="$HOME/.local/lib/qt6/qml"
     CONFIG_MODULE_DIR="$QML_BASE/Caelestia/Config"
     if [[ ! -f "$CONFIG_MODULE_DIR/qmldir" ]]; then
-        die "Installed QML module metadata missing at $CONFIG_MODULE_DIR/qmldir"
+        die "Kurulu QML modülü üst verisi eksik: $CONFIG_MODULE_DIR/qmldir"
     fi
 
     shopt -s nullglob
     CONFIG_PLUGIN_FILES=("$CONFIG_MODULE_DIR"/*.so)
     shopt -u nullglob
     if [[ ${#CONFIG_PLUGIN_FILES[@]} -eq 0 ]]; then
-        die "Installed Caelestia.Config plugin library missing in $CONFIG_MODULE_DIR"
+        die "Kurulu Caelestia.Config eklenti kitaplığı $CONFIG_MODULE_DIR içinde eksik"
     fi
 fi
 
@@ -425,9 +425,9 @@ PREV_REV="$(cat "$QUICKSHELL_DIR/.current_commit" 2>/dev/null || true)"
 # but the shell was deliberately not rebuilt, so the new revision would describe a state
 # nobody can see (#651). The previous value stays, still naming the running shell.
 if record_installed_revision "$BUNDLE_DIR" "$QUICKSHELL_DIR" "$BRANCH"; then
-    info "Saved commit hash: $(cat "$QUICKSHELL_DIR/.current_commit" 2>/dev/null || true)"
+    info "Kaydedilen commit özeti: $(cat "$QUICKSHELL_DIR/.current_commit" 2>/dev/null || true)"
 elif [[ "${CAELESTIA_SKIP_BUILD:-0}" == "1" ]]; then
-    info "Shell build skipped; the recorded revision still describes the running shell."
+    info "Kabuk derlemesi atlandı; kayıtlı sürüm hâlâ çalışan kabuğu tanımlıyor."
 fi
 
 # 7. Offer to apply the update (#1238).
@@ -447,12 +447,12 @@ ask_yes_no() {
     fi
     printf '%s' "$prompt" > /dev/tty 2>/dev/null || return 1
     read -r answer < /dev/tty 2>/dev/null || return 1
-    [[ "$answer" =~ ^[Yy]([Ee][Ss])?$ ]]
+    [[ "$answer" =~ ^([Yy]([Ee][Ss])?|[Ee]([Vv][Ee][Tt])?)$ ]]
 }
 
 notify_update() {
     command -v notify-send >/dev/null 2>&1 || return 0
-    notify-send -a "Caelestia Update" -i system-software-update -u normal "Caelestia updated" "${1:-}" 2>/dev/null || true
+    notify-send -a "Caelestia Update" -i system-software-update -u normal "Caelestia güncellendi" "${1:-}" 2>/dev/null || true
 }
 
 log_out_now() {
@@ -501,34 +501,34 @@ elif [[ "$PREV_REV" != "$NEW_REV" ]]; then
 fi
 
 if [[ "${CAELESTIA_SKIP_BUILD:-0}" == "1" ]]; then
-    info "Build skipped; the running shell is already what is installed."
+    info "Derleme atlandı; çalışan kabuk zaten kurulu olanla aynı."
 elif [[ "$SHELL_CHANGED" -eq 1 ]]; then
-    notify_update "Log out to load the new shell: it was rebuilt and a restart alone leaves it on the old plugin."
+    notify_update "Yeni kabuğu yüklemek için oturumu kapatın: kabuk yeniden derlendi ve yalnızca yeniden başlatmak onu eski eklentide bırakır."
     # A logout closes everything the user has open, so it is never taken on their behalf; it
     # is reported instead, and the page says so after the restart.
-    if ask_yes_no "The shell itself was rebuilt. Restarting it is not enough, so log out to load it. Log out now? [y/N] "; then
-        info "Logging out..."
-        log_out_now || warn "Could not log out automatically; log out manually to load the new shell."
+    if ask_yes_no "Kabuğun kendisi yeniden derlendi. Yeniden başlatmak yetmez; yüklemek için oturumu kapatın. Oturum şimdi kapatılsın mı? [e/H] "; then
+        info "Oturum kapatılıyor..."
+        log_out_now || warn "Oturum otomatik kapatılamadı; yeni kabuğu yüklemek için oturumu elle kapatın."
     else
         NEEDS_LOGOUT=1
-        info "Log out when convenient to load the new shell."
+        info "Yeni kabuğu yüklemek için uygun bir anda oturumu kapatın."
     fi
 else
-    notify_update "Restarting the shell to load it."
+    notify_update "Güncellemeyi yüklemek için kabuk yeniden başlatılıyor."
     # Nothing is lost by restarting the shell, and a run the shell started has nobody to
     # answer a prompt: it restarts, which is what asking for the update meant.
-    if [ "$INTERACTIVE" -eq 0 ] || ask_yes_no "Restart the Caelestia shell to load the update? [y/N] "; then
-        info "Restarting the shell..."
-        restart_shell_now || warn "Could not restart the shell automatically; restart it manually."
+    if [ "$INTERACTIVE" -eq 0 ] || ask_yes_no "Güncellemeyi yüklemek için Caelestia kabuğu yeniden başlatılsın mı? [e/H] "; then
+        info "Kabuk yeniden başlatılıyor..."
+        restart_shell_now || warn "Kabuk otomatik yeniden başlatılamadı; elle yeniden başlatın."
     else
-        info "The update will apply the next time the shell starts."
+        info "Güncelleme, kabuk bir sonraki başlatılışında uygulanacak."
     fi
 fi
 
-stage 5 5 "Finishing up"
+stage 5 5 "Tamamlanıyor"
 record last-update ok "$UPDATE_LABEL" 0 "${NEEDS_LOGOUT:-0}"
 clear_progress
 echo
 echo "---------------------------------------------"
-echo "  Update Completed Successfully!"
+echo "  Güncelleme Başarıyla Tamamlandı!"
 echo "---------------------------------------------"

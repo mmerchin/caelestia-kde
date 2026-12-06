@@ -21,21 +21,21 @@ DEFAULT_IMAGE="$PACK_DIR/4lge2mhk38aa1.webp"
 # Only the wallpapers without people or animals are fetched; the list is reviewed by hand.
 ALLOW_LIST="$(dirname "${BASH_SOURCE[0]}")/../src/wallpapers/figursuz.txt"
 
-info "Downloading wallpaper pack (dharmx/walls digital)..."
+info "Duvar kâğıdı paketi indiriliyor (dharmx/walls digital)..."
 
 mapfile -t allowed < <(grep -vE '^\s*(#|$)' "$ALLOW_LIST" 2>/dev/null)
 if [[ ${#allowed[@]} -eq 0 ]]; then
-    warn "Wallpaper allow-list missing or empty ($ALLOW_LIST) - skipping pack download."
+    warn "Duvar kâğıdı izin listesi eksik ya da boş ($ALLOW_LIST) - paket indirmesi atlanıyor."
     exit 0
 fi
 
 if [[ -d "$PACK_DIR" ]] && [[ -n "$(ls -A "$PACK_DIR" 2>/dev/null)" ]]; then
-    ok "Wallpaper pack already present at $PACK_DIR"
+    ok "Duvar kâğıdı paketi zaten mevcut: $PACK_DIR"
     exit 0
 fi
 
 if ! command -v git >/dev/null 2>&1; then
-    warn "git not found - skipping wallpaper pack download."
+    warn "git bulunamadı - duvar kâğıdı paketi indirmesi atlanıyor."
     exit 0
 fi
 
@@ -44,12 +44,12 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 
 if ! git clone --depth 1 --filter=blob:none --sparse \
         "https://github.com/dharmx/walls.git" "$TMP_DIR/walls" >/dev/null 2>&1; then
-    warn "Failed to clone the wallpaper repository - skipping pack download."
+    warn "Duvar kâğıdı deposu klonlanamadı - paket indirmesi atlanıyor."
     exit 0
 fi
 
 if ! git -C "$TMP_DIR/walls" sparse-checkout set --no-cone "${allowed[@]/#/\/digital\/}" >/dev/null 2>&1; then
-    warn "Failed to check out the digital wallpapers - skipping pack download."
+    warn "Dijital duvar kâğıtları alınamadı - paket indirmesi atlanıyor."
     exit 0
 fi
 
@@ -65,25 +65,25 @@ done
 
 if [[ ${#files[@]} -eq 0 ]]; then
     rm -rf "$STAGING"
-    warn "Wallpaper pack came back empty - skipping."
+    warn "Duvar kâğıdı paketi boş geldi - atlanıyor."
     exit 0
 fi
 
 cp "${files[@]}" "$STAGING/" || {
     rm -rf "$STAGING"
-    warn "Failed to copy wallpapers into the library - skipping."
+    warn "Duvar kâğıtları kitaplığa kopyalanamadı - atlanıyor."
     exit 0
 }
 
 rm -rf "$PACK_DIR"
 mv "$STAGING" "$PACK_DIR"
 
-ok "Downloaded ${#files[@]} wallpapers to $PACK_DIR"
+ok "${#files[@]} duvar kâğıdı indirildi: $PACK_DIR"
 
 if [[ -f "$DEFAULT_IMAGE" ]]; then
-    info "Default wallpaper available: $DEFAULT_IMAGE"
+    info "Varsayılan duvar kâğıdı hazır: $DEFAULT_IMAGE"
 else
-    warn "Expected default wallpaper missing from the pack: $DEFAULT_IMAGE"
+    warn "Beklenen varsayılan duvar kâğıdı pakette yok: $DEFAULT_IMAGE"
 fi
 
 exit 0

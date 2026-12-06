@@ -10,22 +10,22 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/virtual-desktops.sh"
 
 echo
 echo ""
-info "Configuring services and KWin"
+info "Hizmetler ve KWin yapılandırılıyor"
 echo ""
 
 if systemctl --user is-enabled --quiet qs-kwin-bridge.service 2>/dev/null || \
    systemctl --user is-active --quiet qs-kwin-bridge.service 2>/dev/null; then
-    echo "  Disabling legacy qs-kwin-bridge service..."
+    echo "  Eski qs-kwin-bridge hizmeti kapatılıyor..."
     systemctl --user disable --now qs-kwin-bridge.service 2>/dev/null || true
 fi
 
-echo "  Clearing legacy KWin workspace shortcuts to avoid QML conflicts..."
+echo "  QML çakışmalarını önlemek için eski KWin çalışma alanı kısayolları temizleniyor..."
 for i in $(seq 1 10); do
     kwriteconfig6 --file kglobalshortcutsrc --group "kwin" --key "Switch to Desktop $i" "none,none,Switch to Desktop $i"
     kwriteconfig6 --file kglobalshortcutsrc --group "kwin" --key "Window to Desktop $i" "none,none,Move Window to Desktop $i"
 done
 
-echo "  Disabling legacy quickshell-kde-bridge KWin script..."
+echo "  Eski quickshell-kde-bridge KWin betiği kapatılıyor..."
 kwriteconfig6 --file kwinrc --group "Plugins" --key "quickshell-kde-bridgeEnabled" "false"
 
 ensure_five_virtual_desktops
@@ -49,12 +49,12 @@ system_setup_needed() {
 
 if ! system_setup_needed; then
     if install_is_packaged; then
-        skip "System-level configuration belongs to the package."
+        skip "Sistem düzeyi yapılandırma pakete ait."
     else
-        skip "System-level configuration already in place."
+        skip "Sistem düzeyi yapılandırma zaten yerinde."
     fi
 else
-echo "  Applying system-level configurations (requires root)..."
+echo "  Sistem düzeyi yapılandırmalar uygulanıyor (root gerektirir)..."
 caelestia_sudo bash -s -- "$USER" "$UINPUT_RULE" "$LEGACY_UINPUT_RULE" "$UINPUT_RULE_LINE" << 'EOF'
 TARGET_USER="$1"
 UINPUT_RULE="$2"
@@ -64,20 +64,20 @@ RULE_CHANGED=""
 
 if systemctl is-enabled --quiet keyd.service 2>/dev/null || \
    systemctl is-active --quiet keyd.service 2>/dev/null; then
-    echo "  Disabling legacy keyd service..."
+    echo "  Eski keyd hizmeti kapatılıyor..."
     systemctl disable --now keyd.service 2>/dev/null || true
 fi
 
-echo "  Setting up ydotoold (OSK key injection daemon)..."
+echo "  ydotoold kuruluyor (ekran klavyesi tuş gönderme hizmeti)..."
 
 if [ -f "$LEGACY_UINPUT_RULE" ]; then
     rm -f "$LEGACY_UINPUT_RULE"
     RULE_CHANGED=1
     if id -nG "$TARGET_USER" | grep -qw input; then
         if gpasswd -d "$TARGET_USER" input >/dev/null 2>&1; then
-            echo "  Removed $TARGET_USER from the 'input' group (takes effect on next login)."
+            echo "  $TARGET_USER 'input' grubundan çıkarıldı (bir sonraki oturum açışta geçerli olur)."
         else
-            echo "  Could not remove $TARGET_USER from the 'input' group; run: sudo gpasswd -d $TARGET_USER input"
+            echo "  $TARGET_USER 'input' grubundan çıkarılamadı; şunu çalıştırın: sudo gpasswd -d $TARGET_USER input"
         fi
     fi
 fi
@@ -85,7 +85,7 @@ fi
 if [ ! -f "$UINPUT_RULE" ]; then
     printf '%s\n' "$UINPUT_RULE_LINE" > "$UINPUT_RULE"
     RULE_CHANGED=1
-    echo "  udev rule for uinput created (active session only, no group membership)."
+    echo "  uinput için udev kuralı oluşturuldu (yalnızca etkin oturum, grup üyeliği yok)."
 fi
 
 if [ -n "$RULE_CHANGED" ]; then
@@ -94,7 +94,7 @@ if [ -n "$RULE_CHANGED" ]; then
 fi
 
 if [ ! -e /dev/uinput ]; then
-    echo "  /dev/uinput is not present yet; the on-screen keyboard needs it. Load it with: modprobe uinput"
+    echo "  /dev/uinput henüz yok; ekran klavyesi buna ihtiyaç duyar. Şununla yükleyin: modprobe uinput"
 fi
 EOF
 fi
@@ -112,12 +112,12 @@ exec /usr/bin/ydotoold \
     --socket-perm=0660
 WRAPPER
 chmod +x "$HOME/.local/bin/ydotoold-wrapper"
-ok "ydotoold-wrapper deployed to ~/.local/bin."
+ok "ydotoold-wrapper ~/.local/bin konumuna dağıtıldı."
 
 mkdir -p "$HOME/.config/systemd/user"
 cat > "$HOME/.config/systemd/user/ydotoold.service" << 'UNIT'
 [Unit]
-Description=ydotoold key injection daemon
+Description=ydotoold tuş gönderme hizmeti
 After=graphical-session.target
 PartOf=graphical-session.target
 
@@ -133,11 +133,11 @@ UNIT
 systemctl --user daemon-reload
 systemctl --user enable ydotoold.service 2>/dev/null || true
 if systemctl --user start ydotoold.service 2>/dev/null; then
-    ok "ydotoold started."
+    ok "ydotoold başlatıldı."
 else
-    info "ydotoold will start on next login."
+    info "ydotoold bir sonraki oturum açışta başlayacak."
 fi
-ok "ydotoold service configured."
+ok "ydotoold hizmeti yapılandırıldı."
 
 configure_quick_share() {
     local bundle="${BUNDLE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
@@ -146,17 +146,17 @@ configure_quick_share() {
     local port status
 
     if install_is_packaged; then
-        skip "Quick Share's setup is the shell's own prompt on a packaged install."
+        skip "Paketli kurulumda Quick Share kurulumunu kabuğun kendi istemi yapar."
         return 0
     fi
 
     if [[ ! -f "$setup" ]]; then
-        warn "Quick Share's setup helper is missing from $setup; it may not be able to receive."
+        warn "Quick Share kurulum yardımcısı $setup konumunda yok; dosya alamayabilir."
         return 0
     fi
 
     if [[ ! -f "$port_file" ]]; then
-        warn "Quick Share's transfer port is missing from $port_file; it may not be able to receive."
+        warn "Quick Share aktarım bağlantı noktası $port_file içinde yok; dosya alamayabilir."
         return 0
     fi
 
@@ -165,13 +165,13 @@ configure_quick_share() {
     # copy of the number here is what would let the two drift apart.
     port="$(<"$port_file")"
     if ! [[ "$port" =~ ^[0-9]+$ ]]; then
-        warn "Quick Share's transfer port in $port_file is not a port number; it may not be able to receive."
+        warn "$port_file içindeki Quick Share aktarım bağlantı noktası geçerli bir numara değil; dosya alamayabilir."
         return 0
     fi
 
     status="$(bash "$setup" --status --port "$port" 2>/dev/null || true)"
     if [[ "$status" != *"SETUP=needed"* ]]; then
-        skip "Quick Share already has the access it needs."
+        skip "Quick Share gereken erişime zaten sahip."
         return 0
     fi
 
@@ -179,17 +179,17 @@ configure_quick_share() {
     # in this checkout: sudo given a script this user can rewrite would run the rewrite.
     local privileged=""
     if ! privileged="$(install_privileged_helper "$setup")"; then
-        warn "Quick Share setup did not finish; retry from Settings -> Services -> Quick Share."
+        warn "Quick Share kurulumu tamamlanmadı; Ayarlar -> Hizmetler -> Quick Share üzerinden yeniden deneyin."
         return 0
     fi
 
     if caelestia_sudo bash "$privileged" --port "$port"; then
-        ok "Quick Share can receive: Avahi is running and port $port is open."
+        ok "Quick Share dosya alabilir: Avahi çalışıyor ve $port bağlantı noktası açık."
     else
-        warn "Quick Share setup did not finish; retry from Settings -> Services -> Quick Share."
+        warn "Quick Share kurulumu tamamlanmadı; Ayarlar -> Hizmetler -> Quick Share üzerinden yeniden deneyin."
     fi
 }
 
 configure_quick_share
 
-ok "Services configured."
+ok "Hizmetler yapılandırıldı."

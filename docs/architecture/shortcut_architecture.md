@@ -1,8 +1,8 @@
-# Shortcut system architecture
+# Kısayol sistemi mimarisi
 
-How a key sequence reaches a Caelestia action, and what happens when KDE already owns the key.
+Bir tuş dizisinin bir Caelestia eylemine nasıl ulaştığı ve tuş zaten KDE'ye aitse ne olduğu.
 
-## Overview
+## Genel bakış
 
 ```text
 [ QML UI (Shortcuts.qml, Nexus) ]
@@ -15,39 +15,39 @@ How a key sequence reaches a Caelestia action, and what happens when KDE already
   (tracks stolen keys)             (loads user settings)
 ```
 
-- `GlobalShortcut` registers one shortcut.
-- `GlobalShortcutDispatcher` owns the collision index.
-- `KeybindsModel` loads defaults, applies user overrides, and feeds the Nexus list.
+- `GlobalShortcut` tek bir kısayolu kaydeder.
+- `GlobalShortcutDispatcher` çakışma dizinine sahiptir.
+- `KeybindsModel` varsayılanları yükler, kullanıcının geçersiz kılmalarını uygular ve Nexus listesini besler.
 
 ## GlobalShortcut
 
-Binds a key sequence such as `Meta+P` to an action through KDE's `kglobalaccel`.
+`Meta+P` gibi bir tuş dizisini KDE'nin `kglobalaccel` hizmeti aracılığıyla bir eyleme bağlar.
 
-When another KDE app owns the sequence (Spectacle and `Print`, for example), Caelestia takes it over temporarily. Changing or removing the Caelestia shortcut gives the sequence back to the app that owned it.
+Dizi başka bir KDE uygulamasına aitse (örneğin Spectacle ve `Print`), Caelestia onu geçici olarak devralır. Caelestia kısayolunu değiştirmek ya da kaldırmak, diziyi asıl sahibi olan uygulamaya geri verir.
 
 ## GlobalShortcutDispatcher
 
-A singleton coordinator. It tracks which keys are currently taken from other apps, exposes that state to the UI, and writes the recovery record before it takes a key.
+Tekil (singleton) bir eşgüdümcü. Şu anda hangi tuşların başka uygulamalardan alındığını izler, bu durumu arayüze açar ve bir tuşu almadan önce kurtarma kaydını yazar.
 
 ## KeybindsModel
 
-Loads defaults from `keybindsdefaults.hpp`, applies overrides from `${XDG_CONFIG_HOME:-~/.config}/caelestia/keybinds.json`, and updates the UI when the set changes.
+Varsayılanları `keybindsdefaults.hpp` dosyasından yükler, `${XDG_CONFIG_HOME:-~/.config}/caelestia/keybinds.json` dosyasındaki geçersiz kılmaları uygular ve küme değiştiğinde arayüzü günceller.
 
-## Crash recovery
+## Çökme kurtarma
 
-A stolen key would otherwise stay stolen if the shell crashed. Every takeover is recorded in `${XDG_CONFIG_HOME:-~/.config}/caelestia/stolen-shortcuts.json` before it happens. A normal exit restores the keys and deletes the file; on the next start, a file left behind is replayed and removed.
+Kabuk çökerse, alınmış bir tuş başka türlü alınmış olarak kalırdı. Her devralma, gerçekleşmeden önce `${XDG_CONFIG_HOME:-~/.config}/caelestia/stolen-shortcuts.json` dosyasına kaydedilir. Normal bir çıkış tuşları geri verir ve dosyayı siler; bir sonraki başlangıçta geride kalmış bir dosya yeniden oynatılır ve kaldırılır.
 
-## Nexus manager
+## Nexus yöneticisi
 
-The Shortcuts page groups shortcuts by category: Shell, Applications, Workspaces, Screenshot & Recording, and Window Tiling. A conflict shows a red dot and names the app whose key was taken. A shortcut can be recaptured or reset to its default.
+Kısayollar sayfası kısayolları kategoriye göre gruplar: Kabuk, Uygulamalar, Çalışma Alanları, Ekran Görüntüsü ve Kayıt, Pencere Döşeme. Bir çakışma kırmızı bir nokta gösterir ve tuşu alınan uygulamanın adını verir. Bir kısayol yeniden yakalanabilir ya da varsayılanına sıfırlanabilir.
 
-## Files
+## Dosyalar
 
-| File | Purpose |
+| Dosya | Amaç |
 | --- | --- |
-| `globalshortcut.hpp` / `.cpp` | Binds, steals and restores shortcuts |
-| `keybindsmodel.hpp` / `.cpp` | User settings and the model behind the UI |
-| `keybindsdefaults.hpp` | Default key combinations |
-| `Shortcuts.qml` | Where the shell declares its shortcuts |
-| `keybinds.json` | User overrides |
-| `stolen-shortcuts.json` | Crash-recovery record |
+| `globalshortcut.hpp` / `.cpp` | Kısayolları bağlar, devralır ve geri verir |
+| `keybindsmodel.hpp` / `.cpp` | Kullanıcı ayarları ve arayüzün arkasındaki model |
+| `keybindsdefaults.hpp` | Varsayılan tuş birleşimleri |
+| `Shortcuts.qml` | Kabuğun kısayollarını tanımladığı yer |
+| `keybinds.json` | Kullanıcının geçersiz kılmaları |
+| `stolen-shortcuts.json` | Çökme kurtarma kaydı |

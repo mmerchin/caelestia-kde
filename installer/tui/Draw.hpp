@@ -19,6 +19,7 @@ namespace Draw {
     std::string status_color(const std::string& status);
 
     std::string repeat(const std::string& s, int n);
+    size_t width(const std::string& text);
     std::string fit(const std::string& text, size_t max_len);
     std::string strip_ansi(const std::string& text);
 

@@ -60,7 +60,7 @@ test_a_checkout_that_is_not_named_is_refused_with_its_installer() {
     local status=$?
 
     assert_status 1 "$status" "a checkout with no CAELESTIA_DIR should be refused"
-    assert_contains "$(cat "$DIR/out.txt")" "is a checkout, not a package install" "the refusal should say which install it found"
+    assert_contains "$(cat "$DIR/out.txt")" "bir kaynak kopyası, paket kurulumu değil" "the refusal should say which install it found"
     assert_contains "$(cat "$DIR/out.txt")" "$REPO_ROOT/install.sh" "the refusal should name the installer to run instead"
     assert_eq "" "$(cat "$CALLS")" "no step should have run"
 }
@@ -95,10 +95,10 @@ test_the_greeter_step_selects_without_installing_the_theme() {
     local script
     script="$(cat "$REPO_ROOT/scripts/05-sddm-theme.sh")"
 
-    assert_contains "$script" 'skip "The theme files belong to the package."' "the theme copy should be skipped"
-    assert_contains "$script" 'skip "The theme selection belongs to the package."' "the selection under /etc should be skipped"
-    assert_contains "$script" "skip \"The display manager's dependencies belong to the package.\"" "the distro dependencies should be skipped"
-    assert_contains "$script" 'register_greeter_sync "SDDM theme installed."' "while the posthook is still registered for both kinds"
+    assert_contains "$script" 'skip "Tema dosyaları pakete ait."' "the theme copy should be skipped"
+    assert_contains "$script" 'skip "Tema seçimi pakete ait."' "the selection under /etc should be skipped"
+    assert_contains "$script" "skip \"Görüntü yöneticisinin bağımlılıkları pakete ait.\"" "the distro dependencies should be skipped"
+    assert_contains "$script" 'register_greeter_sync "SDDM teması kuruldu."' "while the posthook is still registered for both kinds"
 
     local cmake pkgbuild
     cmake="$(cat "$REPO_ROOT/shell/CMakeLists.txt")"
@@ -180,7 +180,7 @@ test_shared_runtime_files_have_one_cmake_owner() {
         "prebuilt installs should extract the CMake-owned CLI tree"
     assert_not_contains "$build_script" 'bin share' \
         "prebuilt installs should not introduce a second data layout"
-    assert_contains "$build_script" 'falling back to a local build' \
+    assert_contains "$build_script" 'yerel derlemeye geçiliyor' \
         "legacy prebuilt artifacts should not claim a complete install"
     assert_contains "$workflow" 'cp -a stage/usr/bin/. dist/root/bin/' \
         "release staging should include the CMake-owned CLI tree"
@@ -196,7 +196,7 @@ test_a_failing_step_stops_the_run() {
     local status=$?
 
     assert_status 1 "$status" "a failing step should fail the run"
-    assert_contains "$(cat "$DIR/out.txt")" "04-deploy-kde.sh failed" "the failure should name the step"
+    assert_contains "$(cat "$DIR/out.txt")" "04-deploy-kde.sh başarısız oldu" "the failure should name the step"
     assert_not_contains "$(cat "$CALLS")" "06-services.sh" "nothing after the failing step should run"
 }
 
@@ -228,7 +228,7 @@ test_missing_scripts_say_where_they_come_from() {
     local status=$?
 
     assert_status 1 "$status" "no scripts should be an error"
-    assert_contains "$(cat "$DIR/out.txt")" "no installer scripts found" "the error should say what is missing"
+    assert_contains "$(cat "$DIR/out.txt")" "kurulum betiği bulunamadı" "the error should say what is missing"
     assert_contains "$(cat "$DIR/out.txt")" "/usr/share/caelestia" "the error should say where a package keeps them"
 }
 
@@ -350,8 +350,8 @@ test_the_install_says_how_to_start_the_shell_now() {
 test_install_help_describes_the_user_half() {
     local out
     out="$("$CLI" install --help 2>&1)"
-    assert_contains "$out" "this user's half" "install should describe what it now does"
-    assert_contains "$out" "idempotently" "and that it can be run again"
+    assert_contains "$out" "bu kullanıcıya ait yarısını" "install should describe what it now does"
+    assert_contains "$out" "tekrar çalıştırılması güvenli" "and that it can be run again"
 }
 
 run_tests

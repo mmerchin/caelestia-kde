@@ -19,15 +19,15 @@ STALE_SESSION_STAMP="${XDG_STATE_HOME:-$HOME/.local/state}/caelestia/stale-sessi
 
 if [[ -f "$STALE_SESSION_STAMP" ]]; then
     if [[ "$(cat "$STALE_SESSION_STAMP" 2>/dev/null)" == "$(kwin_session_identity 2>/dev/null)" ]]; then
-        err "This Plasma session still predates the last KWin/Qt upgrade. Log out and"
-        err "back in (or reboot), then run the installer again."
+        err "Bu Plasma oturumu son KWin/Qt yükseltmesinden önce başlatılmış. Oturumu kapatıp"
+        err "yeniden açın (ya da yeniden başlatın), sonra kurulumu tekrar çalıştırın."
         exit 1
     fi
     rm -f "$STALE_SESSION_STAMP"
 fi
 
 if [[ "${SKIP_SYSTEM_UPDATE:-false}" == "true" ]]; then
-    info "Skipping full system update (SKIP_SYSTEM_UPDATE=true)."
+    info "Tam sistem güncellemesi atlanıyor (SKIP_SYSTEM_UPDATE=true)."
     exit 0
 fi
 
@@ -49,14 +49,14 @@ if [[ "${BASE_DISTRO:-unknown}" == "arch" ]]; then
     fi
 
     if [[ "$(session_package_versions)" != "$versions_before" ]]; then
-        err "The upgrade replaced packages the running session still has loaded in memory:"
+        err "Yükseltme, çalışan oturumun hâlâ bellekte tuttuğu paketleri değiştirdi:"
         diff <(printf '%s\n' "$versions_before") <(session_package_versions) \
-            | grep -E '^[<>]' | sed 's/^</  [ERR]   had /; s/^>/  [ERR]   now /' >&2 || true
-        err "Building and loading the Caelestia KWin plugin now would link against the new"
-        err "libraries while the live KWin still runs the old ones, which fails later with"
-        err "errors that look unrelated to this upgrade."
-        err "Exit the installer, log out and back in (or reboot), then run it again - the"
-        err "upgrade is already applied, so the re-run goes straight to the rest."
+            | grep -E '^[<>]' | sed 's/^</  [ERR]   eski /; s/^>/  [ERR]   yeni /' >&2 || true
+        err "Caelestia KWin eklentisini şimdi derleyip yüklemek, çalışan KWin hâlâ eski"
+        err "kitaplıkları kullanırken onu yenilerine bağlar; bu da sonradan yükseltmeyle"
+        err "ilgisiz görünen hatalara yol açar."
+        err "Kurulumdan çıkın, oturumu kapatıp yeniden açın (ya da yeniden başlatın) ve"
+        err "tekrar çalıştırın - yükseltme zaten uygulandı, ikinci çalıştırma kalan adımlarla sürer."
         if identity="$(kwin_session_identity 2>/dev/null)" && [[ -n "$identity" ]]; then
             mkdir -p "$(dirname "$STALE_SESSION_STAMP")"
             printf '%s\n' "$identity" > "$STALE_SESSION_STAMP"
@@ -76,5 +76,5 @@ elif [[ "${BASE_DISTRO:-unknown}" == "debian" ]]; then
         caelestia_sudo apt-get update && caelestia_sudo apt-get upgrade
     fi
 else
-    warn "Distro not set properly, skipping system update."
+    warn "Dağıtım doğru ayarlanmamış, sistem güncellemesi atlanıyor."
 fi

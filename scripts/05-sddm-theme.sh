@@ -9,17 +9,17 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/install-fs.sh"
 # shellcheck source=scripts/lib/packages.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib/packages.sh"
 
-BUNDLE_DIR="${BUNDLE_DIR:?BUNDLE_DIR not set}"
+BUNDLE_DIR="${BUNDLE_DIR:?BUNDLE_DIR ayarlı değil}"
 SRC_DIR="$BUNDLE_DIR/src/sddm"
 
 if [[ "${INSTALL_SDDM:-true}" != "true" ]]; then
-    skip "SDDM theme not selected."
+    skip "SDDM teması seçilmedi."
     exit 0
 fi
 
 echo
 echo ""
-info "Configuring the Caelestia login screen"
+info "Caelestia giriş ekranı yapılandırılıyor"
 echo ""
 
 THEME_NAME="caelestia"
@@ -42,7 +42,7 @@ if [[ -z "$VARIANT" ]]; then
 fi
 case "$VARIANT" in
     full|mini) ;;
-    *) die "Unknown SDDM theme variant: $VARIANT" ;;
+    *) die "Bilinmeyen SDDM tema çeşidi: $VARIANT" ;;
 esac
 
 THEME_SOURCE="$SRC_DIR/themes/$VARIANT"
@@ -52,18 +52,18 @@ if install_is_packaged; then
     THEME_SOURCE="$INSTALL_DIR"
     FONT_SOURCE="$INSTALL_DIR/assets/google-sans-flex/GoogleSansFlex.ttf"
     if [[ ! -f "$INSTALL_DIR/theme.conf" ]]; then
-        die "The package's login screen theme is not installed at $INSTALL_DIR"
+        die "Paketin giriş ekranı teması $INSTALL_DIR konumunda kurulu değil"
     fi
 else
     if [[ ! -d "$THEME_SOURCE" ]]; then
-        die "SDDM theme source not found at $THEME_SOURCE"
+        die "SDDM tema kaynağı bulunamadı: $THEME_SOURCE"
     fi
 fi
 
 ALL_OK=true
 
 register_greeter_sync() {
-    local label="${1:-Login screen configured.}"
+    local label="${1:-Giriş ekranı yapılandırıldı.}"
 
     POSTHOOK_CMD="sudo -n $SYNC_SCRIPT --posthook"
     CLI_JSON="$HOME/.config/caelestia/cli.json"
@@ -106,9 +106,9 @@ with open(cli_path, "w") as f:
     json.dump(config, f, indent=4)
     f.write("\n")
 PYEOF
-        ok "Posthook registered in cli.json"
+        ok "Sonraki kanca (posthook) cli.json içine kaydedildi"
     else
-        warn "python3 not found, skipping posthook registration. Wallpaper and color changes will not auto-sync to the login screen."
+        warn "python3 bulunamadı, posthook kaydı atlanıyor. Duvar kâğıdı ve renk değişiklikleri giriş ekranına otomatik eşitlenmeyecek."
         ALL_OK=false
     fi
 
@@ -117,7 +117,7 @@ PYEOF
     # the name comes from id instead.
     local target_user="${SUDO_USER:-$(id -un)}"
     if [[ ! "$target_user" =~ ^[A-Za-z0-9._-]+$ ]]; then
-        warn "Could not tell which user the login screen sync belongs to (got '$target_user')."
+        warn "Giriş ekranı eşitlemesinin hangi kullanıcıya ait olduğu anlaşılamadı (alınan: '$target_user')."
         ALL_OK=false
         return
     fi
@@ -128,7 +128,7 @@ PYEOF
 
     if ! caelestia_sudo visudo -cf "$rule_tmp"; then
         rm -f "$rule_tmp"
-        warn "The generated sudoers rule for $SYNC_SCRIPT did not validate; leaving sudoers alone."
+        warn "$SYNC_SCRIPT için oluşturulan sudoers kuralı doğrulanamadı; sudoers olduğu gibi bırakılıyor."
         ALL_OK=false
         return
     fi
@@ -136,17 +136,17 @@ PYEOF
     SUDOERS_FILE="/etc/sudoers.d/caelestia-sddm-sync"
     if caelestia_sudo install -m 0440 -o root -g root "$rule_tmp" "$SUDOERS_FILE"; then
         rm -f "$rule_tmp"
-        ok "Sudoers drop-in written for $SYNC_SCRIPT."
+        ok "$SYNC_SCRIPT için sudoers ek dosyası yazıldı."
     else
         rm -f "$rule_tmp"
-        warn "Could not write $SUDOERS_FILE; the login screen will not follow the theme."
+        warn "$SUDOERS_FILE yazılamadı; giriş ekranı temayı izlemeyecek."
         ALL_OK=false
     fi
 
     if [[ "$ALL_OK" == "true" ]]; then
         ok "$label"
     else
-        warn "Login screen installed with warnings. Review the output above."
+        warn "Giriş ekranı uyarılarla kuruldu. Yukarıdaki çıktıyı gözden geçirin."
     fi
 }
 
@@ -182,7 +182,7 @@ if [[ "$DISPLAY_MANAGER" == "plasmalogin" ]]; then
     if install_is_packaged; then
         SYNC_SCRIPT="$INSTALL_DIR/scripts/sync.sh"
         if [[ ! -x "$SYNC_SCRIPT" ]]; then
-            die "The package's login screen helper is not installed at $SYNC_SCRIPT"
+            die "Paketin giriş ekranı yardımcısı $SYNC_SCRIPT konumunda kurulu değil"
         fi
     else
         SYNC_SCRIPT="/usr/local/bin/caelestia-greeter-sync"
@@ -192,27 +192,27 @@ if [[ "$DISPLAY_MANAGER" == "plasmalogin" ]]; then
         # link refused rather than followed: `install` here would have taken whatever a
         # planted symlink pointed at.
         if ! privileged_copy_file "$SRC_DIR/sync.sh" "$SYNC_SCRIPT" 0755; then
-            die "Could not install the login screen helper from $SRC_DIR/sync.sh"
+            die "Giriş ekranı yardımcısı $SRC_DIR/sync.sh konumundan kurulamadı"
         fi
-        ok "Login screen sync helper installed to $SYNC_SCRIPT"
+        ok "Giriş ekranı eşitleme yardımcısı kuruldu: $SYNC_SCRIPT"
     fi
 
     if sync_output="$(caelestia_sudo "$SYNC_SCRIPT" 2>&1)"; then
-        ok "Initial login screen sync complete."
+        ok "İlk giriş ekranı eşitlemesi tamamlandı."
     else
-        warn "Initial login screen sync had warnings (non-fatal):"
+        warn "İlk giriş ekranı eşitlemesi uyarılar verdi (ölümcül değil):"
         if [[ -n "$sync_output" ]]; then
-            printf '%s\n' "$sync_output" | sed -e 's/\[WARN\]/warning:/g' -e 's/\[ERR\]/error:/g' -e 's/^/  /'
+            printf '%s\n' "$sync_output" | sed -e 's/\[WARN\]/uyarı:/g' -e 's/\[ERR\]/hata:/g' -e 's/^/  /'
         fi
         ALL_OK=false
     fi
 
-    register_greeter_sync "Login screen configured for Plasma Login."
+    register_greeter_sync "Giriş ekranı Plasma Login için yapılandırıldı."
     exit 0
 fi
 
 if install_is_packaged; then
-    skip "The display manager's dependencies belong to the package."
+    skip "Görüntü yöneticisinin bağımlılıkları pakete ait."
 elif [[ "${BASE_DISTRO:-}" == "arch" ]]; then
     SDDM_DEPS=(sddm qt6-declarative qt6-5compat qt6-svg qt6-multimedia)
     MISSING=()
@@ -222,10 +222,10 @@ elif [[ "${BASE_DISTRO:-}" == "arch" ]]; then
         fi
     done
     if [[ ${#MISSING[@]} -gt 0 ]]; then
-        info "Installing SDDM dependencies: ${MISSING[*]}"
+        info "SDDM bağımlılıkları kuruluyor: ${MISSING[*]}"
         caelestia_sudo pacman -S --noconfirm "${MISSING[@]}"
     fi
-    ok "Dependencies met."
+    ok "Bağımlılıklar karşılandı."
 elif [[ "${BASE_DISTRO:-}" == "fedora" ]]; then
     SDDM_DEPS=(sddm qt6-qtdeclarative qt6-qt5compat qt6-qtsvg qt6-qtmultimedia)
     MISSING=()
@@ -235,10 +235,10 @@ elif [[ "${BASE_DISTRO:-}" == "fedora" ]]; then
         fi
     done
     if [[ ${#MISSING[@]} -gt 0 ]]; then
-        info "Installing SDDM dependencies: ${MISSING[*]}"
+        info "SDDM bağımlılıkları kuruluyor: ${MISSING[*]}"
         caelestia_sudo dnf install -y "${MISSING[@]}"
     fi
-    ok "Dependencies met."
+    ok "Bağımlılıklar karşılandı."
 elif [[ "${BASE_DISTRO:-}" == "debian" ]]; then
     SDDM_DEPS=(sddm qml6-module-qtquick qt6-5compat-dev libqt6svg6 qt6-multimedia-dev)
     MISSING=()
@@ -248,12 +248,12 @@ elif [[ "${BASE_DISTRO:-}" == "debian" ]]; then
         fi
     done
     if [[ ${#MISSING[@]} -gt 0 ]]; then
-        info "Installing SDDM dependencies: ${MISSING[*]}"
+        info "SDDM bağımlılıkları kuruluyor: ${MISSING[*]}"
         caelestia_sudo apt-get install -y "${MISSING[@]}"
     fi
-    ok "Dependencies met."
+    ok "Bağımlılıklar karşılandı."
 else
-    warn "Unsupported distribution ($BASE_DISTRO). SDDM Qt6 dependencies must be installed manually."
+    warn "Desteklenmeyen dağıtım ($BASE_DISTRO). SDDM Qt6 bağımlılıkları elle kurulmalı."
     ALL_OK=false
 fi
 
@@ -262,7 +262,7 @@ install_theme_files() {
     # that tree is either followed - disclosing what it points at into a world-readable
     # theme directory - or left for root to open later, so the tree has to be plain.
     if ! tree_has_no_symlinks "$THEME_SOURCE"; then
-        die "The login screen theme source at $THEME_SOURCE contains a symlink; refusing to install it as root."
+        die "$THEME_SOURCE konumundaki giriş ekranı tema kaynağı sembolik bağ içeriyor; root olarak kurulması reddediliyor."
     fi
 
     if [[ -d "$INSTALL_DIR" ]]; then
@@ -274,35 +274,35 @@ install_theme_files() {
     # checked a moment ago, and a link planted since then is refused by the kernel instead
     # of being followed or left for root to open later.
     if ! privileged_copy_tree "$THEME_SOURCE" "$INSTALL_DIR"; then
-        die "Could not install the login screen theme from $THEME_SOURCE."
+        die "Giriş ekranı teması $THEME_SOURCE konumundan kurulamadı."
     fi
     caelestia_sudo mkdir -p "$INSTALL_DIR/scripts"
     if ! privileged_copy_file "$SRC_DIR/sync.sh" "$INSTALL_DIR/scripts/sync.sh" 0644; then
-        die "Could not install the login screen helper from $SRC_DIR/sync.sh"
+        die "Giriş ekranı yardımcısı $SRC_DIR/sync.sh konumundan kurulamadı"
     fi
 
     caelestia_sudo mkdir -p "$INSTALL_DIR/assets/google-sans-flex"
     if [[ -f "$FONT_SOURCE" ]]; then
         if ! privileged_copy_file "$FONT_SOURCE" "$INSTALL_DIR/assets/google-sans-flex/GoogleSansFlex.ttf" 0644; then
-            warn "Could not install GoogleSansFlex.ttf from $FONT_SOURCE; theme text may not render correctly."
+            warn "GoogleSansFlex.ttf $FONT_SOURCE konumundan kurulamadı; tema yazıları düzgün görünmeyebilir."
             ALL_OK=false
         fi
     else
-        warn "GoogleSansFlex.ttf not found at $FONT_SOURCE, theme text may not render correctly."
+        warn "GoogleSansFlex.ttf $FONT_SOURCE konumunda bulunamadı; tema yazıları düzgün görünmeyebilir."
         ALL_OK=false
     fi
 
     if [[ "$VARIANT" == "mini" ]]; then
         if [[ -d "$SRC_DIR/themes/full/components/shapes" ]]; then
             if ! tree_has_no_symlinks "$SRC_DIR/themes/full/components/shapes"; then
-                die "The shape components at $SRC_DIR/themes/full/components/shapes contain a symlink; refusing to install them as root."
+                die "$SRC_DIR/themes/full/components/shapes içindeki şekil bileşenleri sembolik bağ içeriyor; root olarak kurulmaları reddediliyor."
             fi
             caelestia_sudo mkdir -p "$INSTALL_DIR/components/shapes"
             if ! privileged_copy_tree "$SRC_DIR/themes/full/components/shapes" "$INSTALL_DIR/components/shapes"; then
-                die "Could not install the shape components from $SRC_DIR/themes/full/components/shapes."
+                die "Şekil bileşenleri $SRC_DIR/themes/full/components/shapes konumundan kurulamadı."
             fi
         else
-            warn "Shape components not found at $SRC_DIR/themes/full/components/shapes, mini theme will not render correctly."
+            warn "Şekil bileşenleri $SRC_DIR/themes/full/components/shapes konumunda bulunamadı; mini tema düzgün görünmeyecek."
             ALL_OK=false
         fi
     fi
@@ -310,18 +310,18 @@ install_theme_files() {
     caelestia_sudo find "$INSTALL_DIR" -type d -exec chmod 755 {} +
     caelestia_sudo find "$INSTALL_DIR" -type f -exec chmod 644 {} +
     caelestia_sudo chmod 755 "$SYNC_SCRIPT"
-    ok "Theme files installed to $INSTALL_DIR ($VARIANT variant)"
+    ok "Tema dosyaları kuruldu: $INSTALL_DIR ($VARIANT çeşidi)"
 }
 
 if install_is_packaged; then
-    skip "The theme files belong to the package."
+    skip "Tema dosyaları pakete ait."
 else
     install_theme_files
 fi
 
 for required in theme.conf metadata.desktop Main.qml; do
     if [[ ! -e "/usr/share/sddm/themes/$THEME_NAME/$required" ]]; then
-        warn "$INSTALL_DIR/$required is missing: SDDM will ignore this theme and show the default."
+        warn "$INSTALL_DIR/$required eksik: SDDM bu temayı yok sayıp varsayılanı gösterecek."
         ALL_OK=false
     fi
 done
@@ -363,17 +363,17 @@ verify_theme_greeter() {
     local version path
     version="$(theme_qt_version "$metadata")"
     if [[ -z "$version" ]]; then
-        warn "$metadata does not declare a QtVersion, so SDDM would run this Qt 6 theme under its Qt 5 greeter."
+        warn "$metadata bir QtVersion bildirmiyor; bu yüzden SDDM bu Qt 6 temasını Qt 5 karşılayıcısıyla çalıştırırdı."
         return 1
     fi
 
     path="$(greeter_path_for_qt "$version")" || path=""
     if [[ -z "$path" ]]; then
-        warn "SDDM has no $(greeter_binary_for_qt "$version") to run the theme with."
+        warn "SDDM’de temayı çalıştıracak $(greeter_binary_for_qt "$version") yok."
         return 1
     fi
 
-    ok "Theme runs under $(basename -- "$path") (Qt $version)."
+    ok "Tema $(basename -- "$path") ile çalışıyor (Qt $version)."
 }
 
 THEME_RUNNABLE=true
@@ -387,7 +387,7 @@ remove_theme_selection() {
     for dropin in /etc/sddm.conf.d/zz-caelestia.conf /etc/sddm.conf.d/caelestia.conf; do
         if [[ -f "$dropin" ]]; then
             caelestia_sudo rm -f "$dropin"
-            ok "Removed the SDDM theme drop-in: $(basename -- "$dropin")"
+            ok "SDDM tema ek dosyası kaldırıldı: $(basename -- "$dropin")"
         fi
     done
 
@@ -408,23 +408,23 @@ remove_theme_selection() {
         caelestia_sudo kwriteconfig6 --file /etc/sddm.conf --group Theme --key Current "$current" 2>/dev/null || true
     fi
     rm -f "$backup"
-    ok "Restored the login screen theme selection."
+    ok "Giriş ekranı tema seçimi geri yüklendi."
 }
 
 mkdir -p "$HOME/.config/caelestia/templates"
 if [[ -f "$THEME_SOURCE/theme.conf.template" ]]; then
     cp "$THEME_SOURCE/theme.conf.template" "$HOME/.config/caelestia/templates/sddm-theme.conf"
-    ok "Template config created."
+    ok "Şablon yapılandırması oluşturuldu."
 fi
 
 if install_is_packaged; then
-    skip "The theme selection belongs to the package."
+    skip "Tema seçimi pakete ait."
     if [[ "$THEME_RUNNABLE" != "true" ]]; then
-        warn "The package selects the theme anyway. Point [Theme] Current at another theme until the greeter above is installed."
+        warn "Paket temayı yine de seçiyor. Yukarıdaki karşılayıcı kurulana kadar [Theme] Current değerini başka bir temaya yöneltin."
     fi
 elif [[ "$THEME_RUNNABLE" != "true" ]]; then
-    warn "The theme is installed but left unselected: a login screen that cannot start is worse than the default one."
-    warn "Install the greeter above, then run 'caelestia login-screen'."
+    warn "Tema kuruldu ama seçilmeden bırakıldı: başlayamayan bir giriş ekranı varsayılandan kötüdür."
+    warn "Yukarıdaki karşılayıcıyı kurun, sonra 'caelestia login-screen' komutunu çalıştırın."
     remove_theme_selection
 else
 caelestia_sudo mkdir -p /etc/sddm.conf.d
@@ -436,7 +436,7 @@ GreeterEnvironment=QML_XHR_ALLOW_FILE_READ=1
 Current=caelestia
 DROPIN
 caelestia_sudo rm -f /etc/sddm.conf.d/caelestia.conf
-ok "SDDM config drop-in created."
+ok "SDDM yapılandırma ek dosyası oluşturuldu."
 
 SDDM_CONF_BACKUP="${XDG_STATE_HOME:-$HOME/.local/state}/caelestia/sddm.conf.theme-current"
 if command -v kwriteconfig6 >/dev/null 2>&1; then
@@ -446,8 +446,8 @@ if command -v kwriteconfig6 >/dev/null 2>&1; then
         printf '%s\n' "${PREVIOUS_CURRENT:-#none}" > "$SDDM_CONF_BACKUP"
     fi
     caelestia_sudo kwriteconfig6 --file /etc/sddm.conf --group Theme --key Current "$THEME_NAME" 2>/dev/null \
-        && ok "Theme selected in /etc/sddm.conf as well." \
-        || warn "Could not write to /etc/sddm.conf; the drop-in is the only selection."
+        && ok "Tema /etc/sddm.conf içinde de seçildi." \
+        || warn "/etc/sddm.conf yazılamadı; tek seçim ek dosyada."
 fi
 fi
 
@@ -458,4 +458,4 @@ for conf in /usr/lib/sddm/sddm.conf.d/*.conf /etc/sddm.conf /etc/sddm.conf.d/*.c
     info "${conf}: ${CURRENT_LINE// /}"
 done
 
-register_greeter_sync "SDDM theme installed."
+register_greeter_sync "SDDM teması kuruldu."

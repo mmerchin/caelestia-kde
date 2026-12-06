@@ -19,11 +19,34 @@ namespace Draw {
         return out;
     }
 
+    // Terminal columns taken by a UTF-8 string: one per code point (continuation
+    // bytes 10xxxxxx do not start a new character). Turkish letters such as ş, ğ,
+    // ı and ü are two bytes but one column, so byte counts misalign the layout.
+    size_t width(const string& text) {
+        size_t cols = 0;
+        for (unsigned char c : text)
+            if ((c & 0xC0) != 0x80) ++cols;
+        return cols;
+    }
+
+    // Byte offset just past the first `cols` code points of `text`.
+    static size_t prefix_bytes(const string& text, size_t cols) {
+        size_t i = 0, seen = 0;
+        while (i < text.size()) {
+            if (((unsigned char)text[i] & 0xC0) != 0x80) {
+                if (seen == cols) break;
+                ++seen;
+            }
+            ++i;
+        }
+        return i;
+    }
+
     string fit(const string& text, size_t max_len) {
         if (max_len == 0) return string();
-        if (text.size() <= max_len) return text;
-        if (max_len <= 3) return text.substr(0, max_len);
-        return text.substr(0, max_len - 3) + "...";
+        if (width(text) <= max_len) return text;
+        if (max_len <= 3) return text.substr(0, prefix_bytes(text, max_len));
+        return text.substr(0, prefix_bytes(text, max_len - 3)) + "...";
     }
 
     string strip_ansi(const string& text) {
@@ -145,7 +168,7 @@ namespace Draw {
         }
 
         if (!title.empty()) {
-            int pad = (w - static_cast<int>(title.length()) - 2) / 2;
+            int pad = (w - static_cast<int>(width(title)) - 2) / 2;
             if (pad > 0) {
                 out += to(y, x + pad) + bold + reset + c + "[" + reset + bold + tc + title + reset + c + "]" + reset;
             }
@@ -159,7 +182,7 @@ namespace Draw {
     }
 
     void text_center(int y, const string& txt, const string& color_name) {
-        int x = (g_term_width - static_cast<int>(txt.length())) / 2;
+        int x = (g_term_width - static_cast<int>(width(txt))) / 2;
         if (x < 0) x = 0;
         text(x, y, txt, color_name);
     }

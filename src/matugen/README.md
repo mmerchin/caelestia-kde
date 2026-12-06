@@ -1,204 +1,209 @@
-# Matugen as the color pipeline
+# Renk hattı olarak matugen
 
-What `caelestia wallpaper` and `caelestia scheme` run, and how the palette reaches the applications that take theirs from a file. The work behind it is on the ticket [Owning the color pipeline](../../docs/wayfinder/parity/tickets/owning-the-color-pipeline.md).
+`caelestia wallpaper` ve `caelestia scheme` komutlarının ne çalıştırdığı ve paletin, renklerini bir dosyadan alan uygulamalara nasıl ulaştığı. Arkasındaki çalışma [Owning the color pipeline](../../docs/wayfinder/parity/tickets/owning-the-color-pipeline.md) iş kaydındadır.
 
-`scheme.json.tmpl` is the palette the shell reads. `templates/` holds the theming fan-out, vendored from [matugen-themes](https://github.com/InioX/matugen-themes) with its provenance in `templates/README.md`. There is no config file here: `src/bin/caelestia-color` writes one per run, because which targets are on is the user's setting and matugen takes a config per invocation.
+`scheme.json.tmpl`, kabuğun okuduğu palettir. `templates/`, tema yayılımını tutar; [matugen-themes](https://github.com/InioX/matugen-themes) deposundan alınmıştır ve kaynak bilgisi `templates/README.md` içindedir. Burada yapılandırma dosyası yoktur: `src/bin/caelestia-color` her çalıştırmada bir tane yazar, çünkü hangi hedeflerin açık olduğu kullanıcının ayarıdır ve matugen her çağrıda bir yapılandırma alır.
 
-## Why matugen
+## Neden matugen
 
-It generates Material You palettes from an image or a single color, using the same specification upstream's `python-materialyoucolor` implements, and it writes files through a template engine. That covers generation and, when the templates are written, the theming fan-out to terminals, GTK, Qt and the rest, which today lives in the upstream CLI's `theme.py`.
+Bir görselden ya da tek bir renkten, üst projenin `python-materialyoucolor` kitaplığının uyguladığı belirtimin aynısıyla Material You paletleri üretir ve dosyaları bir şablon motoruyla yazar. Bu hem üretimi hem de şablonlar yazıldığında uçbirimlere, GTK'ye, Qt'ye ve geri kalanına tema yayılımını karşılar; bugün bu iş üst projenin CLI'ındaki `theme.py` içinde yapılıyor.
 
-It is packaged in Arch's `extra`, and it is GPL-2.0-or-later, which combines with our GPL-3.0-or-later. Carrying the upstream CLI instead would force this package to `GPL-3.0-only`.
+Arch'ın `extra` deposunda paketlenmiştir ve GPL-2.0-or-later lisanslıdır; bu da bizim GPL-3.0-or-later lisansımızla birleşebilir. Bunun yerine üst projenin CLI'ını taşımak, bu paketi `GPL-3.0-only` olmaya zorlardı.
 
-## The contract this template has to hit
+## Bu şablonun tutturması gereken sözleşme
 
-`shell/services/Colours.qml` reads `$XDG_STATE_HOME/caelestia/scheme.json`:
+`shell/services/Colours.qml`, `$XDG_STATE_HOME/caelestia/scheme.json` dosyasını okur:
 
-- `name`, `flavour`, `mode` and `variant` are plain strings, trimmed on read;
-- `intensity` is the saturation the palette was rendered at, a number. Absent reads as 1, which is what matugen produced, so a scheme written before the knob existed is not a change of look;
-- `colours` holds the roles. Each key becomes `m3<Key>` on the QML side, so the file carries `primary`, not `m3primary`. Keys beginning with `term` are used as they are, which is how `term0` to `term15` arrive;
-- a value is the hex digits only. `Colours.qml` prepends the `#` itself, which is why the template asks for `hex_stripped` and not `hex`;
-- a key that is absent leaves the shell's built-in default in place, so the template can grow instead of landing complete.
+- `name`, `flavour`, `mode` ve `variant` düz dizelerdir, okunurken baştaki ve sondaki boşluklar kırpılır;
+- `intensity`, paletin işlendiği doygunluktur, bir sayıdır. Yoksa 1 olarak okunur, bu da matugen'in ürettiğidir; böylece bu ayar var olmadan önce yazılmış bir şema görünüm değişikliğine yol açmaz;
+- `colours` rolleri tutar. Her anahtar QML tarafında `m3<Key>` olur, yani dosya `m3primary` değil `primary` taşır. `term` ile başlayan anahtarlar olduğu gibi kullanılır; `term0` ile `term15` arası böyle gelir;
+- bir değer yalnızca onaltılık rakamlardır. `#` işaretini `Colours.qml` kendisi ekler; şablonun `hex` değil `hex_stripped` istemesinin nedeni budur;
+- bulunmayan bir anahtar, kabuğun yerleşik varsayılanını yerinde bırakır; böylece şablon tek seferde eksiksiz gelmek yerine büyüyebilir.
 
-## Verified on Arch, matugen 4.2.0
+## Arch'ta, matugen 4.2.0 ile doğrulandı
 
-Rendered against a real wallpaper on the CachyOS VM, end to end, with no errors:
+CachyOS sanal makinesinde gerçek bir duvar kâğıdına karşı uçtan uca, hatasız işlendi:
 
-- the role keywords are snake_case, 50 of them. This template uses 49, and every one renders;
-- `{{ colors.<role>.default.hex_stripped }}` gives hex without the `#`, which is what the shell wants. Every value in the rendered file is exactly six characters;
-- `{{ mode }}` renders `light` or `dark`, so the mode comes from matugen rather than from the command;
-- `{{ base16.base00.default.hex_stripped }}` through `base0f` render the 16 `term` colors, so the terminals come from the same run;
-- `--import-json-string '{"name":"dynamic","flavour":"default","variant":"tonalspot"}'` makes `{{ name }}`, `{{ flavour }}` and `{{ variant }}` resolve. The command supplies the metadata, matugen supplies the colors;
-- the rendered file parses and carries 65 color keys: 49 roles plus 16 terminals.
+- rol anahtar sözcükleri snake_case'tir ve 50 tanedir. Bu şablon 49'unu kullanır ve her biri işlenir;
+- `{{ colors.<role>.default.hex_stripped }}`, kabuğun istediği gibi `#` olmadan onaltılık değer verir. İşlenen dosyadaki her değer tam altı karakterdir;
+- `{{ mode }}`, `light` ya da `dark` olarak işlenir; böylece kip komuttan değil matugen'den gelir;
+- `{{ base16.base00.default.hex_stripped }}` ile `base0f` arası 16 `term` rengini işler; böylece uçbirimler aynı çalıştırmadan beslenir;
+- `--import-json-string '{"name":"dynamic","flavour":"default","variant":"tonalspot"}'`, `{{ name }}`, `{{ flavour }}` ve `{{ variant }}` değerlerinin çözülmesini sağlar. Üst veriyi komut, renkleri matugen sağlar;
+- işlenen dosya ayrıştırılabilir ve 65 renk anahtarı taşır: 49 rol ve 16 uçbirim rengi.
 
-One correction the run forced: the five `*_paletteKeyColor` roles the shell declares do not exist in
-matugen's role list, so the template omits them. The reason first written down here - that nothing
-reads them - was wrong: the palette manager the shell loads reads `m3primary_paletteKeyColor`. They
-are folded in after the render now, which the section below describes.
+Çalıştırmanın zorunlu kıldığı bir düzeltme: kabuğun tanımladığı beş `*_paletteKeyColor` rolü
+matugen'in rol listesinde yoktur, bu yüzden şablon bunları atlar. Burada ilk yazılan gerekçe - onları
+hiçbir şeyin okumadığı - yanlıştı: kabuğun yüklediği palet yöneticisi `m3primary_paletteKeyColor`
+değerini okur. Artık işlemeden sonra ekleniyorlar; aşağıdaki bölüm bunu anlatır.
 
-## The wallpaper picks the variant
+## Varyantı duvar kâğıdı seçer
 
-Every command that derives a scheme - `wallpaper -f`, `wallpaper -p` and `scheme set -n dynamic` -
-asks the wallpaper which mode and variant to use unless `--no-smart` says otherwise, per field: a
-mode or a variant given on the command line is the caller's, and not the wallpaper's to choose. The
-setting itself belongs to the shell, which states it as `--no-smart`; the command reads no config
-for it, so a caller that says nothing gets the wallpaper's choice. The mode is matugen's own `--mode
-smart`, which resolves to light or dark during the render and is read back out of the rendered file,
-so it is the one that is really in effect.
+Bir şema türeten her komut - `wallpaper -f`, `wallpaper -p` ve `scheme set -n dynamic` -
+`--no-smart` aksini söylemedikçe hangi kipi ve varyantı kullanacağını alan alan duvar kâğıdına
+sorar: komut satırında verilen bir kip ya da varyant çağıranındır, duvar kâğıdının seçeceği bir şey
+değildir. Ayarın kendisi kabuğa aittir ve kabuk bunu `--no-smart` olarak bildirir; komut bunun için
+hiçbir yapılandırma okumaz, dolayısıyla bir şey söylemeyen çağıran duvar kâğıdının seçimini alır.
+Kip, matugen'in kendi `--mode smart` seçeneğidir; işleme sırasında açık ya da koyu olarak çözülür
+ve işlenen dosyadan geri okunur, yani gerçekten geçerli olan odur.
 
-The variant cannot be done that way. matugen's `scheme-smart` makes that choice too, but it does not
-say which scheme type it used, and the variant is written into scheme.json and read by the shell to
-name the palette. So the command measures the wallpaper with the same colourfulness
-formula upstream used - Hasler and Süsstrunk's, over the image scaled into 128x128 with the nearest
-filter, which is the thumbnail upstream measured - and hands matugen a concrete type. Under 10 is
-neutral, under 20 is content, above is tonal spot. ffmpeg does the decoding, because this port
-already needs it for video wallpapers.
+Varyant bu şekilde yapılamaz. matugen'in `scheme-smart` seçeneği bu seçimi de yapar, ama hangi
+şema türünü kullandığını söylemez; varyant ise scheme.json'a yazılır ve paleti adlandırmak için
+kabuk tarafından okunur. Bu yüzden komut duvar kâğıdını üst projenin kullandığı aynı renklilik
+formülüyle ölçer - Hasler ve Süsstrunk'un formülü, görsel en yakın komşu süzgeciyle 128x128'e
+küçültülerek uygulanır; bu, üst projenin ölçtüğü küçük resimdir - ve matugen'e somut bir tür verir.
+10'un altı neutral, 20'nin altı content, üstü tonal spot olur. Kod çözmeyi ffmpeg yapar, çünkü bu
+uyarlama video duvar kâğıtları için ona zaten ihtiyaç duyuyor.
 
-Checked against upstream's own implementation on the same six wallpapers: every one picked the same
-variant, and the palette matches a direct render of the type the scheme is filed under. Without
-ffmpeg there is nothing to measure, so matugen chooses and the name is a guess; the command says so
-when that happens.
+Üst projenin kendi uygulamasıyla aynı altı duvar kâğıdı üzerinde karşılaştırıldı: her biri aynı
+varyantı seçti ve palet, şemanın kayıtlı olduğu türün doğrudan işlenmesiyle eşleşiyor. ffmpeg
+yoksa ölçülecek bir şey olmaz; bu durumda seçimi matugen yapar ve ad bir tahmindir; komut bu
+olduğunda bunu söyler.
 
-## What the command wires up
+## Komutun bağladıkları
 
-The generated config carries one `[templates.*]` block per enabled target, and `caelestia-color`
-keeps the table that says which template writes where. A target is enabled by a key in
-`~/.config/caelestia/cli.json`, the file the installer already writes:
+Üretilen yapılandırma, etkin her hedef için bir `[templates.*]` bloğu taşır ve hangi şablonun
+nereye yazdığını söyleyen tabloyu `caelestia-color` tutar. Bir hedef, kurulum programının zaten
+yazdığı `~/.config/caelestia/cli.json` dosyasındaki bir anahtarla etkinleştirilir:
 
-| Key | Writes |
+| Anahtar | Yazdığı |
 | --- | --- |
 | `theme.enableKde` | `~/.local/share/color-schemes/Matugen.colors` |
-| `theme.enableKvantum` | `~/.config/Kvantum/matugen/matugen.kvconfig` and `.svg`, and selecting that theme |
-| `theme.enableKonsole` | `~/.local/share/konsole/Matugen.colorscheme`, and pointing the profiles at it |
-| `theme.enableQt` | `~/.config/qt5ct/colors/matugen.conf`, the same for qt6ct |
+| `theme.enableKvantum` | `~/.config/Kvantum/matugen/matugen.kvconfig` ve `.svg`, ayrıca o temayı seçer |
+| `theme.enableKonsole` | `~/.local/share/konsole/Matugen.colorscheme`, ayrıca profilleri ona yönlendirir |
+| `theme.enableQt` | `~/.config/qt5ct/colors/matugen.conf`, qt6ct için de aynısı |
 | `theme.enableGtk` | `~/.config/gtk-3.0/colors.css`, `~/.config/gtk-4.0/colors.css` |
-| `theme.enableTerm` | `~/.cache/caelestia/terminal-sequences`, then every shell pty |
+| `theme.enableTerm` | `~/.cache/caelestia/terminal-sequences`, ardından kabuk çalıştıran her pty |
 | `theme.enableBtop` | `~/.config/btop/themes/matugen.theme` |
 | `theme.enableCava` | `~/.config/cava/themes/matugen` |
-| `theme.enableDiscord` | the two Vesktop themes |
+| `theme.enableDiscord` | iki Vesktop teması |
 | `theme.enableSpicetify` | `~/.config/spicetify/Themes/Sleek/color.ini` |
 | `theme.enableZed` | `~/.config/zed/themes/matugen.json` |
-| `theme.enableFuzzel`, `enableRofi`, `enableFoot`, `enableKitty` | their own color files |
-| `theme.enableVscode` | `~/.cache/matugen/vscode-colors` and its `.json` |
-| `theme.enableStarship` | `~/.config/starship.toml`, off unless asked for |
+| `theme.enableFuzzel`, `enableRofi`, `enableFoot`, `enableKitty` | kendi renk dosyaları |
+| `theme.enableVscode` | `~/.cache/matugen/vscode-colors` ve onun `.json` dosyası |
+| `theme.enableStarship` | `~/.config/starship.toml`, istenmedikçe kapalı |
 
-The keys upstream defined keep upstream's meaning, including that an absent key means on; the rest
-are ours and default the same way, except `enableStarship` and Papirus. A target that writes
-nothing today because the application is not installed is still written, which is what upstream
-did and costs a file in a directory that already exists.
+Üst projenin tanımladığı anahtarlar, bulunmayan bir anahtarın açık anlamına gelmesi de dahil,
+üst projedeki anlamlarını korur; geri kalanlar bizimdir ve `enableStarship` ile Papirus dışında
+aynı şekilde varsayılanlanır. Uygulama kurulu olmadığı için bugün hiçbir şey yazmayan bir hedef
+yine de yazılır; üst proje de böyle yapıyordu ve bunun bedeli zaten var olan bir dizinde bir
+dosyadır.
 
-Two things cannot be a template. The terminal sequences go to the ptys that are running a shell,
-and only those: writing escape sequences into a pty whose foreground process is something else
-feeds them to that program as input. That guard used to live in `scripts/09-system-tweaks.sh`,
-which patched the upstream CLI's `theme.py` in place; it is now part of `caelestia-color` and the
-patch step is gone. Spicetify is told to re-read its theme, if it is installed.
+İki şey şablon olamaz. Uçbirim dizileri yalnızca kabuk çalıştıran pty'lere gider: ön plandaki
+süreci başka bir şey olan bir pty'ye kaçış dizileri yazmak, onları o programa girdi olarak verir.
+Bu koruma eskiden üst projenin CLI'ındaki `theme.py` dosyasını yerinde yamalayan
+`scripts/09-system-tweaks.sh` içindeydi; artık `caelestia-color`'ın bir parçası ve yama adımı
+kaldırıldı. Spicetify kuruluysa temasını yeniden okuması söylenir.
 
-## Applying the palette
+## Paleti uygulamak
 
-A file on disk is not a theme. KDE reads a color scheme when one is applied to it, so the command
-applies it after every change, and it is now the only thing that does:
+Diskteki bir dosya tema değildir. KDE bir renk şemasını ancak kendisine uygulandığında okur; bu
+yüzden komut her değişiklikten sonra onu uygular ve artık bunu yapan tek şey odur:
 
-- Plasma, through `plasma-apply-colorscheme`. That tool prints "already set" and does nothing when
-the name it is handed is the one in effect, so the palette is written under two names and applied
-under whichever is not current: `Matugen` and `Matugen Alt`, both carrying the palette that was just
-generated. The pair is what makes a change look like a change of name, and it is why System Settings
-lists two Material You entries.
-- Konsole, which reads a scheme of its own with `R,G,B` per entry. matugen has no template for that
-format, so the command renders it from the palette and points the profiles that exist at it.
-- Kvantum, by selecting the theme the fan out just wrote, `matugen`, in
-`~/.config/Kvantum/kvantum.kvconfig`. Selecting it is idempotent, and it is also how a fresh install
-picks the generated theme over the one the dotfiles ship.
+- Plasma, `plasma-apply-colorscheme` aracılığıyla. Bu araç, verilen ad zaten geçerli olandıysa
+"already set" yazar ve hiçbir şey yapmaz; bu yüzden palet iki ad altında yazılır ve hangisi geçerli
+değilse o adla uygulanır: `Matugen` ve `Matugen Alt`, ikisi de az önce üretilen paleti taşır. Bu
+çift, bir değişikliğin ad değişikliği gibi görünmesini sağlar; Sistem Ayarları'nın iki Material You
+girdisi listelemesinin nedeni de budur.
+- Konsole, girdi başına `R,G,B` biçiminde kendine ait bir şema okur. matugen'in bu biçim için
+şablonu yoktur; bu yüzden komut onu paletten işler ve var olan profilleri ona yönlendirir.
+- Kvantum, yayılımın az önce yazdığı `matugen` temasını `~/.config/Kvantum/kvantum.kvconfig`
+içinde seçerek. Seçmek eş güçlüdür (tekrar etmek sonucu değiştirmez) ve temiz bir kurulumun,
+yapılandırma dosyalarının getirdiği tema yerine üretilen temayı seçmesi de bu yolla olur.
 
-An accent color in `kdeglobals` is removed as part of this. Plasma rewrites the focus, link and
-selection colors from it, on top of the scheme it has just been given, which would quietly replace
-part of the palette with a color picked at some other time. The scheme carries the accent instead.
+Bunun bir parçası olarak `kdeglobals` içindeki vurgu rengi kaldırılır. Plasma odak, bağlantı ve
+seçim renklerini, az önce kendisine verilen şemanın üstüne, bu renkten yeniden yazar; bu da paletin
+bir kısmını sessizce başka bir zamanda seçilmiş bir renkle değiştirirdi. Vurguyu bunun yerine şema
+taşır.
 
-The two hooks the installer registers still run, with the environment upstream gave them: after
-every color change `theme.postHook` with `SCHEME_NAME`, `SCHEME_FLAVOUR`, `SCHEME_MODE`,
-`SCHEME_VARIANT` and `SCHEME_COLOURS`, and after every `wallpaper -f` `wallpaper.postHook` with
-`WALLPAPER_PATH` and `THUMBNAIL_PATH` as well. This port does not downscale a wallpaper, so
-`THUMBNAIL_PATH` is the wallpaper itself where upstream handed over a 128px thumbnail.
+Kurulum programının kaydettiği iki kanca, üst projenin onlara verdiği ortamla çalışmaya devam eder:
+her renk değişikliğinden sonra `SCHEME_NAME`, `SCHEME_FLAVOUR`, `SCHEME_MODE`, `SCHEME_VARIANT` ve
+`SCHEME_COLOURS` ile `theme.postHook`; her `wallpaper -f` sonrasında ise bunlara ek olarak
+`WALLPAPER_PATH` ve `THUMBNAIL_PATH` ile `wallpaper.postHook`. Bu uyarlama duvar kâğıdını
+küçültmez; bu yüzden üst projenin 128 piksellik bir küçük resim verdiği yerde `THUMBNAIL_PATH`
+duvar kâğıdının kendisidir.
 
-`~/.config/caelestia/templates/` is rendered the same way too, into
-`$XDG_STATE_HOME/caelestia/theme/`. Those files are written against upstream's `{{ role.hex }}`
-syntax rather than matugen's, so they are rendered by the command instead of by a template: the
-SDDM theme the installer registers is one of them, and the greeter reads the result.
+`~/.config/caelestia/templates/` de aynı şekilde `$XDG_STATE_HOME/caelestia/theme/` içine işlenir.
+Bu dosyalar matugen'in değil üst projenin `{{ role.hex }}` sözdizimiyle yazılmıştır; bu yüzden bir
+şablonla değil komutla işlenirler: kurulum programının kaydettiği SDDM teması bunlardan biridir ve
+karşılayıcı sonucu okur.
 
-## The palette will look different
+## Palet farklı görünecek
 
-Accepted on 2026-09-12 rather than compensated for. Against the same wallpaper and the same scheme
-type, matugen's surfaces come out lighter than the current pipeline's and its accents brighter and
-more saturated: background `101417` against `0b0f11`, primary `92cef5` against `a6cbe6`. matugen
-follows the specification; the CLI post-processes its result.
+2026-09-12'de telafi edilmek yerine kabul edildi. Aynı duvar kâğıdı ve aynı şema türüyle, matugen'in
+yüzeyleri mevcut hattınkinden daha açık, vurguları ise daha parlak ve daha doygun çıkıyor: arka plan
+`0b0f11` yerine `101417`, birincil renk `a6cbe6` yerine `92cef5`. matugen belirtime uyar; CLI ise
+sonucunu sonradan işler.
 
-Reproducing that adjustment, and tuning these roles back inside the template with matugen's filters,
-were both considered and rejected: each leaves us maintaining a transform derived by
-reverse-engineering someone else's post-processing. The release notes carry the change when it
-ships.
+Bu ayarlamayı yeniden üretmek de, bu rolleri matugen'in süzgeçleriyle şablonun içinde geri ayarlamak
+da düşünüldü ve reddedildi: ikisi de bizi başkasının sonradan işlemesinin tersine mühendislikle
+çıkarılmış bir dönüşümünün bakımını yapmak zorunda bırakır. Değişiklik yayımlandığında sürüm notları
+bunu belirtir.
 
-What was not rejected is the same transform under the user's own hand, because the 2024
-specification took the chroma out of the vibrant variant and the people who picked it noticed
-(issue #791). `caelestia scheme set -i` scales the saturation of the palette a render produced,
-which is chroma with the tone left alone, in a range of 0 to 2: 0 leaves a grey palette at the
-tones it already had, 1 is matugen's own output byte for byte, and 2 is as far as the accents go
-before they flatten into one hue. It is off by default, so the palette a fresh install gets is the
-accepted one above.
+Reddedilmeyen şey, aynı dönüşümün kullanıcının kendi elinde olmasıdır; çünkü 2024 belirtimi canlı
+(vibrant) varyanttan renk yoğunluğunu çıkardı ve onu seçenler bunu fark etti (sorun #791).
+`caelestia scheme set -i`, bir işlemenin ürettiği paletin doygunluğunu ölçekler; bu, tonu olduğu
+gibi bırakarak renk yoğunluğunu değiştirmektir ve aralığı 0 ile 2 arasıdır: 0, zaten sahip olduğu
+tonlarda gri bir palet bırakır, 1 bayt bayt matugen'in kendi çıktısıdır, 2 ise vurgular tek bir
+renk tonuna yassılmadan önce gidebilecekleri en uç noktadır. Varsayılan olarak kapalıdır; böylece
+temiz bir kurulumun aldığı palet, yukarıda kabul edilen palettir.
 
-It lives in `scheme.json` beside the variant rather than in the CLI's config, because every
-re-derive - `wallpaper -f`, the login reseed, the login screen's own `scheme set` - starts by
-reading the scheme in effect, so the factor travels with it and none of those callers has to know
-about it. `shell/services/Colours.qml` reads it from the same file, which is what the slider on
-Nexus's Advanced Colors page is bound to; that page re-renders when the slider is let go rather
-than as it is dragged. A named scheme records the factor but is not scaled: its file is the
-palette.
+CLI'ın yapılandırmasında değil, `scheme.json` içinde varyantın yanında yaşar; çünkü her yeniden
+türetme - `wallpaper -f`, oturum açılışındaki yeniden tohumlama, giriş ekranının kendi
+`scheme set` çağrısı - geçerli şemayı okuyarak başlar; böylece çarpan onunla birlikte taşınır ve bu
+çağıranların hiçbirinin onu bilmesi gerekmez. `shell/services/Colours.qml` onu aynı dosyadan okur;
+Nexus'un Gelişmiş Renkler sayfasındaki kaydırıcı da buna bağlıdır; bu sayfa kaydırıcı sürüklenirken
+değil, bırakıldığında yeniden işler. Adlandırılmış bir şema çarpanı kaydeder ama ölçeklenmez: onun
+dosyası paletin kendisidir.
 
-Scaling it costs a second render. matugen writes the fan out from its own palette, and that is not
-the palette the intensity asks for, so at any intensity but the default the palette is rendered
-once, scaled, and handed back to matugen as data for a second run that writes the fan out - the way
-a named scheme is fed in. Without that, the shell would be themed at the user's intensity while the
-terminals, GTK, Qt and the scheme Plasma is applied stayed at matugen's. At the default intensity,
-which is what every install is on until somebody moves the slider, one pass still does everything.
+Ölçeklemenin bedeli ikinci bir işlemedir. matugen yayılımı kendi paletinden yazar ve bu, yoğunluğun
+istediği palet değildir; bu yüzden varsayılan dışındaki her yoğunlukta palet bir kez işlenir,
+ölçeklenir ve yayılımı yazan ikinci bir çalıştırma için matugen'e veri olarak geri verilir -
+adlandırılmış bir şemanın beslendiği gibi. Bu olmasaydı kabuk kullanıcının yoğunluğunda temalanırken
+uçbirimler, GTK, Qt ve Plasma'ya uygulanan şema matugen'inkinde kalırdı. Biri kaydırıcıyı oynatana
+kadar her kurulumun kullandığı varsayılan yoğunlukta tek geçiş hâlâ her şeyi yapar.
 
-## Still open
+## Hâlâ açık olanlar
 
-- Papirus folder icons are not themed. The template needs a `colors_to_compare` list and a `compare_to`, and tinting folders needs sudo, so it stays out until there is a story for that.
-- `enableStarship` is off by default: the template renders a whole `starship.toml`, which would replace a file the user owns. Turn it on in `cli.json` to have it written.
-- The flavour `hard` for a dynamic scheme is accepted and ignored. It darkened the surfaces in the upstream pipeline, and matugen has no equivalent.
-- Chromium-family policy files, nvtop, htop, Warp and Pandora were themed by the upstream CLI and have no template here. Hyprland is not part of a KDE port.
-- The palette difference against the pipeline this replaces is measured and accepted, and is recorded in the ticket.
+- Papirus klasör simgeleri temalanmıyor. Şablonun bir `colors_to_compare` listesine ve bir `compare_to` değerine ihtiyacı var, klasörleri renklendirmek de sudo gerektiriyor; bunun için bir çözüm olana kadar dışarıda kalıyor.
+- `enableStarship` varsayılan olarak kapalı: şablon bütün bir `starship.toml` işler ve bu, kullanıcının sahip olduğu bir dosyanın yerine geçer. Yazılmasını istiyorsanız `cli.json` içinden açın.
+- Dinamik bir şema için `hard` çeşnisi kabul edilir ve yok sayılır. Üst projenin hattında yüzeyleri koyulaştırıyordu; matugen'de karşılığı yok.
+- Chromium ailesi ilke dosyaları, nvtop, htop, Warp ve Pandora üst projenin CLI'ı tarafından temalanıyordu; burada şablonları yok. Hyprland, bir KDE uyarlamasının parçası değil.
+- Bunun yerini aldığı hatta göre palet farkı ölçüldü ve kabul edildi; iş kaydında belgelendi.
 
-## The roles matugen cannot name
+## matugen'in adlandıramadığı roller
 
-A generated scheme is not only what a render produces. Four families of role are read by something
-here and have no matugen keyword, so the command folds them in after the render:
+Üretilen bir şema yalnızca bir işlemenin ürettiğinden ibaret değildir. Dört rol ailesi burada bir
+şey tarafından okunur ve matugen'de anahtar sözcüğü yoktur; bu yüzden komut onları işlemeden sonra
+ekler:
 
-- the five palette key colors, `primary_paletteKeyColor` and its four companions. The Material
-  palette key color is tone 50 of its palette, and matugen prints the palettes in `--json` but a
-  template cannot ask for one shade by name - the shades are keyed by number and the template
-  language takes no index. So `palettes.json.tmpl` dumps all of them, and the command picks tone
-  50 out of each. These matter more than they look: `shell/services/Colours.qml` reads
-  `m3primary_paletteKeyColor` out of the loaded palette, and the greeter's template reads it too;
-- `success`, `onSuccess`, `successContainer` and `onSuccessContainer`, read by the toasts, the
-  weather and the palette manager. Upstream hand-picked these rather than deriving them, and its
-  values are used here so a generated scheme and a shipped one agree on what success looks like;
-- `text`, which the greeter's template asks for. It is on surface, under a Catppuccin name.
+- beş palet anahtar rengi, `primary_paletteKeyColor` ve dört eşlikçisi. Material palet anahtar
+  rengi, paletinin 50 tonudur; matugen paletleri `--json` ile yazdırır ama bir şablon tek bir tonu
+  adıyla isteyemez - tonlar sayıyla anahtarlanır ve şablon dili indeks almaz. Bu yüzden
+  `palettes.json.tmpl` hepsini döker ve komut her birinden 50 tonunu seçer. Bunlar göründüğünden
+  daha önemlidir: `shell/services/Colours.qml`, yüklenen paletten `m3primary_paletteKeyColor`
+  değerini okur ve karşılayıcının şablonu da onu okur;
+- `success`, `onSuccess`, `successContainer` ve `onSuccessContainer`; bunları bildirim baloncukları,
+  hava durumu ve palet yöneticisi okur. Üst proje bunları türetmek yerine elle seçti ve burada da
+  onun değerleri kullanılır; böylece üretilen bir şema ile dağıtılan bir şema başarının neye
+  benzediği konusunda uyuşur;
+- karşılayıcının şablonunun istediği `text`. Yüzey üzerindedir ve bir Catppuccin adı taşır.
 
-The rest of upstream's extra roles are deliberately not carried, because nothing in this repository
-reads them: the `k` colors, the Catppuccin names other than `text`, and the `Dim` variants. A role
-that only exists to match upstream's file would be a row of numbers maintained for nobody.
+Üst projenin diğer ek rolleri kasıtlı olarak taşınmaz, çünkü bu depoda onları okuyan hiçbir şey
+yok: `k` renkleri, `text` dışındaki Catppuccin adları ve `Dim` varyantları. Yalnızca üst projenin
+dosyasına uymak için var olan bir rol, kimse için bakımı yapılan bir sayı satırı olurdu.
 
-A named scheme needs none of this: its file carries 110 roles already, `success` and `text` among
-them, and it is written out as it is.
+Adlandırılmış bir şemanın bunların hiçbirine ihtiyacı yoktur: dosyası zaten aralarında `success`
+ve `text` de olan 110 rol taşır ve olduğu gibi yazılır.
 
-## Trying it
+## Denemek
 
-`caelestia-color` leaves the config it generated in place, which is the thing to read when a target does not change:
+`caelestia-color` ürettiği yapılandırmayı yerinde bırakır; bir hedef değişmediğinde okunacak şey odur:
 
     $XDG_STATE_HOME/caelestia/matugen/config.toml
 
-Feeding it to matugen by hand renders the same palette without touching anything:
+Onu elle matugen'e vermek, hiçbir şeye dokunmadan aynı paleti işler:
 
     matugen image /path/to/wallpaper.jpg --config ~/.local/state/caelestia/matugen/config.toml \
         --source-color-index 0 --mode dark --type scheme-tonal-spot --dry-run
 
-`--dry-run` prints the rendered files instead of writing them. Leave `--source-color-index` off and matugen asks which color to use, which needs a terminal.
+`--dry-run` işlenen dosyaları yazmak yerine ekrana basar. `--source-color-index` seçeneğini vermezseniz matugen hangi rengin kullanılacağını sorar; bunun için bir uçbirim gerekir.

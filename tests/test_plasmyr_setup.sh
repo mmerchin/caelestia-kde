@@ -17,7 +17,7 @@ test_script_exists_and_is_executable() {
 test_help_flag_displays_usage() {
     local output
     output="$(bash "$SETUP_SCRIPT" --help 2>&1)" || fail "setup script --help should exit with 0"
-    assert_contains "$output" "Usage: plasmyr_setup.sh" "help output should include usage information"
+    assert_contains "$output" "Kullanım: plasmyr_setup.sh" "help output should include usage information"
 }
 
 # --status reaches the network for the branch head; offline it still has to answer.

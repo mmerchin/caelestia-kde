@@ -258,6 +258,12 @@ test_own_release_is_recognized() {
     if ! is_own_release "https://github.com/caelestia-kde/caelestia/releases/download/v1.0/caelestia-kde-x86_64.tar.gz"; then
         fail "a caelestia-kde asset is one of ours"
     fi
+    if ! is_own_release "https://github.com/mmerchin/caelestia-kde/releases/download/v1.0/caelestia-kde-x86_64.tar.gz"; then
+        fail "an asset of this fork is one of ours"
+    fi
+    if is_own_release "https://github.com/mmerchin/other/releases/download/v1/thing.tar.gz"; then
+        fail "another repository of the fork owner is not one of ours"
+    fi
     if is_own_release "https://github.com/other-org/thing/releases/download/v1/thing.tar.gz"; then
         fail "another org's asset is not one of ours"
     fi
@@ -282,7 +288,7 @@ test_the_cava_sdk_download_is_refused_without_a_published_checksum() {
     status=$?
 
     assert_status 1 "$status" "an archive nobody published a hash for must not be unpacked"
-    assert_contains "$out" "publishes no checksum" "the missing hash has to be reported"
+    assert_contains "$out" "sağlama toplamı yayımlamıyor" "the missing hash has to be reported"
     assert_contains "$out" "CAELESTIA_ALLOW_UNVERIFIED_DOWNLOAD=1" "and the way to accept it named"
     assert_eq "" "$(calls_to "$log" tar)" "nothing may be unpacked as root"
 }
@@ -317,7 +323,7 @@ printf '%s\n' 'sha256:$digest'"
     status=$?
 
     assert_status 0 "$status" "an archive the release publishes a digest for must be unpacked"
-    assert_contains "$out" "matches the release" "the published digest has to be the thing checked"
+    assert_contains "$out" "sağlama toplamı sürümdekiyle eşleşiyor" "the published digest has to be the thing checked"
     assert_contains "$(calls_to "$log" tar)" "--exclude=bin" "and tar must still be the thing unpacking it"
 }
 

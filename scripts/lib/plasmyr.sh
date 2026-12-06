@@ -38,20 +38,20 @@ install_plasmyr() {
     script="$(plasmyr_setup_script)"
 
     if command -v pacman >/dev/null 2>&1 && pacman -Q plasmyr-git >/dev/null 2>&1; then
-        skip "Plasmyr (plasmyr-git) is already installed."
+        skip "Plasmyr (plasmyr-git) zaten kurulu."
         return 0
     fi
     if ! command -v pacman >/dev/null 2>&1 && plasmyr_installed; then
-        skip "Plasmyr is already installed."
+        skip "Plasmyr zaten kurulu."
         return 0
     fi
 
-    info "Building Plasmyr from https://github.com/mmerchin/hyprkite (this takes a few minutes)..."
+    info "Plasmyr https://github.com/mmerchin/hyprkite deposundan derleniyor (birkaç dakika sürer)..."
     if bash "$script" --install-package; then
-        ok "Plasmyr installed."
+        ok "Plasmyr kuruldu."
         return 0
     fi
-    err "Failed to build or install Plasmyr."
+    err "Plasmyr derlenemedi ya da kurulamadı."
     return 1
 }
 

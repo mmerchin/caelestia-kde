@@ -177,13 +177,13 @@ run_window_rules_without_kwriteconfig6() {
 expected_calls() {
     local opacity="$1" index="${2:-$FRESH_INDEX}"
     printf '%s\n' \
-        "--file $RULES_FILE --group caelestia-shell-opacity --key Description Caelestia: keep the shell's own windows opaque" \
+        "--file $RULES_FILE --group caelestia-shell-opacity --key Description Caelestia: kabuğun kendi pencereleri opak kalsın" \
         "--file $RULES_FILE --group caelestia-shell-opacity --key types 33" \
         "--file $RULES_FILE --group caelestia-shell-opacity --key wmclass quickshell" \
         "--file $RULES_FILE --group caelestia-shell-opacity --key wmclassmatch 2" \
         "--file $RULES_FILE --group caelestia-shell-opacity --key opacityinactive 100" \
         "--file $RULES_FILE --group caelestia-shell-opacity --key opacityinactiverule 2" \
-        "--file $RULES_FILE --group caelestia-xwaylandvideobridge --key Description Caelestia: hide xwaylandvideobridge" \
+        "--file $RULES_FILE --group caelestia-xwaylandvideobridge --key Description Caelestia: xwaylandvideobridge gizlensin" \
         "--file $RULES_FILE --group caelestia-xwaylandvideobridge --key wmclass xwaylandvideobridge" \
         "--file $RULES_FILE --group caelestia-xwaylandvideobridge --key wmclassmatch 2" \
         "--file $RULES_FILE --group caelestia-xwaylandvideobridge --key opacityactive 0" \
@@ -202,16 +202,16 @@ expected_calls() {
         "--file $RULES_FILE --group caelestia-xwaylandvideobridge --key skipswitcherrule 2" \
         "--file $RULES_FILE --group caelestia-xwaylandvideobridge --key noborder true" \
         "--file $RULES_FILE --group caelestia-xwaylandvideobridge --key noborderrule 2" \
-        "--file $RULES_FILE --group caelestia-pip --key Description Caelestia: pin picture-in-picture" \
+        "--file $RULES_FILE --group caelestia-pip --key Description Caelestia: resim içinde resim üstte sabitlensin" \
         "--file $RULES_FILE --group caelestia-pip --key title Picture(-| )in(-| )[Pp]icture" \
         "--file $RULES_FILE --group caelestia-pip --key titlematch 3" \
         "--file $RULES_FILE --group caelestia-pip --key above true" \
         "--file $RULES_FILE --group caelestia-pip --key aboverule 2" \
-        "--file $RULES_FILE --group caelestia-dialogs --key Description Caelestia: center dialogs" \
+        "--file $RULES_FILE --group caelestia-dialogs --key Description Caelestia: iletişim kutuları ortalansın" \
         "--file $RULES_FILE --group caelestia-dialogs --key types 32" \
         "--file $RULES_FILE --group caelestia-dialogs --key placement 5" \
         "--file $RULES_FILE --group caelestia-dialogs --key placementrule 2" \
-        "--file $RULES_FILE --group caelestia-opacity --key Description Caelestia: window opacity" \
+        "--file $RULES_FILE --group caelestia-opacity --key Description Caelestia: pencere saydamlığı" \
         "--file $RULES_FILE --group caelestia-opacity --key types 33" \
         "--file $RULES_FILE --group caelestia-opacity --key opacityinactive $opacity" \
         "--file $RULES_FILE --group caelestia-opacity --key opacityinactiverule 2" \
@@ -275,7 +275,7 @@ placement=2
 placementrule=2
 
 [caelestia-xwaylandvideobridge]
-Description=Caelestia: hide xwaylandvideobridge
+Description=Caelestia: xwaylandvideobridge gizlensin
 wmclass=xwaylandvideobridge
 wmclassmatch=2
 opacityactive=0
@@ -296,20 +296,20 @@ noborder=true
 noborderrule=2
 
 [caelestia-pip]
-Description=Caelestia: pin picture-in-picture
+Description=Caelestia: resim içinde resim üstte sabitlensin
 title=Picture(-| )in(-| )[Pp]icture
 titlematch=3
 above=true
 aboverule=2
 
 [caelestia-dialogs]
-Description=Caelestia: center dialogs
+Description=Caelestia: iletişim kutuları ortalansın
 types=32
 placement=5
 placementrule=2
 
 [caelestia-opacity]
-Description=Caelestia: window opacity
+Description=Caelestia: pencere saydamlığı
 types=33
 opacityinactive=95
 opacityinactiverule=2
@@ -324,7 +324,7 @@ extract_uninstall_revert() {
     awk '
         /^for rule_entry in/ { inside = 1 }
         inside { print }
-        inside && /^ok "Removed the Caelestia window rules/ { exit }
+        inside && /^ok "Caelestia pencere kuralları kwinrulesrc/ { exit }
     ' "$UNINSTALL_SCRIPT"
 }
 
@@ -454,9 +454,9 @@ test_a_second_run_finds_nothing_to_do() {
     assert_status 0 "$STATUS" "the second run should succeed"
     assert_eq "" "$(calls_to "$CALLS" kwriteconfig6)" \
         "a config that already holds every value should need no writes"
-    assert_contains "$OUTPUT" "already in place" "the second run should report the rules as already in place"
-    assert_not_contains "$OUTPUT" "Window rules applied." "the second run should not claim to have applied anything"
-    assert_contains "$OUTPUT" "Rule index names 5 group(s)." \
+    assert_contains "$OUTPUT" "zaten uygulanmış" "the second run should report the rules as already in place"
+    assert_not_contains "$OUTPUT" "Pencere kuralları uygulandı." "the second run should not claim to have applied anything"
+    assert_contains "$OUTPUT" "Kural dizini 5 grup içeriyor." \
         "the rollup should still report the index a re-run did not have to rebuild"
 }
 
@@ -466,7 +466,7 @@ test_the_step_can_be_switched_off() {
     run_window_rules APPLY_WINDOW_RULES=false
 
     assert_status 0 "$STATUS" "switching the step off should not fail the install"
-    assert_contains "$OUTPUT" "Skipping window rules" "the skip should be reported"
+    assert_contains "$OUTPUT" "Pencere kuralları atlanıyor" "the skip should be reported"
     assert_eq "" "$(cat "$CALLS")" "nothing should be written or reloaded"
     assert_file_missing "$SANDBOX/$RULES_FILE"
 }
@@ -477,7 +477,7 @@ test_a_missing_kwriteconfig6_warns_instead_of_failing() {
     run_window_rules_without_kwriteconfig6
 
     assert_status 0 "$STATUS" "a missing kwriteconfig6 should not fail the install"
-    assert_contains "$OUTPUT" "kwriteconfig6 not found" "the warning should name the missing tool"
+    assert_contains "$OUTPUT" "kwriteconfig6 bulunamadı" "the warning should name the missing tool"
     assert_eq "" "$(cat "$CALLS")" "nothing should be written or reloaded"
 }
 
@@ -496,9 +496,9 @@ test_a_rejected_write_is_warned_about_rather_than_applied() {
     assert_contains "$(calls_to "$CALLS" kwriteconfig6)" "--key rules $FRESH_INDEX" \
         "including the index, so a file that lost its list gets one back"
     assert_contains "$OUTPUT" "[WARN]" "the rejection should be reported as a warning"
-    assert_contains "$OUTPUT" "could not be written" "the warning should say what happened"
-    assert_not_contains "$OUTPUT" "Applied " "a rejected write must not be reported as applied"
-    assert_not_contains "$OUTPUT" "Window rules applied." "and the rollup must not claim it either"
+    assert_contains "$OUTPUT" "yazılamadı" "the warning should say what happened"
+    assert_not_contains "$OUTPUT" "Uygulandı: " "a rejected write must not be reported as applied"
+    assert_not_contains "$OUTPUT" "Pencere kuralları uygulandı." "and the rollup must not claim it either"
 }
 
 # The same rejection with no error status at all: the writer exits 0 and the file
@@ -516,9 +516,9 @@ test_a_silent_rejection_is_reported_as_failed_rather_than_applied() {
     assert_contains "$(calls_to "$CALLS" kwriteconfig6)" "--key rules $FRESH_INDEX" \
         "including the index, so a file that lost its list gets one back"
     assert_contains "$OUTPUT" "[WARN]" "the silence should be reported as a warning"
-    assert_contains "$OUTPUT" "could not be written" "the warning should say what happened"
-    assert_not_contains "$OUTPUT" "Applied " "a write that did not land must not be reported as applied"
-    assert_not_contains "$OUTPUT" "Window rules applied." "and the rollup must not claim it either"
+    assert_contains "$OUTPUT" "yazılamadı" "the warning should say what happened"
+    assert_not_contains "$OUTPUT" "Uygulandı: " "a write that did not land must not be reported as applied"
+    assert_not_contains "$OUTPUT" "Pencere kuralları uygulandı." "and the rollup must not claim it either"
     assert_file_missing "$SANDBOX/$RULES_FILE"
 }
 
@@ -601,7 +601,7 @@ test_the_revert_keeps_the_users_names_and_strips_ours() {
 
     local file="$SANDBOX/$RULES_FILE"
     assert_status 0 "$STATUS" "the revert should succeed"
-    assert_contains "$OUTPUT" "Removed the Caelestia window rules from kwinrulesrc" \
+    assert_contains "$OUTPUT" "Caelestia pencere kuralları kwinrulesrc dosyasından kaldırıldı" \
         "the revert should report what it removed"
     assert_eq "user-rule" "$(ini_value "$file" General rules)" "only our names should leave the list"
     assert_eq "1" "$(ini_value "$file" General count)" "and count should follow the names that are left"

@@ -1,26 +1,26 @@
-# Lock screen architecture
+# Kilit ekranı mimarisi
 
-How the Caelestia lock screen is packaged, drawn, and authenticated on Plasma 6.
+Caelestia kilit ekranının Plasma 6'da nasıl paketlendiği, çizildiği ve kimlik doğruladığı.
 
-![The Caelestia lock screen](../../assets/lockscreen-screenshot.png)
+![Caelestia kilit ekranı](../../assets/lockscreen-screenshot.png)
 
-## Why a Plasma shell package
+## Neden bir Plasma kabuk paketi
 
-`kscreenlocker_greet` owns the lock session and authentication. Caelestia plugs into that process as a `Plasma/Shell` KPackage at `~/.local/share/plasma/shells/caelestia.desktop/`, rather than running a nested compositor or a Wayland proxy. `[Shell] ShellPackage=caelestia.desktop` in `~/.config/plasmashellrc` makes the greeter load it instead of the stock shell.
+Kilit oturumu ve kimlik doğrulama `kscreenlocker_greet` sürecine aittir. Caelestia, iç içe bir bileşik yönetici ya da bir Wayland vekili çalıştırmak yerine bu sürece `~/.local/share/plasma/shells/caelestia.desktop/` konumunda bir `Plasma/Shell` KPackage olarak takılır. `~/.config/plasmashellrc` içindeki `[Shell] ShellPackage=caelestia.desktop`, karşılayıcının hazır kabuk yerine onu yüklemesini sağlar.
 
-The greeter renders in QtQuick inside KWin's compositor, so the lock screen is a composited surface with no extra process between it and the display.
+Karşılayıcı, KWin'in bileşik yöneticisinin içinde QtQuick ile çizilir; bu yüzden kilit ekranı, kendisiyle ekran arasında fazladan bir süreç olmayan bileşik bir yüzeydir.
 
-## Authentication
+## Kimlik doğrulama
 
-`authenticator` is KDE's ScreenLocker backend. The greeter talks to it directly for password, grace-lock and fingerprint handling.
+`authenticator`, KDE'nin ScreenLocker arka ucudur. Karşılayıcı parola, ek süre kilidi ve parmak izi işlemleri için doğrudan onunla konuşur.
 
-The backend keeps one prompt open until the password answers it. Since the kscreenlocker 6.8 PAM rework, a second `startAuthenticating()` while that prompt is live is treated as a failed login. [`AuthHandler.qml`](../../src/kde/shells/caelestia.desktop/contents/lockscreen/components/AuthHandler.qml) tracks `promptPending` and never restarts authentication while a prompt (echo-off or echo-on) waits. The heartbeat and key-press paths only start a conversation when none is live, and a scan that did not match runs beside the password prompt instead of ending it.
+Arka uç, parola yanıtlayana kadar tek bir istemi açık tutar. kscreenlocker 6.8'deki PAM yeniden düzenlemesinden bu yana, o istem canlıyken yapılan ikinci bir `startAuthenticating()` çağrısı başarısız bir giriş sayılır. [`AuthHandler.qml`](../../src/kde/shells/caelestia.desktop/contents/lockscreen/components/AuthHandler.qml), `promptPending` değerini izler ve bir istem (yankısız ya da yankılı) beklerken kimlik doğrulamayı asla yeniden başlatmaz. Nabız ve tuşa basma yolları yalnızca canlı bir konuşma yokken konuşma başlatır; eşleşmeyen bir tarama da parola istemini sonlandırmak yerine onun yanında çalışır.
 
-Neither `busy` nor the prompt strings can stand in for `promptPending`: `busy` is false while a prompt waits, `prompt` and `promptForSecret` keep their last value after the conversation ends, and they also change once with no prompt behind them when the backend resets its authenticator. When `kscreenlocker_greet` destroys and recreates a view (for example after a monitor disconnects and reconnects), the shared `PamAuthenticators` may already have a prompt waiting, so `AuthHandler` checks `state === 1` (`Authenticating`, compared numerically because Plasma 6.6 and earlier do not register `ScreenLocker.Authenticators` in QML), `!busy`, `!pamTimeout`, `!inPasswordDelay`, `!unlocked`, and `Boolean(promptForSecret || prompt)` on attach, and clears `promptPending` if `state` returns to `Idle` (`0`). Queued early passwords are flushed via `Qt.callLater()` rather than synchronously inside `onPromptChanged` / `onPromptForSecretChanged`, because `PamAuthenticator::promptInternal()` emits those signals before assigning `m_pendingPrompt = message()`. `stopAuthenticating()` is reserved for a successful unlock because in kscreenlocker 6.8 cancelling terminates the PAM worker permanently and nothing respawns it.
+Ne `busy` ne de istem dizeleri `promptPending` yerine geçebilir: bir istem beklerken `busy` false olur; `prompt` ve `promptForSecret` konuşma bittikten sonra son değerlerini korur ve arka uç kimlik doğrulayıcısını sıfırladığında arkalarında bir istem olmadan bir kez daha değişir. `kscreenlocker_greet` bir görünümü yok edip yeniden oluşturduğunda (örneğin bir ekranın bağlantısı kesilip yeniden bağlandığında), paylaşılan `PamAuthenticators` içinde zaten bekleyen bir istem olabilir; bu yüzden `AuthHandler` bağlanırken `state === 1` (`Authenticating`; Plasma 6.6 ve öncesi `ScreenLocker.Authenticators` türünü QML'e kaydetmediği için sayısal olarak karşılaştırılır), `!busy`, `!pamTimeout`, `!inPasswordDelay`, `!unlocked` ve `Boolean(promptForSecret || prompt)` koşullarını denetler ve `state` yeniden `Idle` (`0`) olursa `promptPending` değerini temizler. Sıraya alınmış erken parolalar, `onPromptChanged` / `onPromptForSecretChanged` içinde eşzamanlı olarak değil, `Qt.callLater()` ile gönderilir; çünkü `PamAuthenticator::promptInternal()` bu sinyalleri `m_pendingPrompt = message()` atamasından önce yayar. `stopAuthenticating()` başarılı bir kilit açma için ayrılmıştır; çünkü kscreenlocker 6.8'de iptal etmek PAM işçisini kalıcı olarak sonlandırır ve hiçbir şey onu yeniden başlatmaz.
 
-## Component structure
+## Bileşen yapısı
 
-The greeter source lives in `src/kde/shells/caelestia.desktop/`:
+Karşılayıcının kaynağı `src/kde/shells/caelestia.desktop/` altındadır:
 
 ```text
 src/kde/shells/caelestia.desktop/
@@ -47,84 +47,84 @@ src/kde/shells/caelestia.desktop/
             └── sysinfo.py                 # system info fetch script
 ```
 
-## Blur and radii
+## Bulanıklık ve yarıçaplar
 
-KWin does not apply compositor background blur to out-of-process greeter windows. The greeter sources the in-process `wallpaper` item through `FastBlur` (radius 64) instead.
+KWin, süreç dışındaki karşılayıcı pencerelerine bileşik yöneticinin arka plan bulanıklığını uygulamaz. Karşılayıcı bunun yerine süreç içindeki `wallpaper` öğesini `FastBlur` (yarıçap 64) üzerinden geçirir.
 
-The blurred wallpaper is mapped onto the container (`lockBg`) and the layout regions through a live `ShaderEffectSource`, clipped by an `OpacityMask` that follows `bgRadius`. Card widgets use translucent surfaces (`Qt.rgba(..., 0.55)`).
+Bulanıklaştırılmış duvar kâğıdı, canlı bir `ShaderEffectSource` aracılığıyla kapsayıcıya (`lockBg`) ve yerleşim bölgelerine eşlenir ve `bgRadius` değerini izleyen bir `OpacityMask` ile kırpılır. Kart bileşenleri yarı saydam yüzeyler kullanır (`Qt.rgba(..., 0.55)`).
 
-`bgRadius` is 42 px, scaled with screen height. `bgMargin` is 16 px, and card corners use `bgRadius - bgMargin` (26 px at the default).
+`bgRadius` 42 pikseldir ve ekran yüksekliğine göre ölçeklenir. `bgMargin` 16 pikseldir; kart köşeleri `bgRadius - bgMargin` kullanır (varsayılanda 26 piksel).
 
-## Reveal
+## Açılış
 
-The greeter puts up its first frame the better part of a second after the lock request, and the session is already dark by then, so whatever the theme paints first is the first thing anyone sees. That first frame is the blurred wallpaper and nothing else: the content fades and settles in from 0.98 over `animSlow` while the frost thaws off the background.
+Karşılayıcı ilk karesini kilit isteğinden neredeyse bir saniye sonra gösterir ve oturum o sırada zaten kararmıştır; bu yüzden temanın ilk çizdiği şey, herkesin ilk gördüğü şeydir. O ilk kare bulanık duvar kâğıdıdır, başka bir şey değil: içerik `animSlow` süresince 0.98'den belirerek yerine otururken buğu arka plandan çözülür.
 
-The thaw is keyed on rendered frames rather than on a timer from component creation, because a timer that starts while the screen is still black has usually run out before the first frame is composited. `ready` — which drives every part of the reveal — is set on the second `frameSwapped`, with a fallback timer that opens the lock screen anyway if a greeter never reports one.
+Çözülme, bileşen oluşturulduğu andan başlayan bir zamanlayıcıya değil, çizilen karelere bağlıdır; çünkü ekran hâlâ siyahken başlayan bir zamanlayıcı genellikle ilk kare birleştirilmeden önce dolmuş olur. Açılışın her parçasını yöneten `ready`, ikinci `frameSwapped` olayında ayarlanır; bir karşılayıcı hiç kare bildirmezse kilit ekranını yine de açan bir yedek zamanlayıcı vardır.
 
-The frost is the same `wallpaperBlur` layer the cards use, plus a `clSurface` film that makes a blur read as glass rather than as an out-of-focus wallpaper. With `lock.blurWallpaper` on, the overlay stays at full opacity instead of thawing, and the film is left out so a deliberately blurred wallpaper stays a plain blur.
+Buğu, kartların kullandığı aynı `wallpaperBlur` katmanıdır; buna ek olarak bulanıklığın odak dışı bir duvar kâğıdı gibi değil cam gibi görünmesini sağlayan bir `clSurface` tabakası vardır. `lock.blurWallpaper` açıkken kaplama çözülmek yerine tam opaklıkta kalır ve tabaka eklenmez; böylece bilerek bulanıklaştırılmış bir duvar kâğıdı düz bir bulanıklık olarak kalır.
 
-## Avatar
+## Profil resmi
 
-[`ProfileAvatar.qml`](../../src/kde/shells/caelestia.desktop/contents/lockscreen/components/ProfileAvatar.qml) prefers `~/.face`. When that is absent it falls back to the system account picture (`kscreenlocker_userImage`) and then to the Material Symbols user icon.
+[`ProfileAvatar.qml`](../../src/kde/shells/caelestia.desktop/contents/lockscreen/components/ProfileAvatar.qml) önce `~/.face` dosyasını tercih eder. O yoksa sistemdeki hesap resmine (`kscreenlocker_userImage`), o da yoksa Material Symbols kullanıcı simgesine geri döner.
 
-## Layout
+## Yerleşim
 
-Landscape is the default: weather, Caelestiafetch and media on the left; clock, avatar and password pill in the centre; resources and the notification dock on the right. Portrait collapses to one centred column.
+Varsayılan yatay yerleşimdir: hava durumu, Caelestiafetch ve medya solda; saat, profil resmi ve parola alanı ortada; kaynaklar ve bildirim rıhtımı sağda. Dikey yerleşim, ortalanmış tek bir sütuna iner.
 
-## Notification sync
+## Bildirim eşitleme
 
-The dock never reads the shell's persisted `notifs.json`. That file is a debounced copy of the live model and trails it by 3–10 s, which made the lock screen disagree with the desktop notification page.
+Rıhtım, kabuğun kalıcı olarak kaydettiği `notifs.json` dosyasını hiç okumaz. O dosya canlı modelin geciktirilmiş bir kopyasıdır ve onu 3–10 sn geriden izler; bu da kilit ekranının masaüstündeki bildirim sayfasıyla uyuşmamasına yol açıyordu.
 
-`components/NotifSync.qml` owns the dock's data. It polls `notifs list` every 2 s while notifications are shown and holds the snapshot the page hands to `NotifDock`. The shell answers with `{ quiet, items }`: its live list through the same `toPlainList()` it persists, plus whether popups are quiet. Notifications that arrive, expire or are cleared on the desktop show up or vanish here within a couple of seconds.
+Rıhtımın verisi `components/NotifSync.qml` bileşenine aittir. Bildirimler gösterilirken her 2 saniyede bir `notifs list` sorgular ve sayfanın `NotifDock` bileşenine verdiği anlık görüntüyü tutar. Kabuk `{ quiet, items }` ile yanıt verir: kalıcı kaydında kullandığı aynı `toPlainList()` üzerinden canlı listesi ve açılır bildirimlerin sessizde olup olmadığı. Masaüstünde gelen, süresi dolan ya da temizlenen bildirimler birkaç saniye içinde burada da belirir ya da kaybolur.
 
-Clear-all runs `notifs clear`, so the desktop page empties with it.
+Tümünü temizle `notifs clear` çalıştırır; böylece masaüstündeki sayfa da onunla birlikte boşalır.
 
-Do-not-disturb stays the shell's, held by name. The dino game claims `notifs setDndHold lockGame true` while it runs and releases the hold afterwards. Holds are kept apart from the user's own switch, so a game ending can neither switch off a do-not-disturb the user set nor one a focus session is holding.
+Rahatsız etmeyin kabuğun elinde kalır ve adla tutulur. Dinozor oyunu çalışırken `notifs setDndHold lockGame true` ile bir tutma alır ve sonra bırakır. Tutmalar kullanıcının kendi anahtarından ayrı tutulur; böylece biten bir oyun ne kullanıcının açtığı rahatsız etmeyin kipini ne de bir odak oturumunun tuttuğunu kapatabilir.
 
-Every call goes through `components/ShellCall.qml`, which returns stdout alone. The greeter cannot see the shell's models, and a non-UTF-8 locale used to put Qt's warning on stdout in front of the JSON.
+Her çağrı, yalnızca stdout döndüren `components/ShellCall.qml` üzerinden geçer. Karşılayıcı kabuğun modellerini göremez ve UTF-8 olmayan bir yerel ayar, Qt'nin uyarısını stdout'ta JSON'un önüne koyuyordu.
 
-## Deployment
+## Dağıtım
 
-The greeter is deployed during the shell build ([`scripts/08-build-shell.sh`](../../scripts/08-build-shell.sh)). [`scripts/02-packages.sh`](../../scripts/02-packages.sh) only sets up the Python tooling and matugen the build needs.
+Karşılayıcı kabuk derlemesi sırasında dağıtılır ([`scripts/08-build-shell.sh`](../../scripts/08-build-shell.sh)). [`scripts/02-packages.sh`](../../scripts/02-packages.sh) yalnızca derlemenin ihtiyaç duyduğu Python araçlarını ve matugen'i kurar.
 
 ```bash
-# Manual installation
+# Elle kurulum
 mkdir -p ~/.local/share/plasma/shells/
 cp -r src/kde/shells/caelestia.desktop ~/.local/share/plasma/shells/
 kwriteconfig6 --file plasmashellrc --group "Shell" --key "ShellPackage" "caelestia.desktop"
 ```
 
-## Testing
+## Test
 
-The UI can be tested in a non-blocking window without locking the session:
+Arayüz, oturumu kilitlemeden, engellemeyen bir pencerede test edilebilir:
 
 ```bash
 QML2_IMPORT_PATH="$HOME/.local/lib/qt6/qml" \
     /usr/lib/kscreenlocker_greet --testing --shell caelestia.desktop
 ```
 
-`--shell` is what loads this theme; plain `--testing` shows the built-in locker. The import path is the one `~/.config/plasma-workspace/env/caelestia.sh` exports for the session: started from a terminal that has not sourced it, the theme fails to find `Caelestia.Services` and silently falls back to the built-in locker.
+Bu temayı yükleyen `--shell` seçeneğidir; yalnızca `--testing` yerleşik kilitleyiciyi gösterir. İçe aktarma yolu, `~/.config/plasma-workspace/env/caelestia.sh` dosyasının oturum için dışa aktardığı yoldur: bu dosyayı yüklememiş bir uçbirimden başlatılırsa tema `Caelestia.Services` modülünü bulamaz ve sessizce yerleşik kilitleyiciye geri döner.
 
-[`tests/test_lockscreen_auth_loop.sh`](../../tests/test_lockscreen_auth_loop.sh) drives the real [`AuthHandler.qml`](../../src/kde/shells/caelestia.desktop/contents/lockscreen/components/AuthHandler.qml) through the PySide6 harness in [`tests/qml/lockscreen_auth/`](../../tests/qml/lockscreen_auth/). The harness stands in for `authenticator` with kscreenlocker's PAM semantics: a prompt stays open until it is answered, a concurrent `Authenticate()` is refused, and `respond()` without a pending prompt is dropped. It runs in the isolated suite and skips when PySide6 is not installed:
+[`tests/test_lockscreen_auth_loop.sh`](../../tests/test_lockscreen_auth_loop.sh), gerçek [`AuthHandler.qml`](../../src/kde/shells/caelestia.desktop/contents/lockscreen/components/AuthHandler.qml) dosyasını [`tests/qml/lockscreen_auth/`](../../tests/qml/lockscreen_auth/) içindeki PySide6 düzeneğiyle çalıştırır. Düzenek, kscreenlocker'ın PAM anlamlarıyla `authenticator` yerine geçer: bir istem yanıtlanana kadar açık kalır, eşzamanlı bir `Authenticate()` reddedilir ve bekleyen istem yokken gelen `respond()` yok sayılır. Yalıtılmış test takımında çalışır ve PySide6 kurulu değilse atlanır:
 
 ```bash
 tests/run-tests.sh --suite isolated test_lockscreen_auth_loop
 python3 tests/qml/lockscreen_auth/run.py A B C F G H I J K L D
 ```
 
-## Uninstalling
+## Kaldırma
 
-To return to the stock KDE Breeze lock screen:
+Hazır KDE Breeze kilit ekranına dönmek için:
 
 ```bash
-# Reset the shell package to KDE's default
+# Kabuk paketini KDE varsayılanına sıfırla
 kwriteconfig6 --file plasmashellrc --group "Shell" --key "ShellPackage" --delete
 
-# Restore the default Breeze greeter theme
+# Varsayılan Breeze karşılayıcı temasını geri yükle
 kwriteconfig6 --file kscreenlockerrc --group "Greeter" --key "Theme" "org.kde.breeze.desktop"
 
-# Optional: remove the local shell files
+# İsteğe bağlı: yerel kabuk dosyalarını kaldır
 rm -rf ~/.local/share/plasma/shells/caelestia.desktop
 ```
 
-[`./uninstall.sh`](../../uninstall.sh) does the same.
+[`./uninstall.sh`](../../uninstall.sh) de aynısını yapar.

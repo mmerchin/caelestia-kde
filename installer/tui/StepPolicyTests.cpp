@@ -24,13 +24,13 @@ void expect_skipped(bool expected, const char *step, const Answers &answers) {
 int main() {
   // Explicit checks rather than assert(): NDEBUG compiles assert() away, which
   // would silently turn this suite into a pass.
-  expect_skipped(true, "Update system", {{"SKIP_SYSTEM_UPDATE", "true"}});
-  expect_skipped(false, "Update system", {{"SKIP_SYSTEM_UPDATE", "false"}});
-  expect_skipped(true, "Install SDDM theme", Answers{});
-  expect_skipped(false, "Install SDDM theme", {{"INSTALL_SDDM", "true"}});
-  expect_skipped(true, "Install optional components", Answers{});
-  expect_skipped(false, "Install optional components", {{"INSTALL_ZED", "true"}});
-  expect_skipped(false, "Build Caelestia shell", Answers{});
+  expect_skipped(true, "scripts/00a-system-update.sh", {{"SKIP_SYSTEM_UPDATE", "true"}});
+  expect_skipped(false, "scripts/00a-system-update.sh", {{"SKIP_SYSTEM_UPDATE", "false"}});
+  expect_skipped(true, "scripts/05-sddm-theme.sh", Answers{});
+  expect_skipped(false, "scripts/05-sddm-theme.sh", {{"INSTALL_SDDM", "true"}});
+  expect_skipped(true, "scripts/11-optional-apps.sh", Answers{});
+  expect_skipped(false, "scripts/11-optional-apps.sh", {{"INSTALL_ZED", "true"}});
+  expect_skipped(false, "scripts/08-build-shell.sh", Answers{});
 
   if (failures > 0) {
     std::cerr << failures << " step-policy check(s) failed\n";

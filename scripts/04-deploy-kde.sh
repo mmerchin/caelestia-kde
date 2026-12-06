@@ -9,7 +9,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/privileges.sh"
 # shellcheck source=scripts/lib/plasmyr.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib/plasmyr.sh"
 
-BUNDLE_DIR="${BUNDLE_DIR:?BUNDLE_DIR not set}"
+BUNDLE_DIR="${BUNDLE_DIR:?BUNDLE_DIR ayarlı değil}"
 
 darkly_decoration_installed() {
     local plugin_dir
@@ -27,7 +27,7 @@ patch_breeze_login_wallpaper() {
     # than pasted in: a line break would start another sed command.
     local escaped
     if ! escaped="$(sed_replacement "$image")"; then
-        warn "Skipping the login wallpaper: the path contains a line break."
+        warn "Giriş ekranı duvar kâğıdı atlanıyor: yol satır sonu içeriyor."
         return 0
     fi
 
@@ -49,7 +49,7 @@ set -uo pipefail
 private_mime_types='application/x-krita-|image/x-inkscape-svg'
 
 for helper in wl-paste cliphist wl-clip-persist; do
-    command -v "$helper" >/dev/null 2>&1 || { echo "missing: $helper" >&2; exit 1; }
+    command -v "$helper" >/dev/null 2>&1 || { echo "eksik: $helper" >&2; exit 1; }
 done
 
 wl-paste --type text --watch cliphist store &
@@ -62,7 +62,7 @@ RUNNER
 
     cat > "$HOME/.config/systemd/user/cliphist.service" << 'UNIT'
 [Unit]
-Description=Clipboard history service
+Description=Pano geçmişi hizmeti
 After=graphical-session.target
 
 [Service]
@@ -78,11 +78,11 @@ UNIT
 
 echo
 echo ""
-info "Applying KDE settings"
+info "KDE ayarları uygulanıyor"
 echo ""
 
 if [[ "${APPLY_DARKLY:-true}" == "true" ]]; then
-    info "Applying Darkly plasma style..."
+    info "Darkly Plasma biçemi uygulanıyor..."
     kwriteconfig6 --file plasmarc --group "Theme" --key "name" "darkly" 2>/dev/null || true
 
     if [[ -d "/usr/share/plasma/desktoptheme/darkly" ]]; then
@@ -91,20 +91,20 @@ if [[ "${APPLY_DARKLY:-true}" == "true" ]]; then
         ln -sfn "/usr/share/plasma/desktoptheme/darkly" "${XDG_DATA_HOME:-$HOME/.local/share}/plasma/desktoptheme/darkly" 2>/dev/null || true
     fi
 
-    info "Applying Darkly application style..."
+    info "Darkly uygulama biçemi uygulanıyor..."
     kwriteconfig6 --file kdeglobals --group "KDE" --key "widgetStyle" "darkly" 2>/dev/null || true
     kwriteconfig6 --file kdeglobals --group "General" --key "ColorScheme" "Darkly" 2>/dev/null || true
 
     # Plasmyr ships its own window decoration as part of the tiling suite; where it is
     # installed it stays the decoration, and Darkly only fills in where it is not.
     if plasmyr_decoration_installed; then
-        info "Applying Plasmyr window decoration..."
+        info "Plasmyr pencere dekorasyonu uygulanıyor..."
         kwriteconfig6 --file kwinrc --group "org.kde.kdecoration2" \
             --key "library" "org.kde.plasmyr" 2>/dev/null || true
         kwriteconfig6 --file kwinrc --group "org.kde.kdecoration2" \
             --key "theme" "Plasmyr" 2>/dev/null || true
     elif darkly_decoration_installed; then
-        info "Applying Darkly window decoration..."
+        info "Darkly pencere dekorasyonu uygulanıyor..."
         kwriteconfig6 --file kwinrc --group "org.kde.kdecoration2" \
             --key "library" "org.kde.darkly" 2>/dev/null || true
         kwriteconfig6 --file kwinrc --group "org.kde.kdecoration2" \
@@ -117,14 +117,14 @@ if [[ "${APPLY_DARKLY:-true}" == "true" ]]; then
     fi
 
 else
-    skip "Skipping Darkly theme"
+    skip "Darkly teması atlanıyor"
 fi
 
 if [[ "${APPLY_FONTS:-true}" == "true" ]]; then
     if command -v lookandfeeltool >/dev/null 2>&1; then
         if [[ "${APPLY_DARKLY:-true}" == "true" ]]; then
             if lookandfeeltool --list 2>/dev/null | grep -qi "^darkly$"; then
-                info "Applying custom fonts and LNF via lookandfeeltool..."
+                info "Özel yazı tipleri ve genel görünüm lookandfeeltool ile uygulanıyor..."
                 lookandfeeltool --apply "Darkly" 2>/dev/null || true
                 # A look-and-feel package may carry a window decoration of its own; the
                 # Plasmyr one chosen above stays.
@@ -136,20 +136,20 @@ if [[ "${APPLY_FONTS:-true}" == "true" ]]; then
                 fi
             fi
         else
-            skip "Skipping Darkly LNF as Darkly theme was opted out. (Fonts must be applied manually)"
+            skip "Darkly teması seçilmediği için Darkly genel görünümü atlanıyor. (Yazı tipleri elle uygulanmalı)"
         fi
     fi
 else
-    skip "Skipping custom fonts application."
+    skip "Özel yazı tiplerinin uygulanması atlanıyor."
 fi
 
-info "Setting up cliphist background service..."
+info "cliphist arka plan hizmeti kuruluyor..."
 write_cliphist_service
 systemctl --user daemon-reload
 systemctl --user enable --now cliphist.service 2>/dev/null || true
-ok "Cliphist background service enabled."
+ok "cliphist arka plan hizmeti etkinleştirildi."
 
-ok "KDE settings applied."
+ok "KDE ayarları uygulandı."
 
 if [[ -n "${CAELESTIA_WALLPAPERS_DIR:-}" ]]; then
     WALLS_DIR="$CAELESTIA_WALLPAPERS_DIR"
@@ -177,7 +177,7 @@ if [[ -s "$STATE_DIR/wallpaper/path.txt" ]]; then
 fi
 
 if [[ -n "$WALLPAPER_IN_USE" && -f "$WALLPAPER_IN_USE" ]]; then
-    skip "Keeping the wallpaper in use: $(basename "$WALLPAPER_IN_USE")"
+    skip "Kullanımdaki duvar kâğıdı korunuyor: $(basename "$WALLPAPER_IN_USE")"
 
     if command -v qdbus6 >/dev/null 2>&1; then
         WALLPAPER_URL="$(js_string "file://$WALLPAPER_IN_USE")"
@@ -194,7 +194,7 @@ if [[ -n "$WALLPAPER_IN_USE" && -f "$WALLPAPER_IN_USE" ]]; then
 
     patch_breeze_login_wallpaper "$WALLPAPER_IN_USE"
 elif [[ -f "$WALLPAPER_PATH" ]]; then
-    info "Setting default wallpaper to $(basename "$WALLPAPER_PATH")..."
+    info "Varsayılan duvar kâğıdı ayarlanıyor: $(basename "$WALLPAPER_PATH")..."
     WALLPAPER_URL="$(js_string "file://$WALLPAPER_PATH")"
     qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "
         var allDesktops = desktops();

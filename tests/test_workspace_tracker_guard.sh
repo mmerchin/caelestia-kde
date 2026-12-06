@@ -150,7 +150,7 @@ test_a_missing_effect_says_why_it_is_missing() {
     stub_tools "$stubs" true 1
 
     out="$(PATH="$stubs" "$BASH" "$GUARD" 2>/dev/null)"
-    assert_contains "$out" "not registered by KWin" "the reason must survive with no plugin and no kwin_wayland to read"
+    assert_contains "$out" "KWin tarafından kaydedilmedi" "the reason must survive with no plugin and no kwin_wayland to read"
 }
 
 test_the_guard_shows_what_the_script_said() {

@@ -84,7 +84,7 @@ test_mirror_login_fonts_skips_a_symlinked_font() {
         mirror_login_fonts 2>&1
     )"
 
-    assert_contains "$out" "Skipping symlinked font" "the link should be reported, not mirrored"
+    assert_contains "$out" "Sembolik bağlantı olan yazı tipi atlanıyor" "the link should be reported, not mirrored"
     assert_file_missing "$tmp/share/fonts/caelestia/MaterialSymbolsRounded.ttf" \
         "a link is not the font that was downloaded"
     assert_file_exists "$tmp/share/fonts/caelestia/CaskaydiaCoveNerdFont-Regular.ttf" \

@@ -29,7 +29,7 @@ install_checked_font() {
 
     dest="$(user_font_dir)"
     if [[ ! -s "$source" ]]; then
-        err "Refusing to install $name: the download is empty."
+        err "$name kurulmayacak: indirilen dosya boş."
         return 1
     fi
     if command -v file >/dev/null 2>&1; then
@@ -37,17 +37,17 @@ install_checked_font() {
         case "$kind" in
             *TrueType*|*OpenType*) ;;
             *)
-                err "Refusing to install $name: it is not a TrueType or OpenType font ($kind)."
+                err "$name kurulmayacak: TrueType ya da OpenType yazı tipi değil ($kind)."
                 return 1
                 ;;
         esac
     fi
     hash="$(file_sha256 "$source")"
     if ! mkdir -p "$dest" || ! mv -f "$source" "$dest/$name" 2>/dev/null; then
-        err "Failed to install $name into $dest."
+        err "$name, $dest konumuna kurulamadı."
         return 1
     fi
-    info "$name installed (SHA-256 $hash)."
+    info "$name kuruldu (SHA-256 $hash)."
 }
 
 # A version-pinned archive is only unpacked once its bytes are the ones the version names.
@@ -56,10 +56,10 @@ nerd_font_archive_matches() {
     local archive="$1" expected="$2" name="$3" actual
     actual="$(file_sha256 "$archive")"
     if [[ "$actual" != "$expected" ]]; then
-        err "Checksum mismatch for $name - not extracting it (got $actual, expected $expected)."
+        err "$name için sağlama toplamı uyuşmuyor - açılmayacak (alınan $actual, beklenen $expected)."
         return 1
     fi
-    info "$name matches the pinned SHA-256."
+    info "$name sabitlenmiş SHA-256 ile eşleşiyor."
 }
 
 # Mirrors the fonts downloaded into the user's font directory into a system-wide
@@ -72,7 +72,7 @@ mirror_login_fonts() {
     local theme_fonts=()
 
     if ! caelestia_sudo install -d -m 755 "$dest"; then
-        err "Failed to create $dest."
+        err "$dest oluşturulamadı."
         return 1
     fi
 
@@ -85,13 +85,13 @@ mirror_login_fonts() {
         if regular_file "$candidate"; then
             theme_fonts+=("$candidate")
         elif [[ -L "$candidate" ]]; then
-            warn "Skipping symlinked font $candidate."
+            warn "Sembolik bağlantı olan yazı tipi atlanıyor: $candidate."
         fi
     done
     shopt -u nullglob
 
     if [[ ${#theme_fonts[@]} -eq 0 ]]; then
-        err "No login screen fonts found to mirror system-wide under $src."
+        err "$src altında sistem geneline kopyalanacak giriş ekranı yazı tipi bulunamadı."
         return 1
     fi
 
@@ -101,7 +101,7 @@ mirror_login_fonts() {
     local font
     for font in "${theme_fonts[@]}"; do
         if ! privileged_copy_file "$font" "$dest/$(basename -- "$font")" 0644; then
-            err "Failed to install the login screen fonts system-wide."
+            err "Giriş ekranı yazı tipleri sistem geneline kurulamadı."
             return 1
         fi
     done

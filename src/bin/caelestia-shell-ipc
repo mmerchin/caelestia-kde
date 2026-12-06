@@ -26,7 +26,7 @@ _quickshell() {
     elif [ -x "/usr/local/bin/quickshell" ]; then
         echo "/usr/local/bin/quickshell"
     else
-        echo "[ERR] quickshell not found in PATH or standard locations" >&2
+        echo "[ERR] quickshell, PATH içinde ya da standart konumlarda bulunamadı" >&2
         exit 1
     fi
 }
@@ -76,11 +76,11 @@ _start_shell() {
             state="$(systemctl --user is-active "$unit" 2>/dev/null || true)"
             case "$state" in
                 activating|reloading)
-                    echo "Shell is starting."
+                    echo "Kabuk başlatılıyor."
                     return 0
                     ;;
                 active)
-                    echo "Shell is already running."
+                    echo "Kabuk zaten çalışıyor."
                     return 0
                     ;;
                 deactivating)
@@ -105,8 +105,8 @@ _start_shell() {
 }
 
 if [[ ! -f "$SHELL_CONFIG" ]]; then
-    echo "[ERR] Caelestia shell config not found: $SHELL_CONFIG" >&2
-    echo "       Build the shell first: bash scripts/08-build-shell.sh" >&2
+    echo "[ERR] Caelestia kabuk yapılandırması bulunamadı: $SHELL_CONFIG" >&2
+    echo "       Önce kabuğu derleyin: bash scripts/08-build-shell.sh" >&2
     exit 1
 fi
 
@@ -127,9 +127,9 @@ case "${1:-}" in
     quit|kill|stop)
         if _is_running; then
             _qs_ipc quit 2>/dev/null || _qs_direct kill 2>/dev/null || true
-            echo "Shell stop signal sent."
+            echo "Kabuğa durdurma sinyali gönderildi."
         else
-            echo "Shell is not running."
+            echo "Kabuk çalışmıyor."
         fi
         ;;
 
@@ -144,7 +144,7 @@ case "${1:-}" in
     call)
         shift
         if [[ $# -eq 0 ]]; then
-            echo "Usage: caelestia-shell-ipc call <command> [args...]" >&2
+            echo "Kullanım: caelestia-shell-ipc call <komut> [argümanlar...]" >&2
             exit 1
         fi
         _qs_ipc call "$@"
@@ -152,9 +152,9 @@ case "${1:-}" in
 
     status|running)
         if _is_running; then
-            echo "Shell is running (config: $SHELL_CONFIG)"
+            echo "Kabuk çalışıyor (yapılandırma: $SHELL_CONFIG)"
         else
-            echo "Shell is NOT running (config: $SHELL_CONFIG)"
+            echo "Kabuk ÇALIŞMIYOR (yapılandırma: $SHELL_CONFIG)"
             exit 1
         fi
         ;;
@@ -162,7 +162,7 @@ case "${1:-}" in
     start|daemon)
         _export_shell_env
         if _is_running; then
-            echo "Shell is already running."
+            echo "Kabuk zaten çalışıyor."
         else
             _start_shell
         fi
@@ -183,7 +183,7 @@ case "${1:-}" in
                 done
             fi
             if _is_running; then
-                echo "[ERR] the running shell did not stop" >&2
+                echo "[ERR] çalışan kabuk durmadı" >&2
                 exit 1
             fi
         fi
@@ -192,20 +192,20 @@ case "${1:-}" in
         ;;
 
     -h|--help|help|"")
-        echo "Caelestia Shell IPC  -  path-based management wrapper"
+        echo "Caelestia Kabuk IPC  -  yol tabanlı yönetim sarmalayıcısı"
         echo ""
-        echo "Usage: caelestia-shell-ipc <command> [args...]"
+        echo "Kullanım: caelestia-shell-ipc <komut> [argümanlar...]"
         echo ""
-        echo "Commands:"
-        echo "  start       Launch the shell in the background"
-        echo "  quit        Gracefully stop the running shell"
-        echo "  restart     Stop and restart the shell"
-        echo "  status      Check whether the shell is running"
-        echo "  show        List available IPC commands"
-        echo "  log         Print the shell log"
-        echo "  call <...>  Send a custom IPC call"
+        echo "Komutlar:"
+        echo "  start       Kabuğu arka planda başlat"
+        echo "  quit        Çalışan kabuğu düzgünce durdur"
+        echo "  restart     Kabuğu durdurup yeniden başlat"
+        echo "  status      Kabuğun çalışıp çalışmadığını denetle"
+        echo "  show        Kullanılabilir IPC komutlarını listele"
+        echo "  log         Kabuk günlüğünü yazdır"
+        echo "  call <...>  Özel bir IPC çağrısı gönder"
         echo ""
-        echo "Config path: $SHELL_CONFIG"
+        echo "Yapılandırma yolu: $SHELL_CONFIG"
         echo "Quickshell:  $QS"
         ;;
 

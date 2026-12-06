@@ -9,7 +9,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/packages.sh"
 
 echo
 echo ""
-info "Installing KDE theme applications"
+info "KDE tema uygulamaları kuruluyor"
 echo ""
 
 if [[ "${INSTALL_KVANTUM:-true}" == "true" ]]; then
@@ -21,9 +21,9 @@ if [[ "${INSTALL_KVANTUM:-true}" == "true" ]]; then
         install_if_missing kvantum-qt5 || true
     fi
 else
-    skip "Skipping Kvantum installation by user choice."
+    skip "Kullanıcı tercihiyle Kvantum kurulumu atlanıyor."
 fi
 
 kwriteconfig6 --file plasmarc --group "Theme" --key "name" "darkly" 2>/dev/null || true
 
-echo "[OK]  KDE extra apps step complete."
+echo "[OK]  KDE ek uygulamalar adımı tamamlandı."

@@ -5,7 +5,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 M3SHAPES_REV="$(<"$SCRIPT_DIR/m3shapes-revision")"
 [[ "$M3SHAPES_REV" =~ ^[0-9a-f]{40}$ ]] || {
-    echo "Invalid M3Shapes revision" >&2
+    echo "Geçersiz M3Shapes revizyonu" >&2
     exit 1
 }
 M3SHAPES_URL="https://github.com/soramanew/m3shapes.git"
@@ -18,12 +18,12 @@ if [[ -f "${DEST}/CMakeLists.txt" ]]; then
         printf '%s\n' "$DEST"
         exit 0
     fi
-    printf 'M3Shapes cache has revision %s, expected %s\n' "$current" "$M3SHAPES_REV" >&2
+    printf 'M3Shapes önbelleğindeki revizyon %s, beklenen %s\n' "$current" "$M3SHAPES_REV" >&2
     exit 1
 fi
 
 command -v git >/dev/null 2>&1 || {
-    echo "git is required to fetch M3Shapes" >&2
+    echo "M3Shapes’i getirmek için git gerekli" >&2
     exit 1
 }
 
@@ -38,7 +38,7 @@ git -C "$tmp" checkout --quiet --detach "$M3SHAPES_REV"
 
 current="$(git -C "$tmp" rev-parse HEAD)"
 [[ "$current" == "$M3SHAPES_REV" ]] || {
-    echo "M3Shapes checkout did not resolve to the pinned revision" >&2
+    echo "M3Shapes çalışma kopyası sabitlenmiş revizyona çözümlenmedi" >&2
     exit 1
 }
 

@@ -4,7 +4,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/log.sh"
 # shellcheck source=scripts/lib/packages.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib/packages.sh"
 
-BUNDLE_DIR="${BUNDLE_DIR:?BUNDLE_DIR not set}"
+BUNDLE_DIR="${BUNDLE_DIR:?BUNDLE_DIR ayarlı değil}"
 export BUNDLE_DIR
 
 # This is the all-groups entry point: the TUI's "Install packages" step and
@@ -16,7 +16,7 @@ export PACKAGE_GROUP="all"
 # is a path rather than a ladder.
 packages_script="$BUNDLE_DIR/installer/distro/$BASE_DISTRO/packages.sh"
 if [[ ! -f "$packages_script" ]]; then
-    die "No package list for '$BASE_DISTRO' (expected arch, fedora or debian)"
+    die "'$BASE_DISTRO' için paket listesi yok (arch, fedora ya da debian bekleniyordu)"
 fi
 
 bash "$packages_script"

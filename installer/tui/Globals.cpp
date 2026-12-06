@@ -64,11 +64,11 @@ void load_theme() {
                 }
             }
         } catch (...) {
-            std::cerr << "Failed to parse theme.json" << std::endl;
+            std::cerr << "theme.json ayrıştırılamadı" << std::endl;
             g_startup_problems.push_back("theme.json could not be parsed - using the built-in colors");
         }
     } else {
-        std::cerr << "Could not open theme.json at " << path << std::endl;
+        std::cerr << "theme.json açılamadı: " << path << std::endl;
         g_startup_problems.push_back("theme.json not found - using the built-in colors (re-run setup.sh)");
     }
 
@@ -78,11 +78,11 @@ void load_theme() {
         try {
             g_menu = json::parse(f2, nullptr, true, true);
         } catch (...) {
-            std::cerr << "Failed to parse menu.json" << std::endl;
+            std::cerr << "menu.json ayrıştırılamadı" << std::endl;
             g_startup_problems.push_back("menu.json could not be parsed - using the built-in menu");
         }
     } else {
-        std::cerr << "Could not open menu.json at " << menu_path << std::endl;
+        std::cerr << "menu.json açılamadı: " << menu_path << std::endl;
         g_startup_problems.push_back("menu.json not found - using the built-in menu (re-run setup.sh)");
     }
 }

@@ -271,7 +271,7 @@ test_a_named_scheme_without_the_mode_asked_for_says_so() {
     setup_sandbox
     run_color scheme set -n catppuccin -f mocha -m light
     assert_status 0 "$STATUS" "the switch should still happen"
-    assert_contains "$OUTPUT" "has no light colors" "the substitution is reported"
+    assert_contains "$OUTPUT" "için light renkleri yok" "the substitution is reported"
     assert_contains "$(cat "$XDG_STATE_HOME/caelestia/scheme.json")" '"mode": "dark"' \
         "the mode that exists is the one written"
 }
@@ -280,7 +280,7 @@ test_unknown_schemes_are_refused() {
     setup_sandbox
     run_color scheme set -n nosuchscheme -f medium -m dark
     assert_status 1 "$STATUS" "an unknown scheme should fail"
-    assert_contains "$OUTPUT" "no such scheme" "the reason is named"
+    assert_contains "$OUTPUT" "böyle bir şema yok" "the reason is named"
     assert_file_missing "$XDG_STATE_HOME/caelestia/scheme.json"
 }
 
@@ -288,7 +288,7 @@ test_dynamic_without_a_wallpaper_explains_itself() {
     setup_sandbox
     run_color scheme set -n dynamic
     assert_status 1 "$STATUS" "a dynamic scheme without a wallpaper should fail"
-    assert_contains "$OUTPUT" "no wallpaper has been set yet" "the reason is named"
+    assert_contains "$OUTPUT" "henüz duvar kâğıdı ayarlanmadı" "the reason is named"
 }
 
 test_get_prints_the_fields_that_were_asked_for() {
@@ -705,7 +705,7 @@ test_a_failing_hook_says_why_it_failed() {
     run_color wallpaper -f "$(wallpaper_image wall.png)"
 
     assert_status 0 "$STATUS" "a failing hook must not stop the wallpaper being applied"
-    assert_contains "$OUTPUT" "the theme hook failed" "the failure is still reported"
+    assert_contains "$OUTPUT" "theme kancası başarısız oldu" "the failure is still reported"
     assert_contains "$OUTPUT" "caelestia-no-such-helper" "and the warning carries the reason"
 }
 
@@ -1006,7 +1006,7 @@ test_an_intensity_outside_the_range_is_refused() {
     done
 
     run_color scheme set -i 3
-    assert_contains "$OUTPUT" "between 0 and 2" "the range is named"
+    assert_contains "$OUTPUT" "0 ile 2 arasında" "the range is named"
     assert_eq "1" "$(intensity_of "$XDG_STATE_HOME/caelestia/scheme.json")" \
         "the palette keeps the intensity it had"
 }
@@ -1068,7 +1068,7 @@ test_a_named_scheme_keeps_the_colors_in_its_file() {
     setup_sandbox
     run_color scheme set -n catppuccin -f mocha -m dark -i 1.5
     assert_status 0 "$STATUS" "the switch should succeed"
-    assert_contains "$OUTPUT" "wallpaper-derived" "the scope of the slider is named"
+    assert_contains "$OUTPUT" "duvar kâğıdından türetilen" "the scope of the slider is named"
 
     local described
     described="$(python3 - "$XDG_STATE_HOME/caelestia/scheme.json" \

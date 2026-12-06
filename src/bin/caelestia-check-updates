@@ -44,9 +44,9 @@ GIT_TIMEOUT=30
 # itself failing (offline, DNS, timeout). Only "the branch is gone" may rewrite the user's
 # stored choice, or a laptop that is briefly offline silently moves itself to main.
 ls_status=0
-timeout ${GIT_TIMEOUT} git ls-remote --exit-code --heads https://github.com/caelestia-kde/caelestia.git "$BRANCH" >/dev/null 2>&1 || ls_status=$?
+timeout ${GIT_TIMEOUT} git ls-remote --exit-code --heads https://github.com/mmerchin/caelestia-kde.git "$BRANCH" >/dev/null 2>&1 || ls_status=$?
 if [ "$ls_status" -eq 2 ]; then
-    echo "[WARN] Branch '$BRANCH' does not exist on the remote; falling back to main." >&2
+    echo "[WARN] '$BRANCH' dalı uzak depoda yok; main dalına dönülüyor." >&2
     BRANCH="main"
     if command -v update_state_set_branch >/dev/null 2>&1; then
         update_state_set_branch "$STATE_CONFIG" "$BRANCH" || true
@@ -66,8 +66,10 @@ REPO="$HOME/.cache/caelestia-kde/upstream.git"
 
 if [ -n "$_localCommit" ]; then
     if [ ! -d "$REPO" ]; then
-        timeout ${GIT_TIMEOUT} git clone --bare --filter=blob:none https://github.com/caelestia-kde/caelestia.git "$REPO" >/dev/null 2>&1 || true
+        timeout ${GIT_TIMEOUT} git clone --bare --filter=blob:none https://github.com/mmerchin/caelestia-kde.git "$REPO" >/dev/null 2>&1 || true
     else
+        # A cache cloned before the fork switch still points at the old upstream.
+        git -C "$REPO" remote set-url origin https://github.com/mmerchin/caelestia-kde.git >/dev/null 2>&1 || true
         timeout ${GIT_TIMEOUT} git -C "$REPO" fetch --force origin "$BRANCH:$BRANCH" >/dev/null 2>&1 || true
     fi
 
@@ -116,17 +118,17 @@ if [ -f "$CACHE_FILE" ]; then
 fi
 
 if [ "$CAELESTIA_PENDING" -gt "${OLD_C:-0}" ] || [ "$SYSTEM_PENDING" -gt "${OLD_S:-0}" ]; then
-    TITLE="System Update Available"
+    TITLE="Sistem Güncellemesi Var"
     BODY=""
 
     if [ "$CAELESTIA_PENDING" -gt 0 ] && [ "$SYSTEM_PENDING" -gt 0 ]; then
-        TITLE="System & UI Updates Available"
-        BODY="$CAELESTIA_PENDING UI commits and $SYSTEM_PENDING system packages."
+        TITLE="Sistem ve Arayüz Güncellemeleri Var"
+        BODY="$CAELESTIA_PENDING arayüz commit’i ve $SYSTEM_PENDING sistem paketi."
     elif [ "$CAELESTIA_PENDING" -gt 0 ]; then
-        TITLE="Caelestia Update Available"
-        BODY="$CAELESTIA_PENDING new commits on $BRANCH branch."
+        TITLE="Caelestia Güncellemesi Var"
+        BODY="$BRANCH dalında $CAELESTIA_PENDING yeni commit."
     elif [ "$SYSTEM_PENDING" -gt 0 ]; then
-        BODY="$SYSTEM_PENDING new system packages."
+        BODY="$SYSTEM_PENDING yeni sistem paketi."
     fi
 
     if [ -n "$BODY" ]; then
@@ -143,7 +145,7 @@ if [ "$CAELESTIA_PENDING" -gt "${OLD_C:-0}" ] || [ "$SYSTEM_PENDING" -gt "${OLD_
             NOTIF_ARGS+=( -r "$LAST_ID" )
         fi
 
-        NOTIF_ARGS+=( -A "run=Install Updates" -A "close=Close" )
+        NOTIF_ARGS+=( -A "run=Güncellemeleri Kur" -A "close=Kapat" )
 
         # -w blocks until an action is clicked or the toast is dismissed, and prints the key.
         NOTIF_OUT=$(notify-send "${NOTIF_ARGS[@]}" "$TITLE" "$BODY")

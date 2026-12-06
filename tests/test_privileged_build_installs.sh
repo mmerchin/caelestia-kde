@@ -362,7 +362,7 @@ test_upstream_installer_scripts_are_not_piped_straight_into_a_shell() {
         if grep -qE '\|[[:space:]]*(sudo[[:space:]]+)?(ba)?sh([[:space:]]|$)' "$REPO_ROOT/$file"; then
             fail "$file pipes an installer straight into a shell"
         fi
-        assert_file_contains "$REPO_ROOT/$file" 'installer SHA-256' \
+        assert_file_contains "$REPO_ROOT/$file" 'kurulum betiği SHA-256' \
             "the hash of what ran has to reach the log"
     done
 }

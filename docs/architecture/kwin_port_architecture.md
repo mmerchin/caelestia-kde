@@ -1,36 +1,36 @@
-# KWin port architecture
+# KWin uyarlaması mimarisi
 
-The C++ plugin behind the shell's KWin integration, and the API it exposes to QML.
+Kabuğun KWin entegrasyonunun arkasındaki C++ eklentisi ve QML'e açtığı API.
 
-![The Caelestia shell](../../assets/shell-screenshot.png)
+![Caelestia kabuğu](../../assets/shell-screenshot.png)
 
-## Why the plugin exists
+## Eklenti neden var
 
-The port began with a "fake Hyprland" layer: a KWin script that pushed window data over D-Bus, a Python daemon that listened, and a mock `hyprctl` that returned Hyprland-shaped JSON. Every window operation crossed two process boundaries, and the shell saw little of KDE's own API.
+Uyarlama "sahte Hyprland" katmanıyla başladı: pencere verisini D-Bus üzerinden gönderen bir KWin betiği, onu dinleyen bir Python art alan süreci ve Hyprland biçiminde JSON döndüren taklit bir `hyprctl`. Her pencere işlemi iki süreç sınırını geçiyordu ve kabuk KDE'nin kendi API'sinin çok azını görüyordu.
 
-An interim version dropped the daemon and ran `qdbus6` through `QProcess` to inject temporary KWin scripts. That removed one hop, but window state still arrived over D-Bus and depended on external processes.
+Ara bir sürüm art alan sürecini bıraktı ve geçici KWin betikleri yüklemek için `qdbus6` komutunu `QProcess` üzerinden çalıştırdı. Bu bir adımı kaldırdı, ama pencere durumu yine D-Bus üzerinden geliyor ve dış süreçlere bağlı kalıyordu.
 
-The current plugin talks to KWin and Wayland in-process:
+Bugünkü eklenti KWin ve Wayland ile aynı süreç içinde konuşur:
 
-- `KWinActiveWindowBridge` binds the `plasma-window-management` Wayland protocol through `PlasmaWindows`. It tracks the active window, the global window list and window states without D-Bus round trips or script injection.
-- `KWinWorkspaceState` reads the virtual desktop manager over D-Bus and follows trackpad swipes through a `QLocalSocket` server (`caelestia-workspace-tracker`).
-- `GlobalShortcut` registers system-wide keys with `kglobalaccel` from C++.
+- `KWinActiveWindowBridge`, `plasma-window-management` Wayland protokolünü `PlasmaWindows` aracılığıyla bağlar. Etkin pencereyi, genel pencere listesini ve pencere durumlarını D-Bus gidiş dönüşleri ya da betik yüklemesi olmadan izler.
+- `KWinWorkspaceState`, sanal masaüstü yöneticisini D-Bus üzerinden okur ve dokunmatik yüzey kaydırmalarını bir `QLocalSocket` sunucusu (`caelestia-workspace-tracker`) aracılığıyla izler.
+- `GlobalShortcut`, sistem genelindeki tuşları C++'tan `kglobalaccel` ile kaydeder.
 
 ## QML API
 
-The C++ singletons below are exposed to QML as `Caelestia.*`.
+Aşağıdaki C++ tekilleri QML'e `Caelestia.*` olarak açılır.
 
 ### KWinActiveWindowBridge
 
-Real-time window, monitor and window-list state from Plasma Window Management.
+Plasma Window Management'tan gerçek zamanlı pencere, ekran ve pencere listesi durumu.
 
-Properties:
+Özellikler:
 
-- `activeWindow` (`QVariantMap`): the focused window. Fields: `address` (string UUID), `title`, `class` (app id), `fullscreen`, `maximized`.
-- `activeOutputName` (`QString`): the output the active window is on.
-- `windowList` (`QVariantList`): every window. Each map carries `address`, `title`, `class`, `floating`, `fullscreen`, `x`, `y`, `width`, `height`.
+- `activeWindow` (`QVariantMap`): odaktaki pencere. Alanlar: `address` (dize UUID), `title`, `class` (uygulama kimliği), `fullscreen`, `maximized`.
+- `activeOutputName` (`QString`): etkin pencerenin bulunduğu çıkış.
+- `windowList` (`QVariantList`): tüm pencereler. Her eşlem `address`, `title`, `class`, `floating`, `fullscreen`, `x`, `y`, `width`, `height` taşır.
 
-Methods:
+Yöntemler:
 
 - `focusWindow(address)`
 - `closeWindow(address)`
@@ -39,48 +39,48 @@ Methods:
 - `setMaximized(address, maximized)`
 - `setFullscreen(address, fullscreen)`
 - `raiseWindow(address)`
-- `setWindowProperty(address, property, enable)`: toggles legacy states.
-- `setWindowDesktop(address, desktopId)`: `-1` for the current desktop, `-2` for all.
+- `setWindowProperty(address, property, enable)`: eski durumları açıp kapatır.
+- `setWindowDesktop(address, desktopId)`: geçerli masaüstü için `-1`, tümü için `-2`.
 - `setActiveOutputName(outputName)`
-- `refreshWindows()`: kept for backward compatibility.
+- `refreshWindows()`: geriye dönük uyumluluk için tutulur.
 
 ### KWinWorkspaceState
 
-Virtual desktops and trackpad swipe state.
+Sanal masaüstleri ve dokunmatik yüzey kaydırma durumu.
 
-Properties:
+Özellikler:
 
-- `activeId` (`int`): the active desktop, 1-based.
-- `workspaces` (`QVariantList`): each map carries `id` (string UUID), `name`, `index` (1-based) and `active`.
-- `swipeOffset` (`double`): the fractional offset of a swipe in progress, for animations.
+- `activeId` (`int`): etkin masaüstü, 1'den başlar.
+- `workspaces` (`QVariantList`): her eşlem `id` (dize UUID), `name`, `index` (1'den başlar) ve `active` taşır.
+- `swipeOffset` (`double`): animasyonlar için, süren bir kaydırmanın kesirli kayması.
 
-Methods:
+Yöntemler:
 
-- `switchTo(id)`: accepts a UUID, an id or a name.
+- `switchTo(id)`: bir UUID, bir kimlik ya da bir ad kabul eder.
 - `createWorkspace(name = "")`
 - `removeWorkspace(id)`
-- `setDesktop(desktopId)`: 1-based index.
-- `nextDesktop()` / `previousDesktop()`: wrap at the ends.
+- `setDesktop(desktopId)`: 1'den başlayan indeks.
+- `nextDesktop()` / `previousDesktop()`: uçlarda başa sarar.
 
 ### GlobalShortcut
 
-Registers a shortcut through `kglobalaccel`.
+Bir kısayolu `kglobalaccel` aracılığıyla kaydeder.
 
-Properties: `name`, `key` (semicolon-separated multi-key), `description`.
-Signal: `activated()`.
+Özellikler: `name`, `key` (noktalı virgülle ayrılmış çoklu tuş), `description`.
+Sinyal: `activated()`.
 
-### KeybindsModel and GlobalShortcutDispatcher
+### KeybindsModel ve GlobalShortcutDispatcher
 
-- `GlobalShortcutDispatcher` relays signals between instances and keeps the collision index (`key → friendly label`), backed by `stolen-shortcuts.json`.
-- `KeybindsModel` is a `QAbstractListModel` that loads defaults, merges overrides from `${XDG_CONFIG_HOME:-~/.config}/caelestia/keybinds.json`, and drives the Nexus shortcut manager.
+- `GlobalShortcutDispatcher`, örnekler arasında sinyalleri aktarır ve `stolen-shortcuts.json` ile desteklenen çakışma dizinini (`tuş → okunur etiket`) tutar.
+- `KeybindsModel`, varsayılanları yükleyen, `${XDG_CONFIG_HOME:-~/.config}/caelestia/keybinds.json` dosyasındaki geçersiz kılmaları birleştiren ve Nexus kısayol yöneticisini yürüten bir `QAbstractListModel` sınıfıdır.
 
-Full detail on stealing, conflicts, crash recovery, the diff-based update and the Nexus UI is in [`shortcut_architecture.md`](shortcut_architecture.md).
+Devralma, çakışmalar, çökme kurtarma, farka dayalı güncelleme ve Nexus arayüzüyle ilgili tüm ayrıntılar [`shortcut_architecture.md`](shortcut_architecture.md) belgesindedir.
 
-## How shortcuts load
+## Kısayollar nasıl yüklenir
 
-`Shortcuts.qml` under `shell/modules/` declares every built-in shortcut through the `CustomShortcut` wrapper in `shell/components/misc/`. The wrapper checks the environment at startup:
+`shell/modules/` altındaki `Shortcuts.qml`, yerleşik her kısayolu `shell/components/misc/` içindeki `CustomShortcut` sarmalayıcısıyla tanımlar. Sarmalayıcı başlangıçta ortamı denetler:
 
-- Hyprland loads `Quickshell.Hyprland.GlobalShortcut`, with bindings from `hyprland.conf`.
-- KWin loads `Caelestia.GlobalShortcut`, which registers with KDE's global shortcut daemon.
+- Hyprland'de `Quickshell.Hyprland.GlobalShortcut` yüklenir; bağlamalar `hyprland.conf` dosyasından gelir.
+- KWin'de `Caelestia.GlobalShortcut` yüklenir; bu da KDE'nin genel kısayol hizmetine kaydolur.
 
-See [`shortcut_architecture.md`](shortcut_architecture.md) for the loading pipeline and the override file.
+Yükleme hattı ve geçersiz kılma dosyası için [`shortcut_architecture.md`](shortcut_architecture.md) belgesine bakın.

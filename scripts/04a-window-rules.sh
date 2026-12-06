@@ -61,11 +61,11 @@ apply_rule_group() {
     RULE_FAILURES=$((RULE_FAILURES + failed))
 
     if (( failed > 0 )); then
-        warn "$failed of $((written + failed)) key(s) for $label could not be written."
+        warn "$label için $((written + failed)) anahtarın $failed tanesi yazılamadı."
     elif (( written > 0 )); then
-        ok "Applied $label."
+        ok "Uygulandı: $label."
     else
-        skip "$label already in place."
+        skip "$label zaten uygulanmış."
     fi
 }
 
@@ -153,12 +153,12 @@ build_rule_index() {
 
 echo
 echo ""
-info "Applying KWin window rules"
+info "KWin pencere kuralları uygulanıyor"
 echo ""
 
 if [[ "${APPLY_WINDOW_RULES:-true}" == "true" ]]; then
     if ! command -v kwriteconfig6 >/dev/null 2>&1; then
-        warn "kwriteconfig6 not found - skipping window rules."
+        warn "kwriteconfig6 bulunamadı - pencere kuralları atlanıyor."
         exit 0
     fi
 
@@ -172,8 +172,8 @@ if [[ "${APPLY_WINDOW_RULES:-true}" == "true" ]]; then
     # window: it visibly lightens over a bright wallpaper. They stay opaque instead.
     # This rule heads the list because the catch-all below sets the same keys and the
     # first matching rule wins, so an exemption written after it would never be reached.
-    apply_rule_group "caelestia-shell-opacity" "opaque shell windows" \
-        Description "Caelestia: keep the shell's own windows opaque" \
+    apply_rule_group "caelestia-shell-opacity" "opak kabuk pencereleri" \
+        Description "Caelestia: kabuğun kendi pencereleri opak kalsın" \
         types 33 \
         wmclass quickshell \
         wmclassmatch 2 \
@@ -184,8 +184,8 @@ if [[ "${APPLY_WINDOW_RULES:-true}" == "true" ]]; then
     # or normal window (types=1) with a black background. Force it completely
     # transparent, uncentered (placement=0), below other windows, and stripped
     # from taskbar/switchers so it cannot show as a black box.
-    apply_rule_group "caelestia-xwaylandvideobridge" "hide xwaylandvideobridge" \
-        Description "Caelestia: hide xwaylandvideobridge" \
+    apply_rule_group "caelestia-xwaylandvideobridge" "xwaylandvideobridge gizleme" \
+        Description "Caelestia: xwaylandvideobridge gizlensin" \
         wmclass "xwaylandvideobridge" \
         wmclassmatch 2 \
         opacityactive 0 \
@@ -207,8 +207,8 @@ if [[ "${APPLY_WINDOW_RULES:-true}" == "true" ]]; then
 
     # No types key here: picture-in-picture windows are Normal or Dialog depending
     # on the app, and the title regex is specific enough on its own.
-    apply_rule_group "caelestia-pip" "picture-in-picture pin" \
-        Description "Caelestia: pin picture-in-picture" \
+    apply_rule_group "caelestia-pip" "resim içinde resim sabitleme" \
+        Description "Caelestia: resim içinde resim üstte sabitlensin" \
         title "Picture(-| )in(-| )[Pp]icture" \
         titlematch 3 \
         above true \
@@ -216,15 +216,15 @@ if [[ "${APPLY_WINDOW_RULES:-true}" == "true" ]]; then
 
     # The rule placement is a bare integer, 5 being PlacementCentered; the global
     # [Windows] Placement key in kwinrc is a string, this one is not.
-    apply_rule_group "caelestia-dialogs" "dialog centering" \
-        Description "Caelestia: center dialogs" \
+    apply_rule_group "caelestia-dialogs" "iletişim kutularını ortalama" \
+        Description "Caelestia: iletişim kutuları ortalansın" \
         types 32 \
         placement 5 \
         placementrule 2
 
     # types=33 is Normal|Dialog, so panels, tooltips and the OSD keep full opacity.
-    apply_rule_group "caelestia-opacity" "window opacity" \
-        Description "Caelestia: window opacity" \
+    apply_rule_group "caelestia-opacity" "pencere saydamlığı" \
+        Description "Caelestia: pencere saydamlığı" \
         types 33 \
         opacityinactive "$WINDOW_OPACITY" \
         opacityinactiverule 2
@@ -234,7 +234,7 @@ if [[ "${APPLY_WINDOW_RULES:-true}" == "true" ]]; then
     build_rule_index \
         "$(kreadconfig6 --file "$RULES_FILE" --group General --key rules 2>/dev/null || true)" \
         "$(list_rule_groups "$RULES_PATH")"
-    apply_rule_group "General" "the rule index" \
+    apply_rule_group "General" "kural dizini" \
         rules "$RULE_INDEX" \
         count "$RULE_INDEX_COUNT"
 
@@ -244,17 +244,17 @@ if [[ "${APPLY_WINDOW_RULES:-true}" == "true" ]]; then
     if command -v qdbus6 >/dev/null 2>&1; then
         qdbus6 org.kde.KWin /KWin reconfigure 2>/dev/null || true
     else
-        warn "qdbus6 not found - KWin picks the rules up on its next restart."
+        warn "qdbus6 bulunamadı - KWin kuralları bir sonraki yeniden başlatmada alacak."
     fi
 
     if (( RULE_FAILURES > 0 )); then
-        warn "Window rules not fully applied: $RULE_FAILURES key(s) rejected, $RULE_WRITES written."
+        warn "Pencere kuralları tam uygulanamadı: $RULE_FAILURES anahtar reddedildi, $RULE_WRITES anahtar yazıldı."
     elif (( RULE_WRITES > 0 )); then
-        ok "Window rules applied."
+        ok "Pencere kuralları uygulandı."
     else
-        skip "Window rules already in place."
+        skip "Pencere kuralları zaten uygulanmış."
     fi
-    info "Rule index names $RULE_INDEX_COUNT group(s)."
+    info "Kural dizini $RULE_INDEX_COUNT grup içeriyor."
 else
-    skip "Skipping window rules"
+    skip "Pencere kuralları atlanıyor"
 fi

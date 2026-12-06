@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/caelestia.svg" width="80" alt="Caelestia logo" />
+<img src="assets/caelestia.svg" width="80" alt="Caelestia logosu" />
 
 # caelestia-kde
 
@@ -8,142 +8,140 @@
 [![Fedora](https://img.shields.io/badge/Fedora-51A2DA?logo=fedora&logoColor=white&style=for-the-badge&labelColor=101418)](https://fedoraproject.org)
 [![Ubuntu](https://img.shields.io/badge/Ubuntu-E95420?logo=ubuntu&logoColor=white&style=for-the-badge&labelColor=101418)](https://ubuntu.com)
 [![KDE Plasma](https://img.shields.io/badge/Plasma_6-1D99F3?logo=kde&logoColor=white&style=for-the-badge&labelColor=101418)](https://kde.org/plasma-desktop)
-[![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-9bd0cc?style=for-the-badge&labelColor=101418)](LICENSE)
-
-[![Discord](https://img.shields.io/badge/Discord-5865F2?logo=discord&logoColor=white&style=for-the-badge&labelColor=101418)](https://discord.gg/qTkpHrHp5H)
+[![Lisans: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-9bd0cc?style=for-the-badge&labelColor=101418)](LICENSE)
 
 </div>
 
-<!-- markdownlint-disable-next-line MD034 -- a bare URL is what GitHub turns into an inline video player -->
-https://github.com/user-attachments/assets/38b24e7f-fdd9-43db-872b-8c0ac23a44fd
-
 > [!NOTE]
-> This repo is the KDE Plasma port of [`caelestia-dots/shell`](https://github.com/caelestia-dots/shell).
-> For the original
-> Hyprland dotfiles, see [`caelestia-dots/caelestia`](https://github.com/caelestia-dots/caelestia).
+> Bu depo, [`caelestia-kde/caelestia`](https://github.com/caelestia-kde/caelestia) projesinin
+> bir çatalıdır. Üst projeden farkları:
+>
+> - Döşeme için Krohnkite yerine Krohnkite çatalı olan
+>   [Plasmyr](https://github.com/mmerchin/hyprkite) kullanılır.
+> - Arayüz ve kurulum varsayılan olarak Türkçedir.
+> - Görseller ve duvar kâğıtları figürsüzdür: varsayılan duvar kâğıtları,
+>   [dharmx/walls](https://github.com/dharmx/walls) içinden insan ya da hayvan figürü
+>   içermeyen 29 seçmedir ve listesi [`src/wallpapers/figursuz.txt`](src/wallpapers/figursuz.txt)
+>   dosyasındadır.
+>
+> caelestia-kde, [`caelestia-dots/shell`](https://github.com/caelestia-dots/shell) kabuğunun
+> KDE Plasma uyarlamasıdır. Özgün Hyprland yapılandırma dosyaları için
+> [`caelestia-dots/caelestia`](https://github.com/caelestia-dots/caelestia) deposuna bakın.
 
-> Please do not contact the official Caelestia hyprland developers with questions regarding this KDE port.
+> Bu çatalla ilgili sorularınızı lütfen ne resmî Caelestia Hyprland geliştiricilerine ne de
+> üst projeye iletin; [bu çatalın GitHub sorunlarına](https://github.com/mmerchin/caelestia-kde/issues)
+> yazın.
 
+## Kurulum
 
-> [!TIP]
-> Questions, setups, or want to contribute? Join the [Discord](https://discord.gg/qTkpHrHp5H).
-
-## Installation
-
-**Requirements:** Arch-based, Fedora, or Debian/Ubuntu - KDE Plasma 6 on Wayland, Qt 6.9+
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/caelestia-kde/caelestia/main/install.sh | sh
-```
-
-### Updating
-
-- **Installer TUI:** run the installer and choose *Update*
-- **GUI:** Nexus -> Updates -> select branch -> Install Updates
-- **CLI:** `bash update.sh` and choose `main` (stable) or `dev` (bleeding edge)
-
-Shell settings are preserved across updates.
-
-### Uninstalling
-
-Open *Settings*, go to the *About* page, and choose *Uninstall Caelestia*. That opens
-the uninstaller in a terminal, where it asks for confirmation of its own.
-
-You can also choose *Uninstall* from the installer TUI, or run the script from the
-checkout directly:
+**Gereksinimler:** Arch tabanlı, Fedora ya da Debian/Ubuntu - Wayland üzerinde KDE Plasma 6, Qt 6.9+
 
 ```bash
-bash ./uninstall.sh      # or: bash install.sh --uninstall
+curl -fsSL https://raw.githubusercontent.com/mmerchin/caelestia-kde/main/install.sh | sh
 ```
 
-A packaged install has no script to run: the row names the package manager's command
-instead.
+### Güncelleme
 
-## Keybinds
+- **Kurulum TUI'si:** kurulum programını çalıştırıp *Güncelle*'yi seçin
+- **Grafik arayüz:** Nexus -> Güncellemeler -> dalı seçin -> Güncellemeleri Kur
+- **Komut satırı:** `bash update.sh` komutunu çalıştırıp `main` (kararlı) ya da `dev` (en yeni) dalını seçin
 
-| Shortcut | Action |
+Kabuk ayarları güncellemeler boyunca korunur.
+
+### Kaldırma
+
+*Ayarlar*'ı açın, *Hakkında* sayfasına gidin ve *Caelestia'yı Kaldır*'ı seçin. Bu, kaldırma
+programını bir uçbirimde açar; program orada ayrıca onay ister.
+
+Kurulum TUI'sinden *Kaldır*'ı da seçebilir ya da betiği doğrudan depo klonundan
+çalıştırabilirsiniz:
+
+```bash
+bash ./uninstall.sh      # ya da: bash install.sh --uninstall
+```
+
+Paketten yapılan kurulumda çalıştırılacak bir betik yoktur: o satır bunun yerine paket
+yöneticisinin komutunu gösterir.
+
+## Kısayollar
+
+| Kısayol | Eylem |
 | --- | --- |
-| `Meta` | App launcher |
-| `Meta + /` | Keybind cheatsheet |
-| `Meta + X` | Wallpaper Switcher |
-| `Meta + Enter` | Terminal |
-| `Meta + Tab` | Overview |
-| `Meta + 1-5` | Switch workspace |
-| `Meta + B` | Notification sidebar |
-| `Meta + V` | Clipboard history |
-| `Meta + Shift + S` | Screenshot |
+| `Meta` | Uygulama başlatıcı |
+| `Meta + /` | Kısayol kopya kâğıdı |
+| `Meta + X` | Duvar kâğıdı seçici |
+| `Meta + Enter` | Uçbirim |
+| `Meta + Tab` | Genel bakış |
+| `Meta + 1-5` | Çalışma alanı değiştir |
+| `Meta + B` | Bildirim kenar çubuğu |
+| `Meta + V` | Pano geçmişi |
+| `Meta + Shift + S` | Ekran görüntüsü |
 | `Meta + Shift + A` | Google Lens |
-| `Meta + Shift + D` | Text recognition |
-| `Meta + Ctrl + S` | Screen recorder |
-| `Meta + Shift + C` | Color picker |
-| `Meta + Shift + V` | Emoji selector |
+| `Meta + Shift + D` | Metin tanıma |
+| `Meta + Ctrl + S` | Ekran kaydedici |
+| `Meta + Shift + C` | Renk seçici |
+| `Meta + Shift + V` | Emoji seçici |
 
-## Configuring
+## Yapılandırma
 
-Open Nexus (`Meta`, then `>Settings`).
+Nexus'u açın (`Meta`, ardından `>Ayarlar`).
 
-- Appearance: wallpaper, colors, fonts, and the wallpaper slideshow
-- Panels: every bar element, dashboard, launcher, sidebar and overview
-- Desktop: window rules, the context menu, Plasmyr tiling
-- Shortcuts: rebind any built-in shortcut, or add a command shortcut
-- Plugins: browse the store, or install a plugin you built yourself
+- Görünüm: duvar kâğıdı, renkler, yazı tipleri ve duvar kâğıdı slayt gösterisi
+- Paneller: çubuğun her öğesi, gösterge paneli, başlatıcı, kenar çubuğu ve genel bakış
+- Masaüstü: pencere kuralları, sağ tık menüsü, Plasmyr döşemesi
+- Kısayollar: yerleşik her kısayolu yeniden atayın ya da komut kısayolu ekleyin
+- Eklentiler: mağazaya göz atın ya da kendi derlediğiniz bir eklentiyi kurun
 
-Set the wallpaper from Appearance. The stock KDE wallpaper manager does not drive
-the color scheme, so using it leaves the shell on stale colors.
+Duvar kâğıdını Görünüm'den ayarlayın. KDE'nin kendi duvar kâğıdı yöneticisi renk şemasını
+yönetmez; onu kullanırsanız kabuk eski renklerde kalır.
 
-Settings are written to `~/.config/caelestia/shell.json`.
+Ayarlar `~/.config/caelestia/shell.json` dosyasına yazılır.
 
-## Troubleshooting
+## Sorun giderme
 
-| Problem | Fix |
+| Sorun | Çözüm |
 | --- | --- |
-| Widgets not appearing | Log out and back in, or run `caelestia shell -d` |
-| Colors not applying | Run `caelestia scheme set -n dynamic`, or `caelestia wallpaper -f <image>`. See [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md#34-colors-not-applying) |
-| Install failed mid-way | Re-run `bash ./scripts/setup.sh` |
-| Full reset needed | See [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) |
+| Bileşenler görünmüyor | Oturumu kapatıp yeniden açın ya da `caelestia shell -d` çalıştırın |
+| Renkler uygulanmıyor | `caelestia scheme set -n dynamic` ya da `caelestia wallpaper -f <görsel>` çalıştırın. Bkz. [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md#34-colors-not-applying) |
+| Kurulum yarıda kaldı | `bash ./scripts/setup.sh` komutunu yeniden çalıştırın |
+| Tam sıfırlama gerekiyor | Bkz. [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) |
 
-For detailed logs, enable Debug Mode in Nexus -> About -> Advanced, then run
-`caelestia shell -l`. Bug reports and questions go to
-[GitHub Issues](https://github.com/caelestia-kde/caelestia/issues).
+Ayrıntılı günlükler için Nexus -> Hakkında -> Gelişmiş altından Hata Ayıklama Kipi'ni açın,
+ardından `caelestia shell -l` çalıştırın. Hata bildirimleri ve sorular
+[GitHub sorunlarına](https://github.com/mmerchin/caelestia-kde/issues) gider.
 
-## Repository layout
+## Depo düzeni
 
 ```
-installer/     TUI installer and the per-distro package lists
-  tui/         C++ TUI source and its CMakeLists
+installer/     TUI kurulum programı ve dağıtıma özel paket listeleri
+  tui/         C++ TUI kaynağı ve CMakeLists dosyası
   data/        menu.json, theme.json, tui.version
-  distro/      per-distro package installation (arch, debian, fedora)
-scripts/       install/update pipeline: the numbered steps and their shared lib/
-src/           files copied onto the system, plus the vendored submodules
-shell/         the QML shell and its C++ QML plugin
-docs/          guides, plus design notes under docs/architecture/
-tests/         bash tests for the step-script helpers
-tools/         repo maintenance scripts, never shipped
-assets/        the logo and screenshots used by the docs
-.github/       workflows, issue and PR templates, CI checks
+  distro/      dağıtıma özel paket kurulumu (arch, debian, fedora)
+scripts/       kurulum/güncelleme hattı: numaralı adımlar ve ortak lib/
+src/           sisteme kopyalanan dosyalar ve gömülü alt modüller
+shell/         QML kabuğu ve C++ QML eklentisi
+docs/          kılavuzlar ve docs/architecture/ altındaki tasarım notları
+tests/         adım betiği yardımcıları için bash testleri
+tools/         depo bakım betikleri, hiçbir zaman dağıtılmaz
+assets/        belgelerde kullanılan logo ve ekran görüntüleri
+.github/       iş akışları, sorun ve PR şablonları, CI denetimleri
 ```
 
-<a href="https://www.star-history.com/?repos=caelestia-kde%2Fcaelestia&type=date&legend=top-left">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=caelestia-kde/caelestia&type=date&theme=dark&legend=top-left&sealed_token=NFI4jXcoZAI26MlGX2jEasHMRd1PIS09clm_CVDS7SFGajH3wiHlN72P8WzuOQT2k2F71ZOCGl_xoy8eVpWlWtA0ACY3koK0NIS1-vLecN0vbvYgrZDN9kp8sQn7NT2xPNeilgrmzYWTzgdQYgskaDMGophAKmy6r6LUfQj8iFjy-Gunuqnte3EY14fX" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=caelestia-kde/caelestia&type=date&legend=top-left&sealed_token=NFI4jXcoZAI26MlGX2jEasHMRd1PIS09clm_CVDS7SFGajH3wiHlN72P8WzuOQT2k2F71ZOCGl_xoy8eVpWlWtA0ACY3koK0NIS1-vLecN0vbvYgrZDN9kp8sQn7NT2xPNeilgrmzYWTzgdQYgskaDMGophAKmy6r6LUfQj8iFjy-Gunuqnte3EY14fX" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=caelestia-kde/caelestia&type=date&legend=top-left&sealed_token=NFI4jXcoZAI26MlGX2jEasHMRd1PIS09clm_CVDS7SFGajH3wiHlN72P8WzuOQT2k2F71ZOCGl_xoy8eVpWlWtA0ACY3koK0NIS1-vLecN0vbvYgrZDN9kp8sQn7NT2xPNeilgrmzYWTzgdQYgskaDMGophAKmy6r6LUfQj8iFjy-Gunuqnte3EY14fX" />
- </picture>
-</a>
+## Emeği geçenler
 
-## Credits
-
-- [caelestia-dots/shell](https://github.com/caelestia-dots/shell) and the [Caelestia dotfiles](https://github.com/caelestia-dots/caelestia) by [@soramanew](https://github.com/soramanew) - the design language, shell and dotfiles this port is built on
-- [ladybug-me](https://github.com/ladybug-me) - KDE port lead
-- [0xSolanaceae](https://github.com/0xSolanaceae) - Head maintainer
+- [@soramanew](https://github.com/soramanew) tarafından geliştirilen [caelestia-dots/shell](https://github.com/caelestia-dots/shell) ve [Caelestia yapılandırma dosyaları](https://github.com/caelestia-dots/caelestia) - bu uyarlamanın üzerine kurulduğu tasarım dili, kabuk ve yapılandırma dosyaları
+- [caelestia-kde/caelestia](https://github.com/caelestia-kde/caelestia) - bu çatalın dayandığı KDE uyarlaması
+- [ladybug-me](https://github.com/ladybug-me) - KDE uyarlamasının öncüsü
+- [0xSolanaceae](https://github.com/0xSolanaceae) - Baş bakımcı
 - [Bali10050](https://github.com/Bali10050/Darkly) - Darkly Qt
 - [wrymt](https://github.com/wrymt/darkly-gtk) - Darkly GTK
-- [Haidir](https://bitbucket.org/dirn-typo/yet-another-monochrome-icon-set) - icon set
+- [Haidir](https://bitbucket.org/dirn-typo/yet-another-monochrome-icon-set) - simge seti
 - [liixini](https://github.com/liixini/skwd-wall) - skwd-wall
 - [luisbocanegra](https://github.com/luisbocanegra/plasma-audio-visualizer) - plasma-audio-visualizer
-- [dim-ghub](https://github.com/dim-ghub/caelestia-shell) - v2.0.0 features
-- [dharmx](https://github.com/dharmx/walls) - default wallpapers
+- [dim-ghub](https://github.com/dim-ghub/caelestia-shell) - v2.0.0 özellikleri
+- [dharmx](https://github.com/dharmx/walls) - varsayılan duvar kâğıtları
+- [Krohnkite](https://codeberg.org/anametologin/Krohnkite) - Plasmyr'in dayandığı döşeme betiği
 
-## License
+## Lisans
 
-GPL-3.0-or-later - see [LICENSE](LICENSE).
+GPL-3.0-or-later - bkz. [LICENSE](LICENSE).

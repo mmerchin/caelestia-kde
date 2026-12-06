@@ -126,7 +126,7 @@ test_help_lists_the_commands() {
 
     run_cli help
     assert_status 0 "$RUN_STATUS" "help should succeed"
-    assert_contains "$RUN_OUTPUT" "Usage: caelestia" "help shows a usage line"
+    assert_contains "$RUN_OUTPUT" "Kullanım: caelestia" "help shows a usage line"
 
     local command
     for command in shell install update login-screen wallpaper scheme screenshot record version; do
@@ -135,15 +135,15 @@ test_help_lists_the_commands() {
 
     run_cli
     assert_status 0 "$RUN_STATUS" "no arguments should print the help and succeed"
-    assert_contains "$RUN_OUTPUT" "Usage: caelestia" "no arguments prints the usage"
+    assert_contains "$RUN_OUTPUT" "Kullanım: caelestia" "no arguments prints the usage"
 
     run_cli shell -h
     assert_status 0 "$RUN_STATUS" "shell -h should succeed"
-    assert_contains "$RUN_OUTPUT" "Usage: caelestia shell" "shell -h shows its own usage"
+    assert_contains "$RUN_OUTPUT" "Kullanım: caelestia shell" "shell -h shows its own usage"
 
     run_cli login-screen -h
     assert_status 0 "$RUN_STATUS" "login-screen -h should succeed"
-    assert_contains "$RUN_OUTPUT" "Usage: caelestia login-screen" "login-screen -h shows its own usage"
+    assert_contains "$RUN_OUTPUT" "Kullanım: caelestia login-screen" "login-screen -h shows its own usage"
 }
 
 test_unknown_command_and_option_are_rejected() {
@@ -151,18 +151,18 @@ test_unknown_command_and_option_are_rejected() {
 
     run_cli frobnicate
     assert_status 2 "$RUN_STATUS" "an unknown command should exit 2"
-    assert_contains "$RUN_OUTPUT" "unknown command: frobnicate" "the unknown command is named"
+    assert_contains "$RUN_OUTPUT" "bilinmeyen komut: frobnicate" "the unknown command is named"
 
     run_cli shell --nonsense
     assert_status 2 "$RUN_STATUS" "an unknown shell option should exit 2"
-    assert_contains "$RUN_OUTPUT" "unknown option for shell: --nonsense" "the option is named"
+    assert_contains "$RUN_OUTPUT" "shell için bilinmeyen seçenek: --nonsense" "the option is named"
 
     run_cli screenshot --nonsense
     assert_status 2 "$RUN_STATUS" "an unknown screenshot option should exit 2"
 
     run_cli login-screen --nonsense
     assert_status 2 "$RUN_STATUS" "an unknown login-screen option should exit 2"
-    assert_contains "$RUN_OUTPUT" "unknown option for login-screen: --nonsense" "the option is named"
+    assert_contains "$RUN_OUTPUT" "login-screen için bilinmeyen seçenek: --nonsense" "the option is named"
 }
 
 test_install_with_nothing_to_install_from_explains_itself() {
@@ -176,7 +176,7 @@ test_install_with_nothing_to_install_from_explains_itself() {
     RUN_STATUS=$?
 
     assert_status 1 "$RUN_STATUS" "install with nothing to install from should fail"
-    assert_contains "$RUN_OUTPUT" "no installer scripts found" "what is missing is named"
+    assert_contains "$RUN_OUTPUT" "kurulum betiği bulunamadı" "what is missing is named"
     assert_contains "$RUN_OUTPUT" "/usr/share/caelestia" "and where a package keeps it"
 }
 

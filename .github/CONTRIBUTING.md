@@ -1,142 +1,147 @@
-# Contributing to Caelestia
+# Caelestia'ya katkıda bulunmak
 
-We're glad you're here! This guide covers everything you need to start contributing.
+Burada olmanıza sevindik! Bu kılavuz, katkıya başlamak için gereken her şeyi anlatır.
 
-## Quick start
+Bu depo, [caelestia-kde/caelestia](https://github.com/caelestia-kde/caelestia) projesinin
+Plasmyr kullanan ve varsayılan olarak Türkçe olan bir çatalıdır. Bu çatala yönelik katkılar,
+sorunlar ve sorular [mmerchin/caelestia-kde](https://github.com/mmerchin/caelestia-kde)
+deposuna gider.
+
+## Hızlı başlangıç
 
 ```bash
-git clone https://github.com/caelestia-kde/caelestia ~/caelestia-kde
+git clone https://github.com/mmerchin/caelestia-kde ~/caelestia-kde
 cd ~/caelestia-kde
-bash scripts/setup.sh  # Full install - do this at least once
+bash scripts/setup.sh  # Tam kurulum - en az bir kez yapın
 ```
 
-Make your changes in the cloned repo, test them (see below), then open a PR. That's it.
+Değişikliklerinizi klonladığınız depoda yapın, test edin (aşağıya bakın), ardından bir PR açın.
+Hepsi bu.
 
-## What makes a good PR?
+## İyi bir PR nasıl olur?
 
 > [!WARNING]
-> Only PRs to **dev** branch are accepted!
+> Bu çatalda yalnızca **main** dalına açılan PR'lar kabul edilir!
 
-- **One thing at a time.** If you have three features, send three PRs - it's much faster to review.
-- **Keep your personal config out.** Don't include your wallpaper path, custom keybinds, or local settings.
-- **Experimental features off by default.** If it's flashy or niche, add a config toggle and default it to `false`.
-- **Big ideas? Open an issue first.** It saves you from writing code we might not be able to accept.
+- **Her seferinde tek bir şey.** Üç özelliğiniz varsa üç PR gönderin - incelemesi çok daha hızlı olur.
+- **Kişisel yapılandırmanızı dışarıda bırakın.** Duvar kâğıdı yolunuzu, özel kısayollarınızı ya da yerel ayarlarınızı eklemeyin.
+- **Deneysel özellikler varsayılan olarak kapalı.** Gösterişli ya da az kişiye hitap eden bir şeyse bir yapılandırma anahtarı ekleyin ve varsayılanını `false` yapın.
+- **Büyük bir fikriniz mi var? Önce bir sorun açın.** Kabul edemeyeceğimiz bir kodu yazmaktan sizi kurtarır.
 
-## Where stuff lives
+## Neyin nerede olduğu
 
-| Area | Directory | Tech |
+| Alan | Dizin | Teknoloji |
 | ------ | ----------- | ------ |
-| Shell UI (launcher, bar, notifications, etc.) | `shell/` | QML + Quickshell |
-| Lock screen greeter (Plasma 6 shell) | `src/kde/shells/caelestia.desktop/` | QML + KDE ScreenLocker |
-| KWin plugin (window management, shortcuts) | `shell/plugin/` | C++ |
-| TUI installer | `installer/tui/` | C++ |
-| Installer theme & menus | `installer/data/theme.json`, `installer/data/menu.json` | JSON |
-| Install step scripts | `scripts/` | Bash |
-| User-facing update scripts | `src/bin/` | Bash |
+| Kabuk arayüzü (başlatıcı, çubuk, bildirimler vb.) | `shell/` | QML + Quickshell |
+| Kilit ekranı karşılayıcısı (Plasma 6 kabuğu) | `src/kde/shells/caelestia.desktop/` | QML + KDE ScreenLocker |
+| KWin eklentisi (pencere yönetimi, kısayollar) | `shell/plugin/` | C++ |
+| TUI kurulum programı | `installer/tui/` | C++ |
+| Kurulum programının teması ve menüleri | `installer/data/theme.json`, `installer/data/menu.json` | JSON |
+| Kurulum adımı betikleri | `scripts/` | Bash |
+| Kullanıcıya yönelik güncelleme betikleri | `src/bin/` | Bash |
 
-## Development workflow
+## Geliştirme akışı
 
-### For QML / shell changes
+### QML / kabuk değişiklikleri için
 
-Edit files in `~/.config/quickshell/caelestia/`. Restart the shell.
+`~/.config/quickshell/caelestia/` altındaki dosyaları düzenleyin. Kabuğu yeniden başlatın.
 
 ```bash
-# Restart the shell cleanly
+# Kabuğu temiz biçimde yeniden başlat
 ~/.config/quickshell/caelestia/scripts/restart_shell.sh
 
-# View live logs
+# Canlı günlükleri izle
 caelestia-shell-ipc log
 ```
 
-**Editor setup:**
+**Düzenleyici kurulumu:**
 
-- Run `touch ~/.config/quickshell/caelestia/.qmlls.ini` for QML language server support
-- In VS Code, install the "Qt Qml" extension and set the `qmlls` path to `/usr/bin/qmlls6`
+- QML dil sunucusu desteği için `touch ~/.config/quickshell/caelestia/.qmlls.ini` çalıştırın
+- VS Code'da "Qt Qml" eklentisini kurun ve `qmlls` yolunu `/usr/bin/qmlls6` olarak ayarlayın
 
 
-### For C++ plugin changes
+### C++ eklentisi değişiklikleri için
 
 ```bash
-bash scripts/08-build-shell.sh   # Recompiles and installs the plugins
-bash shell/scripts/restart_shell.sh  # Restart to pick up the new .so
+bash scripts/08-build-shell.sh   # Eklentileri yeniden derler ve kurar
+bash shell/scripts/restart_shell.sh  # Yeni .so dosyasının yüklenmesi için yeniden başlatır
 ```
 
-The build keeps one core free and runs at a lower priority so the session stays
-usable. Set `CAELESTIA_BUILD_JOBS` to override the job count.
+Derleme, oturumun kullanılabilir kalması için bir çekirdeği boş bırakır ve düşük öncelikle
+çalışır. İş sayısını değiştirmek için `CAELESTIA_BUILD_JOBS` değişkenini ayarlayın.
 
-### For Lock screen changes
+### Kilit ekranı değişiklikleri için
 
-The lock screen is a native KDE Plasma 6 shell package located in `src/kde/shells/caelestia.desktop/`.
+Kilit ekranı, `src/kde/shells/caelestia.desktop/` altında duran yerel bir KDE Plasma 6 kabuk paketidir.
 
 ```bash
-# Copy the files to the local Plasma shells directory
+# Dosyaları yerel Plasma kabukları dizinine kopyala
 mkdir -p ~/.local/share/plasma/shells/
 cp -r src/kde/shells/caelestia.desktop ~/.local/share/plasma/shells/
 
-# Set the shell package (if not already set)
+# Kabuk paketini ayarla (henüz ayarlı değilse)
 kwriteconfig6 --file plasmashellrc --group "Shell" --key "ShellPackage" "caelestia.desktop"
 
-# Test the lock screen safely in an interactive window (without locking your session)
+# Kilit ekranını oturumu kilitlemeden, etkileşimli bir pencerede güvenle test et
 /usr/lib/kscreenlocker_greet --testing
 ```
 
-### For installer changes
+### Kurulum programı değişiklikleri için
 
 ```bash
-cmake -B installer/build -S installer/tui && cmake --build installer/build   # Compile
-./installer/build/caelestia-install "$PWD"    # Run from the repo root (use with care!)
+cmake -B installer/build -S installer/tui && cmake --build installer/build   # Derle
+./installer/build/caelestia-install "$PWD"    # Depo kökünden çalıştır (dikkatli kullanın!)
 ```
 
-The installer reads `installer/data/theme.json` and `installer/data/menu.json`
-relative to its bundle directory, which is the executable's own directory unless
-you pass one as the first argument. That is why the run above passes `$PWD`;
-`setup.sh` copies the binary to the repo root instead, where no argument is
-needed.
+Kurulum programı `installer/data/theme.json` ve `installer/data/menu.json` dosyalarını
+paket dizinine göre okur; ilk argüman olarak başka bir dizin vermezseniz bu, çalıştırılabilir
+dosyanın kendi dizinidir. Yukarıdaki komutun `$PWD` vermesinin nedeni budur; `setup.sh` ise
+ikili dosyayı depo köküne kopyalar, orada argüman gerekmez.
 
-Adding, removing or reordering a step means bumping `installer/data/tui.version`.
-The step table is compiled into the TUI binary, and `scripts/setup.sh` keys on that
-number alone: it downloads the prebuilt binary published for the version, and
-otherwise reuses a local binary whose stamp matches it. Both paths can hand you a
-binary built before your change, and then the new step silently never runs on a
-fresh install. Bumping makes the prebuilt lookup miss, so the installer compiles
-the tree instead, and the next release publishes the matching binary.
+Bir adım eklemek, kaldırmak ya da sırasını değiştirmek `installer/data/tui.version` değerini
+artırmayı gerektirir. Adım tablosu TUI ikili dosyasının içine derlenir ve `scripts/setup.sh`
+yalnızca bu numaraya bakar: o sürüm için yayımlanmış hazır ikiliyi indirir, yoksa damgası
+eşleşen yerel bir ikiliyi yeniden kullanır. İki yol da size değişikliğinizden önce derlenmiş
+bir ikili verebilir; o zaman yeni adım temiz bir kurulumda sessizce hiç çalışmaz. Numarayı
+artırmak hazır ikili aramasını boşa çıkarır, böylece kurulum programı ağacı derler ve bir
+sonraki sürüm eşleşen ikiliyi yayımlar.
 
-### For translation changes
+### Çeviri değişiklikleri için
 
 ```bash
-tools/update-translations.sh          # refresh every catalog
-tools/update-translations.sh es       # start a new one (Spanish here)
+tools/update-translations.sh          # tüm katalogları yenile
+tools/update-translations.sh es       # yeni bir katalog başlat (burada İspanyolca)
 ```
 
-Translate `shell/translations/caelestia_<code>.ts`, rebuild the shell, then pick
-the language in Nexus -> Language & region. See
-[Translations](../docs/translations.md) for the full guide.
+`shell/translations/caelestia_<kod>.ts` dosyasını çevirin, kabuğu yeniden derleyin, ardından
+dili Nexus -> Dil ve bölge altından seçin. Ayrıntılı kılavuz için
+[Çeviriler](../docs/translations.md) belgesine bakın.
 
-### For creating plugins
+### Eklenti oluşturmak için
 
-Head to [plugins](https://github.com/caelestia-kde/plugins) for the plugin templates and guidelines.
+Eklenti şablonları ve yönergeleri için üst projenin [plugins](https://github.com/caelestia-kde/plugins) deposuna gidin.
 
-## Code style (the short version)
+## Kod biçimi (kısa sürüm)
 
 **QML:**
 
-- Spaces between operators: `if (condition) {` not `if(condition){`
-- Prefer early returns: `if (!ok) return;` over deep nesting
-- Group related properties with blank lines
-- Import order: QtQuick -> Qt -> Quickshell -> Caelestia -> qs.components -> qs.services -> qs.modules
-- Run `python3 shell/scripts/qml-lint-conventions.py` - it catches most issues
+- İşleçlerin çevresinde boşluk: `if(condition){` değil `if (condition) {`
+- Erken dönüşü tercih edin: derin iç içe yapı yerine `if (!ok) return;`
+- İlgili özellikleri boş satırlarla gruplayın
+- İçe aktarma sırası: QtQuick -> Qt -> Quickshell -> Caelestia -> qs.components -> qs.services -> qs.modules
+- `python3 shell/scripts/qml-lint-conventions.py` çalıştırın - sorunların çoğunu yakalar
 
-**Shell scripts:**
+**Kabuk betikleri:**
 
-- Use `set -euo pipefail` at the top
-- Prefer `[[ ]]` over `[ ]`
-- Quote variables: `"$VAR"` not `$VAR`
-- Run `shellcheck` on your scripts
+- En üstte `set -euo pipefail` kullanın
+- `[ ]` yerine `[[ ]]` tercih edin
+- Değişkenleri tırnak içine alın: `$VAR` değil `"$VAR"`
+- Betiklerinizde `shellcheck` çalıştırın
 
-## Security
+## Güvenlik
 
-- When calling shell commands from QML, pass arguments as an array - never
-  concatenate strings:
+- QML'den kabuk komutu çağırırken argümanları dizi olarak verin - dizeleri asla
+  birleştirmeyin:
 
   ```js
   // Good
@@ -145,15 +150,15 @@ Head to [plugins](https://github.com/caelestia-kde/plugins) for the plugin templ
   Quickshell.execDetached(["bash", "-c", "echo " + myVar])
   ```
 
-- Use `Paths.runtimeTemp("filename")` for temporary files - not hardcoded `/tmp/` paths.
+- Geçici dosyalar için sabit `/tmp/` yolları değil `Paths.runtimeTemp("filename")` kullanın.
 
-## Architecture docs
+## Mimari belgeleri
 
-- [Brand rules](../docs/brand.md) - the name, palette, logo and voice every user-facing change must follow
-- [KWin port architecture](../docs/architecture/kwin_port_architecture.md) - C++ plugin design and QML APIs
-- [Lock screen architecture](../docs/architecture/lockscreen_architecture.md) - native Plasma 6 greeter design and component structure
-- [Translations](../docs/translations.md) - i18n pipeline and how to add a language
+- [Marka kuralları](../docs/brand.md) - kullanıcıya dönük her değişikliğin uyması gereken ad, renk paleti, logo ve üslup
+- [KWin uyarlaması mimarisi](../docs/architecture/kwin_port_architecture.md) - C++ eklentisinin tasarımı ve QML API'leri
+- [Kilit ekranı mimarisi](../docs/architecture/lockscreen_architecture.md) - yerel Plasma 6 karşılayıcısının tasarımı ve bileşen yapısı
+- [Çeviriler](../docs/translations.md) - i18n hattı ve yeni bir dil ekleme
 
-## Stuck?
+## Takıldınız mı?
 
-Open a [Discussion](https://github.com/caelestia-kde/caelestia/discussions) or ask in an issue - we're happy to help.
+[Bu çatalın GitHub sorunlarında](https://github.com/mmerchin/caelestia-kde/issues) bir sorun açın - yardımcı olmaktan memnuniyet duyarız.

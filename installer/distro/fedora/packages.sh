@@ -68,12 +68,12 @@ darkly_rpm_asset_url() {
 gsr_set_kms_capability() {
     local binary="$1"
     if ! caelestia_sudo setcap cap_sys_admin+ep "$binary" 2>/dev/null; then
-        warn "Could not grant $binary the capability that skips the password prompt."
+        warn "$binary için parola istemini atlayan yetenek verilemedi."
     fi
     return 0
 }
 
-info "Installing Fedora packages..."
+info "Fedora paketleri kuruluyor..."
 
 INSTALL_FISH="${INSTALL_FISH:-true}"
 INSTALL_PAPIRUS="${INSTALL_PAPIRUS:-true}"
@@ -174,13 +174,13 @@ if [[ "$PACKAGE_GROUP" == "all" || "$PACKAGE_GROUP" == "shell" ]]; then
     PACKAGES+=("${COPR_SHELL[@]}")
 fi
 
-info "Installing packages (group: $PACKAGE_GROUP)..."
+info "Paketler kuruluyor (grup: $PACKAGE_GROUP)..."
 
 if [[ "$PACKAGE_GROUP" == "all" || "$PACKAGE_GROUP" == "shell" ]]; then
     if [[ "$INSTALL_FISH" == "true" ]]; then
         PACKAGES+=(fish)
     else
-        info "Skipping Fish installation by user choice."
+        info "Kullanıcı tercihiyle Fish kurulumu atlanıyor."
     fi
 fi
 
@@ -188,12 +188,12 @@ if [[ "$PACKAGE_GROUP" == "all" || "$PACKAGE_GROUP" == "themes" ]]; then
     if [[ "$INSTALL_PAPIRUS" == "true" ]]; then
         PACKAGES+=(papirus-icon-theme)
     else
-        info "Skipping Papirus icon theme installation by user choice."
+        info "Kullanıcı tercihiyle Papirus simge teması kurulumu atlanıyor."
     fi
 fi
 
 if ! rpm -q rpmfusion-free-release >/dev/null 2>&1; then
-    info "Enabling RPM Fusion for H264 hardware codecs..."
+    info "H264 donanım kodlayıcıları için RPM Fusion etkinleştiriliyor..."
     caelestia_sudo dnf install -y "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm" "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm" || true
     caelestia_sudo dnf swap -y ffmpeg-free ffmpeg --allowerasing || true
 fi
@@ -218,20 +218,20 @@ FAILED_PKGS=()
 mapfile -t MISSING_PKGS < <(filter_missing "${BATCH_PKGS[@]}")
 
 if (( ${#MISSING_PKGS[@]} > 0 )); then
-    info "Installing packages via dnf (batch mode)..."
+    info "Paketler dnf ile kuruluyor (toplu kip)..."
     if ! caelestia_sudo dnf install -y "${MISSING_PKGS[@]}"; then
-        info "Batch install had failures. Retrying standard packages individually..."
+        info "Toplu kurulumda hatalar oldu. Standart paketler tek tek yeniden deneniyor..."
         for pkg in "${MISSING_PKGS[@]}"; do
             if ! package_present "$pkg"; then
                 if ! caelestia_sudo dnf install -y "$pkg"; then
-                    err "dnf failed to install $pkg."
+                    err "dnf $pkg paketini kuramadı."
                     FAILED_PKGS+=("$pkg")
                 fi
             fi
         done
     fi
 else
-    info "All standard packages for group $PACKAGE_GROUP are already installed."
+    info "$PACKAGE_GROUP grubu için tüm standart paketler zaten kurulu."
 fi
 
 for pkg in "${COPR_PKGS[@]}"; do
@@ -263,7 +263,7 @@ for pkg in "${COPR_PKGS[@]}"; do
         continue
     fi
 
-    info "dnf failed to install $pkg. Attempting copr fallback..."
+    info "dnf $pkg paketini kuramadı. Yedek olarak COPR deneniyor..."
     COPR_FAILED="yes"
     case "$pkg" in
         quickshell-git|quickshell)
@@ -305,7 +305,7 @@ for pkg in "${COPR_PKGS[@]}"; do
             ;;
         libcava)
             if cava_sdk_installed || install_cava_sdk fedora; then
-                info "CAVA SDK ready."
+                info "CAVA SDK hazır."
                 COPR_FAILED="no"
             elif caelestia_sudo dnf copr enable -y celestelove/libcava && caelestia_sudo dnf install -y libcava-devel; then
                 COPR_FAILED="no"
@@ -322,23 +322,23 @@ for pkg in "${COPR_PKGS[@]}"; do
         continue
     fi
 
-    info "Copr fallback failed or not defined for $pkg. Attempting manual build..."
+    info "$pkg için COPR yedeği başarısız ya da tanımsız. Elle derleme deneniyor..."
     case "$pkg" in
         app2unit)
             tmpdir="$(mktemp -d)"
             caelestia_sudo dnf install -y make
             if git clone --depth 1 --branch "$APP2UNIT_REF" https://github.com/Vladimir-csp/app2unit "$tmpdir"; then
                 if [[ "$(git -C "$tmpdir" rev-parse HEAD)" != "$APP2UNIT_COMMIT" ]]; then
-                    err "$pkg: $APP2UNIT_REF no longer points at $APP2UNIT_COMMIT; refusing to build it."
+                    err "$pkg: $APP2UNIT_REF artık $APP2UNIT_COMMIT işlemesini göstermiyor; derleme reddediliyor."
                     FAILED_PKGS+=("$pkg")
                 else
                     (
                         cd "$tmpdir" || exit 1
                         install_staged_tree / make install
-                    ) || { err "Manual build for $pkg failed."; FAILED_PKGS+=("$pkg"); }
+                    ) || { err "$pkg için elle derleme başarısız oldu."; FAILED_PKGS+=("$pkg"); }
                 fi
             else
-                err "Failed to clone $pkg."
+                err "$pkg klonlanamadı."
                 FAILED_PKGS+=("$pkg")
             fi
             rm -rf "$tmpdir"
@@ -346,10 +346,10 @@ for pkg in "${COPR_PKGS[@]}"; do
         gpu-screen-recorder)
             tmpdir="$(mktemp -d)"
             caelestia_sudo dnf install -y meson ninja-build pkgconf libXcomposite-devel libXrandr-devel libXfixes-devel libdrm-devel wayland-devel pipewire-devel libcap-devel ffmpeg-devel
-            info "Building gpu-screen-recorder $GPU_SCREEN_RECORDER_REF from repo.dec05eba.com (pinned ref)."
+            info "gpu-screen-recorder $GPU_SCREEN_RECORDER_REF repo.dec05eba.com üzerinden derleniyor (sabitlenmiş başvuru)."
             if git clone --depth 1 --branch "$GPU_SCREEN_RECORDER_REF" https://repo.dec05eba.com/gpu-screen-recorder "$tmpdir"; then
                 if [[ "$(git -C "$tmpdir" rev-parse HEAD)" != "$GPU_SCREEN_RECORDER_COMMIT" ]]; then
-                    err "$pkg: $GPU_SCREEN_RECORDER_REF no longer points at $GPU_SCREEN_RECORDER_COMMIT; refusing to build it."
+                    err "$pkg: $GPU_SCREEN_RECORDER_REF artık $GPU_SCREEN_RECORDER_COMMIT işlemesini göstermiyor; derleme reddediliyor."
                     FAILED_PKGS+=("$pkg")
                 else
                     (
@@ -357,10 +357,10 @@ for pkg in "${COPR_PKGS[@]}"; do
                         meson setup build -Dcapabilities=false && ninja -C build &&
                             install_staged_tree / meson install -C build &&
                             gsr_set_kms_capability /usr/local/bin/gsr-kms-server
-                    ) || { err "Manual build for $pkg failed."; FAILED_PKGS+=("$pkg"); }
+                    ) || { err "$pkg için elle derleme başarısız oldu."; FAILED_PKGS+=("$pkg"); }
                 fi
             else
-                err "Failed to clone $pkg."
+                err "$pkg klonlanamadı."
                 FAILED_PKGS+=("$pkg")
             fi
             rm -rf "$tmpdir"
@@ -368,21 +368,21 @@ for pkg in "${COPR_PKGS[@]}"; do
         starship)
             _installer="$(mktemp)"
             if fetch_asset https://starship.rs/install.sh "$_installer" 2>/dev/null; then
-                info "starship installer SHA-256: $(file_sha256 "$_installer")"
+                info "starship kurulum betiği SHA-256: $(file_sha256 "$_installer")"
                 if sh -s -- -y < "$_installer"; then
-                    info "starship installed successfully."
+                    info "starship başarıyla kuruldu."
                 else
-                    err "Failed to install starship; install it yourself with the script from https://starship.rs/install.sh and re-run the installer."
+                    err "starship kurulamadı; https://starship.rs/install.sh betiğiyle kendiniz kurup kurulumu yeniden çalıştırın."
                     FAILED_PKGS+=("$pkg")
                 fi
             else
-                err "Could not download the starship installer; install it yourself from https://starship.rs/install.sh and re-run the installer."
+                err "starship kurulum betiği indirilemedi; https://starship.rs/install.sh üzerinden kendiniz kurup kurulumu yeniden çalıştırın."
                 FAILED_PKGS+=("$pkg")
             fi
             rm -f "$_installer"
             ;;
         *)
-            err "No manual fallback defined for $pkg."
+            err "$pkg için tanımlı elle kurulum yedeği yok."
             FAILED_PKGS+=("$pkg")
             ;;
     esac
@@ -390,7 +390,7 @@ done
 
 if [[ "$PACKAGE_GROUP" == "all" || "$PACKAGE_GROUP" == "themes" ]]; then
 
-info "Downloading and installing required custom fonts (parallel)..."
+info "Gerekli özel yazı tipleri indirilip kuruluyor (paralel)..."
 font_dir="$(user_font_dir)"
 mkdir -p "$font_dir"
 # Every archive goes into a directory only this user can name: a predictable name in /tmp
@@ -415,29 +415,29 @@ wait "$_pid_cc" || _cc_status=$?
 wait "$_pid_jb" || _jb_status=$?
 
 if [[ "$_ms_status" -ne 0 ]]; then
-    err "Failed to download Material Symbols font."
-    FAILED_PKGS+=("Material Symbols font")
+    err "Material Symbols yazı tipi indirilemedi."
+    FAILED_PKGS+=("Material Symbols yazı tipi")
 elif ! install_checked_font "$font_tmp/MaterialSymbolsRounded.ttf" MaterialSymbolsRounded.ttf; then
-    FAILED_PKGS+=("Material Symbols font")
+    FAILED_PKGS+=("Material Symbols yazı tipi")
 fi
 
 if [[ "$_cc_status" -ne 0 ]]; then
-    err "Failed to download CascadiaCode font."
-    FAILED_PKGS+=("CascadiaCode font")
+    err "CascadiaCode yazı tipi indirilemedi."
+    FAILED_PKGS+=("CascadiaCode yazı tipi")
 elif ! nerd_font_archive_matches "$font_tmp/CascadiaCode.zip" "$CASCADIA_CODE_SHA256" "CascadiaCode.zip"; then
-    FAILED_PKGS+=("CascadiaCode font")
+    FAILED_PKGS+=("CascadiaCode yazı tipi")
 elif ! unzip -qo "$font_tmp/CascadiaCode.zip" -d "$font_dir" 2>/dev/null; then
-    err "Failed to extract CascadiaCode font."
-    FAILED_PKGS+=("CascadiaCode font")
+    err "CascadiaCode yazı tipi açılamadı."
+    FAILED_PKGS+=("CascadiaCode yazı tipi")
 fi
 
 if [[ "$_jb_status" -ne 0 ]]; then
-    err "Failed to download JetBrains Mono Nerd Font."
+    err "JetBrains Mono Nerd Font indirilemedi."
     FAILED_PKGS+=("JetBrains Mono Nerd Font")
 elif ! nerd_font_archive_matches "$font_tmp/JetBrainsMono.zip" "$JETBRAINS_MONO_SHA256" "JetBrainsMono.zip"; then
     FAILED_PKGS+=("JetBrains Mono Nerd Font")
 elif ! unzip -qo "$font_tmp/JetBrainsMono.zip" -d "$font_dir" 2>/dev/null; then
-    err "Failed to extract JetBrains Mono Nerd Font."
+    err "JetBrains Mono Nerd Font açılamadı."
     FAILED_PKGS+=("JetBrains Mono Nerd Font")
 fi
 rm -rf "$font_tmp"
@@ -446,25 +446,25 @@ fc-cache -f
 
 # SDDM runs as its own user and never reads the user's font directory, so the
 # fonts above are mirrored system-wide.
-mirror_login_fonts || FAILED_PKGS+=("Login screen fonts")
+mirror_login_fonts || FAILED_PKGS+=("Giriş ekranı yazı tipleri")
 
-info "Installing Darkly KDE Theme from COPR..."
+info "Darkly KDE teması COPR üzerinden kuruluyor..."
 if [[ "$INSTALL_DARKLY" == "true" ]]; then
     if ! command -v darkly >/dev/null 2>&1 && ! package_present darkly; then
         if ! caelestia_sudo dnf install -y darkly 2>/dev/null; then
-            info "Enabling Darkly COPR (deltacopy/darkly)..."
+            info "Darkly COPR deposu etkinleştiriliyor (deltacopy/darkly)..."
             if ! (caelestia_sudo dnf copr enable -y deltacopy/darkly && caelestia_sudo dnf install -y darkly); then
-                info "COPR install failed; falling back to prebuilt RPM from GitHub releases..."
+                info "COPR kurulumu başarısız; GitHub sürümlerindeki hazır RPM kullanılıyor..."
                 # dnf runs a package's maintainer scripts as root, so the bytes are only
                 # handed over once they are the ones the pinned release published.
                 _darkly_dir="$(mktemp -d)" || _darkly_dir=""
                 if [[ -n "$_darkly_dir" ]] && fetch_darkly_package darkly_rpm_asset_url rpm "$_darkly_dir"; then
                     if ! caelestia_sudo dnf install -y "$_darkly_dir/darkly.rpm"; then
-                        err "Failed to install Darkly RPM."
+                        err "Darkly RPM paketi kurulamadı."
                         FAILED_PKGS+=("darkly")
                     fi
                 else
-                    err "No usable prebuilt Darkly RPM for this Fedora version."
+                    err "Bu Fedora sürümü için kullanılabilir hazır Darkly RPM paketi yok."
                     FAILED_PKGS+=("darkly")
                 fi
                 if [[ -n "$_darkly_dir" ]]; then
@@ -475,12 +475,12 @@ if [[ "$INSTALL_DARKLY" == "true" ]]; then
     fi
 
     if ! darkly_gtk_installed; then
-        info "Installing Darkly GTK theme..."
+        info "Darkly GTK teması kuruluyor..."
         caelestia_sudo dnf install -y sassc || true
         install_darkly_gtk_theme || FAILED_PKGS+=("darkly-gtk")
     fi
 else
-    info "Skipping Darkly package installation by user choice."
+    info "Kullanıcı tercihiyle Darkly paket kurulumu atlanıyor."
 fi
 
 if [[ "$INSTALL_PLASMYR" == "true" ]]; then
@@ -489,7 +489,7 @@ if [[ "$INSTALL_PLASMYR" == "true" ]]; then
     install_if_missing npm || true
     install_plasmyr || FAILED_PKGS+=("plasmyr")
 else
-    info "Skipping Plasmyr installation by user choice."
+    info "Kullanıcı tercihiyle Plasmyr kurulumu atlanıyor."
 fi
 
 fi
@@ -526,11 +526,11 @@ fi
 
 if [ ${#FAILED_PKGS[@]} -ne 0 ]; then
     mkdir -p "${XDG_CACHE_HOME:-$HOME/.cache}/caelestia-kde"
-    err "The following packages could not be installed:"
+    err "Şu paketler kurulamadı:"
     for pkg in "${FAILED_PKGS[@]}"; do
         err "  - $pkg"
         echo "$pkg" >> "${XDG_CACHE_HOME:-$HOME/.cache}/caelestia-kde/failed_packages.txt"
     done
 fi
 
-info "Fedora package installation complete."
+info "Fedora paket kurulumu tamamlandı."

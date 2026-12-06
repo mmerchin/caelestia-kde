@@ -147,6 +147,7 @@ run_updater() {
 [url "$FIXTURE_REMOTE"]
     insteadOf = https://github.com/caelestia-kde/caelestia.git
     insteadOf = https://github.com/ladybug-me/caelestia-kde.git
+    insteadOf = https://github.com/mmerchin/caelestia-kde.git
 [protocol "file"]
     allow = always
 EOF

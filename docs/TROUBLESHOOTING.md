@@ -1,169 +1,201 @@
-# Troubleshooting
+# Sorun Giderme
 
-Known failure modes, how to confirm the cause, and the command that repairs it.
+Bilinen hata durumları, nedenin nasıl doğrulanacağı ve sorunu gideren komut.
 
-## Table of Contents
+<a id="table-of-contents"></a>
 
-1. [Build & Compilation Issues](#1-build--compilation-issues)
-2. [Dependency & Package Issues](#2-dependency--package-issues)
-3. [Runtime Issues — Shell](#3-runtime-issues--shell)
-4. [Runtime Issues — Lock Screen](#4-runtime-issues--lock-screen)
-5. [Configuration Issues](#5-configuration-issues)
-6. [Network & Proxy Issues](#6-network--proxy-issues)
-7. [KDE & Plasma Specific Issues](#7-kde--plasma-specific-issues)
-   1. [Installer Window Rules](#77-installer-window-rules)
-   2. [Quick Share Cannot Receive Files](#78-quick-share-cannot-receive-files)
-   3. [Plasma Audio Visualizer](#79-plasma-audio-visualizer)
+## İçindekiler
+
+1. [Derleme Sorunları](#1-build--compilation-issues)
+2. [Bağımlılık ve Paket Sorunları](#2-dependency--package-issues)
+3. [Çalışma Zamanı Sorunları — Kabuk](#3-runtime-issues--shell)
+4. [Çalışma Zamanı Sorunları — Kilit Ekranı](#4-runtime-issues--lock-screen)
+5. [Yapılandırma Sorunları](#5-configuration-issues)
+6. [Ağ ve Vekil Sunucu Sorunları](#6-network--proxy-issues)
+7. [KDE ve Plasma’ya Özgü Sorunlar](#7-kde--plasma-specific-issues)
+   1. [Kurulum Programının Pencere Kuralları](#77-installer-window-rules)
+   2. [Quick Share Dosya Alamıyor](#78-quick-share-cannot-receive-files)
+   3. [Plasma Ses Görselleştiricisi](#79-plasma-audio-visualizer)
    4. [skwd-wall](#710-skwd-wall)
-8. [Post-Install Issues](#8-post-install-issues)
-9. [Uninstall Issues](#9-uninstall-issues)
-10. [Update Issues](#10-update-issues)
-11. [Diagnostic Commands Reference](#11-diagnostic-commands-reference)
+8. [Kurulum Sonrası Sorunlar](#8-post-install-issues)
+9. [Kaldırma Sorunları](#9-uninstall-issues)
+10. [Güncelleme Sorunları](#10-update-issues)
+11. [Tanılama Komutları Başvurusu](#11-diagnostic-commands-reference)
 
-## 1. Build & Compilation Issues
+<a id="1-build--compilation-issues"></a>
 
-### 1.1 C++ Installer Compilation Fails
+## 1. Derleme Sorunları
 
-`setup.sh` downloads the prebuilt `caelestia-install` binary for the release and verifies it. When no artifact matches the architecture or `tui.version`, it falls back to compiling `installer/tui`, which needs **C++20** (`CMAKE_CXX_STANDARD 20`) and the build toolchain.
+<a id="11-c-installer-compilation-fails"></a>
 
-| Symptom | Likely Cause | Fix |
+### 1.1 C++ Kurulum Programı Derlenemiyor
+
+`setup.sh`, sürüm için önceden derlenmiş `caelestia-install` ikili dosyasını indirir ve doğrular. Mimariye ya da `tui.version` değerine uyan bir yapıt yoksa `installer/tui` dizinini derlemeye geri döner; bunun için **C++20** (`CMAKE_CXX_STANDARD 20`) ve derleme araç zinciri gerekir.
+
+| Belirti | Olası Neden | Çözüm |
 |---|---|---|
-| `g++: command not found` | Build tools not installed | Arch: `sudo pacman -S base-devel` — Fedora: `sudo dnf install gcc-c++` |
-| `cmake: command not found` | CMake missing | Auto-installer handles this if `BASE_DISTRO` is detected; otherwise install manually |
-| `[FATAL] Failed to build the Caelestia installer` | General CMake/make error | Read build log: `cat /tmp/caelestia_build.log` |
-| Compiler error about modern C++ features | GCC older than 10 | Ensure GCC 10+ is installed: `g++ --version` |
-| Exit 139 (SIGSEGV) at runtime | C++ bug in the TUI | Check stderr log at `/tmp/caelestia_installer_err.log` |
-| Exit 127 at runtime | Missing shared library | Run `ldd` on the binary to find missing `.so` files |
+| `g++: command not found` | Derleme araçları kurulu değil | Arch: `sudo pacman -S base-devel` — Fedora: `sudo dnf install gcc-c++` |
+| `cmake: command not found` | CMake eksik | `BASE_DISTRO` algılanırsa otomatik kurulum bunu halleder; aksi halde elle kurun |
+| `[FATAL] Failed to build the Caelestia installer` | Genel CMake/make hatası | Derleme günlüğünü okuyun: `cat /tmp/caelestia_build.log` |
+| Modern C++ özellikleriyle ilgili derleyici hatası | GCC sürümü 10’dan eski | GCC 10+ kurulu olduğundan emin olun: `g++ --version` |
+| Çalışırken çıkış kodu 139 (SIGSEGV) | TUI’de bir C++ hatası | `/tmp/caelestia_installer_err.log` stderr günlüğüne bakın |
+| Çalışırken çıkış kodu 127 | Eksik paylaşımlı kitaplık | Eksik `.so` dosyalarını bulmak için ikili dosyada `ldd` çalıştırın |
 
-### 1.2 Shell / Plugin Compilation Fails
+<a id="12-shell--plugin-compilation-fails"></a>
 
-The shell build (`08-build-shell.sh`) requires **Qt 6.9+** and several system libraries. The CMake project in `shell/CMakeLists.txt` uses `qt_standard_project_setup(REQUIRES 6.9)`.
+### 1.2 Kabuk / Eklenti Derlenemiyor
 
-#### Qt / QML Dependencies
+Kabuk derlemesi (`08-build-shell.sh`) **Qt 6.9+** ve birkaç sistem kitaplığı gerektirir. `shell/CMakeLists.txt` içindeki CMake projesi `qt_standard_project_setup(REQUIRES 6.9)` kullanır.
 
-| Missing Dependency | CMake Error Clue | Arch Package | Fedora Package |
+<a id="qt--qml-dependencies"></a>
+
+#### Qt / QML Bağımlılıkları
+
+| Eksik Bağımlılık | CMake Hatası İpucu | Arch Paketi | Fedora Paketi |
 |---|---|---|---|
-| Qt6::Qml / Qt6::Quick | `find_package` failed | `qt6-declarative` | `qt6-qtdeclarative-devel` |
-| Qt6::ShaderTools | Shader tool config | `qt6-shadertools` | `qt6-qtshadertools-devel` |
-| Qt6::WaylandClient | Wayland client plugin | `qt6-wayland` | `qt6-qtwayland-devel` |
-| KF6WindowSystem | KWindowSystem not found | `kwindowsystem` | `kf6-kwindowsystem-devel` |
-| KGlobalAccel | kglobalaccel not found | `kglobalaccel` | `kf6-kglobalaccel-devel` |
-| KPipeWire | pipewire integration | `kpipewire` | `kf6-kpipewire-devel` |
+| Qt6::Qml / Qt6::Quick | `find_package` başarısız | `qt6-declarative` | `qt6-qtdeclarative-devel` |
+| Qt6::ShaderTools | Shader aracı yapılandırması | `qt6-shadertools` | `qt6-qtshadertools-devel` |
+| Qt6::WaylandClient | Wayland istemci eklentisi | `qt6-wayland` | `qt6-qtwayland-devel` |
+| KF6WindowSystem | KWindowSystem bulunamadı | `kwindowsystem` | `kf6-kwindowsystem-devel` |
+| KGlobalAccel | kglobalaccel bulunamadı | `kglobalaccel` | `kf6-kglobalaccel-devel` |
+| KPipeWire | pipewire tümleştirmesi | `kpipewire` | `kf6-kpipewire-devel` |
 | Protobuf | Quick Share: `find_package(Protobuf)` | `protobuf` | `protobuf-devel` |
 | OpenSSL | Quick Share: `find_package(OpenSSL)` | `openssl` | `openssl-devel` |
 
-#### Library Dependencies (pkg_check_modules)
+<a id="library-dependencies-pkg_check_modules"></a>
 
-| Library | Arch Package | Fedora Package |
+#### Kitaplık Bağımlılıkları (pkg_check_modules)
+
+| Kitaplık | Arch Paketi | Fedora Paketi |
 |---|---|---|
 | `libqalculate` | `libqalculate` | `libqalculate-devel` |
 | `libpipewire-0.3` | `pipewire` | `pipewire-devel` |
 | `aubio` | `aubio` | `aubio-devel` |
-| `libcava` | Prebuilt release asset / `libcava` | Prebuilt release asset / `celestelove/libcava` (COPR) |
+| `libcava` | Önceden derlenmiş sürüm dosyası / `libcava` | Önceden derlenmiş sürüm dosyası / `celestelove/libcava` (COPR) |
 | `libpulse` | `libpulse` | `pulseaudio-libs-devel` |
 | `libpam` | `pam` | `pam-devel` |
-| `lm_sensors` (Fedora) | not needed | `lm_sensors-devel` |
+| `lm_sensors` (Fedora) | gerekmez | `lm_sensors-devel` |
 
-**Fedora note:** The custom `cmake/sensorslib.cmake` module loads `lm_sensors`. If it's missing, the build may silently skip sensor support.
+**Fedora notu:** Özel `cmake/sensorslib.cmake` modülü `lm_sensors` kitaplığını yükler. Eksikse derleme, sensör desteğini sessizce atlayabilir.
 
-### 1.3 "Missing QML Module Metadata" After Build
+<a id="13-missing-qml-module-metadata-after-build"></a>
+
+### 1.3 Derlemeden Sonra "Missing QML Module Metadata"
 
 ```text
 [ERR] Missing QML module metadata: $HOME/.local/lib/qt6/qml/Caelestia/Config/qmldir
 ```
 
-This means the CMake install step didn't copy required `qmldir` or `.so` files properly.
+Bu, CMake kurulum adımının gerekli `qmldir` ya da `.so` dosyalarını düzgün kopyalamadığı anlamına gelir.
 
-**Causes & fixes:**
-- **Install prefix mismatch:** The build uses `-DCMAKE_INSTALL_PREFIX=$HOME/.local`. If Qt6 looks for QML modules elsewhere, the module won't load.
-- **Stale build artifacts:** Run `rm -rf shell/build shell/plugin/build` before re-running
-- **Partial installation:** If CMake install was interrupted, files may be missing. Re-run `08-build-shell.sh`
+**Nedenler ve çözümler:**
+- **Kurulum öneki uyuşmazlığı:** Derleme `-DCMAKE_INSTALL_PREFIX=$HOME/.local` kullanır. Qt6 QML modüllerini başka bir yerde arıyorsa modül yüklenmez.
+- **Eski derleme çıktıları:** Yeniden çalıştırmadan önce `rm -rf shell/build shell/plugin/build` komutunu çalıştırın
+- **Yarım kalmış kurulum:** CMake kurulumu kesildiyse dosyalar eksik olabilir. `08-build-shell.sh` betiğini yeniden çalıştırın
 
-### 1.4 ccache Not Speeding Up Rebuilds
+<a id="14-ccache-not-speeding-up-rebuilds"></a>
 
-The project enables ccache in both `installer/CMakeLists.txt` and `shell/CMakeLists.txt`. If rebuilds are still slow:
+### 1.4 ccache Yeniden Derlemeleri Hızlandırmıyor
 
-- Check ccache stats: `ccache -s`
-- The cache directory (`~/.cache/ccache`) may be too small — increase it: `ccache -M 5G`
-- Debug builds (`-DCMAKE_BUILD_TYPE=Debug`) are much slower; the installer uses `Release`
+Proje ccache’i hem `installer/CMakeLists.txt` hem de `shell/CMakeLists.txt` içinde etkinleştirir. Yeniden derlemeler hâlâ yavaşsa:
 
-## 2. Dependency & Package Issues
+- ccache istatistiklerine bakın: `ccache -s`
+- Önbellek dizini (`~/.cache/ccache`) çok küçük olabilir; büyütün: `ccache -M 5G`
+- Hata ayıklama derlemeleri (`-DCMAKE_BUILD_TYPE=Debug`) çok daha yavaştır; kurulum programı `Release` kullanır
 
-### 2.1 Arch Linux / yay Failures
+<a id="2-dependency--package-issues"></a>
 
-| Issue | Cause |
+## 2. Bağımlılık ve Paket Sorunları
+
+<a id="21-arch-linux--yay-failures"></a>
+
+### 2.1 Arch Linux / yay Hataları
+
+| Sorun | Neden |
 |---|---|
-| `yay` fails to install | Network issues, AUR down, or PKGBUILD changes. The script (`installer/distro/arch/packages.sh`) retries individually and falls back to `makepkg -si`. |
-| `pacman` errors during install | The script uses `-Sy --noconfirm` (refresh DB) then `-S --needed --noconfirm`. If the system update step (`00a-system-update.sh`) was skipped, partial upgrades can cause conflicts. |
+| `yay` kurulamıyor | Ağ sorunları, AUR’un çökmesi ya da PKGBUILD değişiklikleri. Betik (`installer/distro/arch/packages.sh`) paketleri tek tek yeniden dener ve `makepkg -si` yöntemine geri döner. |
+| Kurulum sırasında `pacman` hataları | Betik önce `-Sy --noconfirm` (veritabanını yenileme), ardından `-S --needed --noconfirm` kullanır. Sistem güncelleme adımı (`00a-system-update.sh`) atlandıysa kısmi yükseltmeler çakışmalara yol açabilir. |
 
-**AUR packages used by Caelestia:**
+**Caelestia’nın kullandığı AUR paketleri:**
 
-| AUR Package | Failure Symptoms |
+| AUR Paketi | Hata Belirtileri |
 |---|---|
-| `quickshell-git` | Shell won't start; autostart fails with exit 127 |
-| `matugen` | `caelestia wallpaper` and `caelestia scheme` fail with "matugen is not installed". It is in Arch's `extra`, so it is not an AUR package; it is listed here because nothing themes without it. |
-| `darkly` | KDE theme won't apply |
+| `quickshell-git` | Kabuk başlamaz; otomatik başlatma 127 çıkış koduyla başarısız olur |
+| `matugen` | `caelestia wallpaper` ve `caelestia scheme`, "matugen is not installed" hatasıyla başarısız olur. Arch’ın `extra` deposundadır, yani bir AUR paketi değildir; onsuz hiçbir şey temalanamadığı için burada listelenir. |
+| `darkly` | KDE teması uygulanmaz |
 
-### 2.2 Fedora / COPR Failures
+<a id="22-fedora--copr-failures"></a>
 
-| Package | COPR / Source | Known Issues |
+### 2.2 Fedora / COPR Hataları
+
+| Paket | COPR / Kaynak | Bilinen Sorunlar |
 |---|---|---|
-| `quickshell-git` | `errornointernet/quickshell` | COPR may be out of date |
-| `gpu-screen-recorder` | `brycensranch/gpu-screen-recorder-git` | May need `ffmpeg` from RPM Fusion |
-| `app2unit` | `celestelove/app2unit` | Falls back to `make install` |
-| `libcava` | Prebuilt release asset / `celestelove/libcava` | Downloads prebuilt SDK from release; falls back to COPR |
-| `starship` | `atim/starship` | Stable, rarely fails |
-| `wl-clip-persist` | `leloubil/wl-clip-persist` | Needed for clipboard persistence |
+| `quickshell-git` | `errornointernet/quickshell` | COPR güncel olmayabilir |
+| `gpu-screen-recorder` | `brycensranch/gpu-screen-recorder-git` | RPM Fusion’dan `ffmpeg` gerekebilir |
+| `app2unit` | `celestelove/app2unit` | `make install` yöntemine geri döner |
+| `libcava` | Önceden derlenmiş sürüm dosyası / `celestelove/libcava` | Önceden derlenmiş SDK’yı sürümden indirir; olmazsa COPR’a geri döner |
+| `starship` | `atim/starship` | Kararlı, nadiren başarısız olur |
+| `wl-clip-persist` | `leloubil/wl-clip-persist` | Pano içeriğinin kalıcı olması için gerekir |
 
-**RPM Fusion requirement:** `ffmpeg` with H264 support requires RPM Fusion. The script auto-enables it, but this may fail behind a proxy or on air-gapped systems.
+**RPM Fusion gereksinimi:** H264 destekli `ffmpeg` için RPM Fusion gerekir. Betik bunu otomatik olarak etkinleştirir, ancak bu işlem bir vekil sunucunun arkasında ya da ağdan yalıtılmış sistemlerde başarısız olabilir.
 
-**matugen on Fedora:** available from the `avengemedia/danklinux` COPR repository. The installer auto-enables it and installs `matugen` via DNF.
+**Fedora’da matugen:** `avengemedia/danklinux` COPR deposunda bulunur. Kurulum programı bu depoyu otomatik olarak etkinleştirir ve `matugen` paketini DNF ile kurar.
 
-### 2.3 CRLF / dos2unix Failure
+<a id="23-crlf--dos2unix-failure"></a>
 
-If CRLF line endings are detected and `dos2unix` auto-install fails, the installer **aborts** with:
+### 2.3 CRLF / dos2unix Hatası
+
+CRLF satır sonları algılanır ve `dos2unix` otomatik olarak kurulamazsa kurulum programı şu iletiyle **durur**:
 
 ```text
 [FATAL] Line ending normalization step failed. Aborting installer.
 ```
 
-**Fix:** Install `dos2unix` manually, or answer `n` to the CRLF prompt to skip normalization.
+**Çözüm:** `dos2unix` paketini elle kurun ya da normalleştirmeyi atlamak için CRLF sorusuna `n` yanıtını verin.
 
-### 2.4 Failed Packages Log
+<a id="24-failed-packages-log"></a>
 
-Failed packages are logged to:
+### 2.4 Başarısız Paketler Günlüğü
+
+Kurulamayan paketler şu dosyaya kaydedilir:
 
 ```text
 $XDG_CACHE_HOME/caelestia-kde/failed_packages.txt
 ```
 
-The installer does **not** abort on package failure — it logs and continues. Check this file after installation if something doesn't work.
+Kurulum programı bir paket kurulamadığında **durmaz**; bunu günlüğe yazar ve devam eder. Kurulumdan sonra bir şey çalışmıyorsa bu dosyaya bakın.
 
-## 3. Runtime Issues — Shell
+<a id="3-runtime-issues--shell"></a>
 
-### 3.1 Shell Doesn't Start After Login
+## 3. Çalışma Zamanı Sorunları — Kabuk
 
-The shell starts from the systemd user unit `caelestia-shell.service`, which `caelestia install` enables once. The environment the shell needs is set by `~/.local/bin/caelestia-autostart.sh` for a source install, and by `/usr/bin/caelestia-autostart` for a packaged one; the unit runs whichever belongs to that install.
+<a id="31-shell-doesnt-start-after-login"></a>
 
-| Symptom | Likely Cause |
+### 3.1 Kabuk Oturum Açtıktan Sonra Başlamıyor
+
+Kabuk, `caelestia install` komutunun bir kez etkinleştirdiği `caelestia-shell.service` systemd kullanıcı biriminden başlar. Kabuğun ihtiyaç duyduğu ortamı kaynaktan kurulumda `~/.local/bin/caelestia-autostart.sh`, paketle kurulumda ise `/usr/bin/caelestia-autostart` ayarlar; birim, hangi kuruluma aitse onu çalıştırır.
+
+| Belirti | Olası Neden |
 |---|---|
-| Blank screen at login | Shell binary launched but crashed immediately. Check `journalctl --user -xe`. |
-| Plasma desktop visible, no shell | The unit didn't start. `systemctl --user status caelestia-shell.service`, and `systemctl --user is-enabled caelestia-shell.service` for whether it is on at all. |
-| Shell appears briefly then disappears | Quickshell crashed. Run manually from a terminal. |
-| `quickshell: command not found` | Quickshell not in PATH at login. The wrapper the unit runs resolves the binary path. |
+| Oturum açınca boş ekran | Kabuk ikili dosyası başladı ama hemen çöktü. `journalctl --user -xe` çıktısına bakın. |
+| Plasma masaüstü görünüyor, kabuk yok | Birim başlamadı. `systemctl --user status caelestia-shell.service` ile, birimin etkin olup olmadığını görmek için de `systemctl --user is-enabled caelestia-shell.service` ile denetleyin. |
+| Kabuk kısa bir süre görünüp kayboluyor | Quickshell çöktü. Bir uçbirimden elle çalıştırın. |
+| `quickshell: command not found` | Oturum açılırken Quickshell PATH’te değil. Birimin çalıştırdığı sarmalayıcı ikili dosyanın yolunu çözer. |
 
-**Manual start for debugging:**
+**Hata ayıklamak için elle başlatma:**
 ```bash
 export QML2_IMPORT_PATH="$HOME/.local/lib/qt6/qml"
 export CAELESTIA_LIB_DIR="$HOME/.local/lib/caelestia"
 quickshell -d -n -p ~/.config/quickshell/caelestia/shell.qml
 ```
 
-### 3.2 Environment Variables Not Set On Login
+<a id="32-environment-variables-not-set-on-login"></a>
 
-They live in two locations:
-1. `~/.config/environment.d/caelestia.conf`: read by systemd for every session process and for the user manager the shell's unit runs under.
-2. `~/.config/plasma-workspace/env/caelestia.sh`: sourced by KDE Plasma on session startup for KWin, `kscreenlocker_greet`, and graphical applications.
+### 3.2 Oturum Açılırken Ortam Değişkenleri Ayarlanmıyor
+
+Değişkenler iki yerde bulunur:
+1. `~/.config/environment.d/caelestia.conf`: systemd bunu her oturum süreci ve kabuğun biriminin altında çalıştığı kullanıcı yöneticisi için okur.
+2. `~/.config/plasma-workspace/env/caelestia.sh`: KDE Plasma bunu oturum başlarken KWin, `kscreenlocker_greet` ve grafik uygulamalar için yükler.
 
 ```bash
 QML2_IMPORT_PATH=$HOME/.local/lib/qt6/qml:$HOME/.config/quickshell/caelestia
@@ -172,14 +204,16 @@ CAELESTIA_BIN_DIR=$HOME/.local/bin
 CAELESTIA_SHELL_CONFIG=$HOME/.config/quickshell/caelestia/shell.qml
 ```
 
-**If they are missing:** re-run `scripts/08-build-shell.sh`, then log out and back
-in. `systemctl --user show-environment` lists what the systemd user manager has.
+**Eksiklerse:** `scripts/08-build-shell.sh` betiğini yeniden çalıştırın, ardından oturumu kapatıp
+yeniden açın. systemd kullanıcı yöneticisinde ne olduğunu `systemctl --user show-environment` listeler.
 
-### 3.3 Window Thumbnails / Screencast Not Working
+<a id="33-window-thumbnails--screencast-not-working"></a>
 
-KWin only grants `zkde_screencast_unstable_v1` to clients whose `.desktop` file lists the protocol.
+### 3.3 Pencere Küçük Resimleri / Ekran Yayını Çalışmıyor
 
-**Fix:**
+KWin, `zkde_screencast_unstable_v1` protokolünü yalnızca `.desktop` dosyasında bu protokolü listeleyen istemcilere verir.
+
+**Çözüm:**
 ```bash
 # Verify the desktop file exists
 cat ~/.local/share/applications/quickshell.desktop
@@ -189,67 +223,72 @@ kbuildsycoca6 --noincremental
 qdbus6 org.kde.KWin /KWin reconfigure
 ```
 
-If the desktop file is missing, re-run `scripts/10-autostart.sh`.
+Desktop dosyası eksikse `scripts/10-autostart.sh` betiğini yeniden çalıştırın.
 
-### 3.3.1 Screen Sharing / Camera Freezes Vesktop (or other apps)
+<a id="331-screen-sharing--camera-freezes-vesktop-or-other-apps"></a>
 
-Some NVIDIA + KWin setups cannot handle two separate clients using KWin's
-privileged `zkde_screencast_unstable_v1` protocol at the same time. Caelestia
-uses this protocol for live taskbar/overview/alt-tab window thumbnails, which
-can conflict with another app's screencast (e.g. Vesktop screen share with
-audio, or camera) using the same KWin subsystem via xdg-desktop-portal-kde,
-causing that app to freeze or crash.
+### 3.3.1 Ekran Paylaşımı / Kamera Vesktop’u (ya da Başka Uygulamaları) Donduruyor
 
-**Fix:** Disable live window previews:
-- Nexus -> Taskbar -> "Live window previews" toggle, or
-- Set `"bar": { "livePreviews": false }` in `shell.json` and reload
+Bazı NVIDIA + KWin kurulumları, KWin’in ayrıcalıklı `zkde_screencast_unstable_v1`
+protokolünü aynı anda kullanan iki ayrı istemciyi kaldıramaz. Caelestia bu
+protokolü görev çubuğu, genel bakış ve alt-tab için canlı pencere küçük resimlerinde
+kullanır; bu da aynı KWin alt sistemini xdg-desktop-portal-kde üzerinden kullanan
+başka bir uygulamanın ekran yayınıyla (örneğin sesli Vesktop ekran paylaşımı ya da
+kamera) çakışıp o uygulamanın donmasına veya çökmesine yol açabilir.
 
-This falls back to static app icons for thumbnails instead of live video and
-avoids Caelestia's use of the protocol entirely.
+**Çözüm:** Canlı pencere önizlemelerini kapatın:
+- Nexus -> Görev çubuğu -> "Canlı pencere önizlemeleri" anahtarı ya da
+- `shell.json` içinde `"bar": { "livePreviews": false }` ayarlayıp yeniden yükleyin
 
-### 3.3.2 Black Window in Screen Center (xwaylandvideobridge) ([#1006](https://github.com/caelestia-kde/caelestia/issues/1006))
+Bu durumda küçük resimler canlı video yerine durağan uygulama simgelerine döner ve
+Caelestia bu protokolü hiç kullanmaz.
 
-On systems where `xwaylandvideobridge` autostarts (such as Fedora KDE), an opaque black floating window can appear in the center of the display at startup and reappear whenever clicking the desktop.
+<a id="332-black-window-in-screen-center-xwaylandvideobridge-1006"></a>
 
-**Cause:**
-`xwaylandvideobridge` creates an idle dummy X11 helper window (`ContentsWindow`, painted `Qt::black` with `setOpacity(0)`). On some builds (e.g., Fedora), this window is flagged as a dialog (`types 32`). Because Caelestia's `caelestia-dialogs` rule centers all dialogs (`placement 5`) and `caelestia-opacity` forces inactive opacity to 95% on `types 33` (`Normal | Dialog`), KWin centered the bridge helper window and rendered it at 95% opacity above Quickshell's bottom layer. When focused, the window reverted to its native 0% active opacity (disappearing), but returned to 95% opacity as soon as focus shifted back to the desktop.
+### 3.3.2 Ekranın Ortasında Siyah Pencere (xwaylandvideobridge) ([#1006](https://github.com/caelestia-kde/caelestia/issues/1006))
 
-Because KWin evaluates rules top-to-bottom and resolves attribute conflicts by **first match wins**, specific application rules must precede general catch-all rules in `[General] rules=` to prevent general rules from overriding them.
+`xwaylandvideobridge` uygulamasının otomatik başladığı sistemlerde (Fedora KDE gibi), açılışta ekranın ortasında opak, siyah, yüzen bir pencere belirebilir ve masaüstüne her tıklandığında yeniden görünebilir.
 
-**Fix:**
-Re-apply the Caelestia window rules to write the `caelestia-xwaylandvideobridge` rule ahead of general rules in `~/.config/kwinrulesrc`:
+**Neden:**
+`xwaylandvideobridge`, boşta duran sahte bir X11 yardımcı penceresi (`ContentsWindow`, `setOpacity(0)` ile `Qt::black` boyanmış) oluşturur. Bazı derlemelerde (ör. Fedora) bu pencere iletişim kutusu (`types 32`) olarak işaretlenir. Caelestia’nın `caelestia-dialogs` kuralı tüm iletişim kutularını ortaladığı (`placement 5`) ve `caelestia-opacity` kuralı `types 33` (`Normal | Dialog`) için etkin olmayan pencere opaklığını %95’e zorladığı için KWin bu köprü yardımcı penceresini ortalıyor ve Quickshell’in alt katmanının üstünde %95 opaklıkla çiziyordu. Odaklandığında pencere kendi %0 etkin opaklığına dönüyor (kayboluyor), ama odak masaüstüne geçer geçmez yeniden %95 opaklığa dönüyordu.
+
+KWin kuralları yukarıdan aşağıya değerlendirdiği ve öznitelik çakışmalarını **ilk eşleşen kazanır** ilkesiyle çözdüğü için, genel kuralların özel kuralları ezmemesi adına özel uygulama kurallarının `[General] rules=` listesinde genel kapsayıcı kurallardan önce gelmesi gerekir.
+
+**Çözüm:**
+`caelestia-xwaylandvideobridge` kuralını `~/.config/kwinrulesrc` dosyasında genel kuralların önüne yazmak için Caelestia pencere kurallarını yeniden uygulayın:
 
 ```bash
 bash scripts/04a-window-rules.sh
 ```
 
-The rule uses substring matching (`wmclassmatch 2`), omits `types` (matching both Dialog and Normal window types), enforces `placement 0` (NoPlacement to prevent centering), forces 0% active and inactive opacity, and marks the window to stay below others while skipping taskbars, pagers, and window switchers.
+Kural alt dize eşleşmesi (`wmclassmatch 2`) kullanır, `types` değerini belirtmez (hem Dialog hem Normal pencere türleriyle eşleşir), ortalamayı önlemek için `placement 0` (NoPlacement) uygular, etkin ve etkin olmayan opaklığı %0’a zorlar ve pencereyi görev çubuklarını, sayfalayıcıları ve pencere değiştiricileri atlayarak diğerlerinin altında kalacak şekilde işaretler.
 
-### 3.3.3 Shell Crash-Loops When MangoHud Is Enabled Session-Wide ([#940](https://github.com/caelestia-kde/caelestia/issues/940))
+<a id="333-shell-crash-loops-when-mangohud-is-enabled-session-wide-940"></a>
 
-With `MANGOHUD=1` set for the whole session (common on gaming distributions, e.g. in
-`~/.config/environment.d/`), the shell dies seconds after it starts and
-`caelestia-shell.service` restarts it in a loop — the "What's new" window reappears each
-time and shortcuts stop working.
+### 3.3.3 MangoHud Tüm Oturumda Etkinken Kabuk Sürekli Çöküp Yeniden Başlıyor ([#940](https://github.com/caelestia-kde/caelestia/issues/940))
 
-**Cause:**
-MangoHud installs an implicit Vulkan layer, which the loader adds to *every* process in
-the session. QtMultimedia's FFmpeg backend creates a Vulkan device for hardware decode as
-soon as a `MediaPlayer` exists, and MangoHud crashes inside `vkCreateDevice`. The
-backtrace ends in `libMangoHud.so` ← `vkCreateDevice` ← `libavutil` ←
-`libffmpegmediaplugin.so`, and the same crash happens outside the shell with
-`MANGOHUD=1 qml6 player.qml`.
+`MANGOHUD=1` tüm oturum için ayarlandığında (oyun dağıtımlarında yaygındır, ör.
+`~/.config/environment.d/` içinde), kabuk başladıktan birkaç saniye sonra ölür ve
+`caelestia-shell.service` onu döngü halinde yeniden başlatır; "Yenilikler" penceresi her
+seferinde yeniden belirir ve kısayollar çalışmaz hale gelir.
 
-**Fix:**
-The shell's unit opts out of MangoHud with `Environment=DISABLE_MANGOHUD=1`, so the layer
-is never loaded into the shell while games keep their overlay. That is shipped since this
-change; an existing install gets it by re-running:
+**Neden:**
+MangoHud, yükleyicinin oturumdaki *her* sürece eklediği örtük bir Vulkan katmanı kurar.
+QtMultimedia’nın FFmpeg arka ucu, bir `MediaPlayer` oluşur oluşmaz donanımsal kod çözme için
+bir Vulkan aygıtı oluşturur ve MangoHud `vkCreateDevice` içinde çöker. Geri izleme
+`libMangoHud.so` ← `vkCreateDevice` ← `libavutil` ← `libffmpegmediaplugin.so` ile biter ve
+aynı çökme kabuk dışında da `MANGOHUD=1 qml6 player.qml` ile yaşanır.
+
+**Çözüm:**
+Kabuğun birimi `Environment=DISABLE_MANGOHUD=1` ile MangoHud’u devre dışı bırakır; böylece
+oyunlar kaplamalarını korurken katman hiçbir zaman kabuğa yüklenmez. Bu değişiklikten beri
+böyle gelir; mevcut bir kurulum bunu şu komutu yeniden çalıştırarak alır:
 
 ```bash
 bash scripts/10-autostart.sh
 ```
 
-For an older install, the same thing without touching the shell:
+Daha eski bir kurulumda, kabuğa dokunmadan aynı şey:
 
 ```ini
 # ~/.config/systemd/user/caelestia-shell.service.d/no-mangohud.conf
@@ -257,61 +296,69 @@ For an older install, the same thing without touching the shell:
 Environment=DISABLE_MANGOHUD=1
 ```
 
-**Verify:**
+**Doğrulama:**
 ```bash
 systemctl --user show -p NRestarts --value caelestia-shell.service   # stays at 0
 journalctl --user -u caelestia-shell.service | grep -c core-dump     # no new entries
 ```
 
-### 3.4 Colors Not Applying
+<a id="34-colors-not-applying"></a>
 
-| Symptom | Fix |
+### 3.4 Renkler Uygulanmıyor
+
+| Belirti | Çözüm |
 |---|---|
-| Colors do not change with the wallpaper | `caelestia wallpaper -f <image>` generates and applies the palette. If Plasma stays on the old one, check that `plasma-apply-colorscheme --list-schemes` names `Matugen`. |
-| Two Material You entries in System Settings | Expected: `Matugen` and `Matugen Alt`. `plasma-apply-colorscheme` does nothing when handed the scheme already in effect, so the palette is applied under whichever of the two is not current. |
-| A leftover accent color wins over the palette | Plasma rewrites the focus, link and selection colors from `kdeglobals`' accent, so the palette is applied with that key removed. If it is set again - System Settings, or a theme tool of your own - the colors it drives will follow it. |
-| Colors come back as the built-in default (Mocha) | The CLI derives dynamic colors from the wallpaper it was last told about. When it has none it writes nothing, and the shell keeps its own default palette. The shell re-derives from the wallpaper it is showing at every start. |
-| Konsole keeps its own colors | The command writes `~/.local/share/konsole/Matugen.colorscheme` and points the profiles that exist at it. Konsole's built-in default profile is not a file, so a fresh account has nothing to point: create a profile once and the next change themes it. |
-| The desktop flickers between two palettes | A `kde-material-you-colors` unit from an older install is still applying a scheme of its own. See 3.7. |
+| Renkler duvar kâğıdıyla değişmiyor | `caelestia wallpaper -f <görsel>` paleti üretir ve uygular. Plasma eski palette kalıyorsa `plasma-apply-colorscheme --list-schemes` çıktısında `Matugen` adının geçtiğini denetleyin. |
+| Sistem Ayarları’nda iki Material You girdisi var | Beklenen durum: `Matugen` ve `Matugen Alt`. `plasma-apply-colorscheme`, zaten etkin olan şema verildiğinde hiçbir şey yapmaz; bu yüzden palet, ikisinden o an etkin olmayanın adıyla uygulanır. |
+| Kalıntı bir vurgu rengi paleti bastırıyor | Plasma odak, bağlantı ve seçim renklerini `kdeglobals` içindeki vurgu renginden yeniden yazar; bu yüzden palet bu anahtar kaldırılarak uygulanır. Anahtar yeniden ayarlanırsa (Sistem Ayarları ya da kendi tema aracınız) onun yönettiği renkler onu izler. |
+| Renkler yerleşik varsayılana (Mocha) dönüyor | Komut satırı aracı dinamik renkleri en son bildirilen duvar kâğıdından türetir. Hiç duvar kâğıdı bilmiyorsa hiçbir şey yazmaz ve kabuk kendi varsayılan paletinde kalır. Kabuk her başlangıçta gösterdiği duvar kâğıdından paleti yeniden türetir. |
+| Konsole kendi renklerinde kalıyor | Komut `~/.local/share/konsole/Matugen.colorscheme` dosyasını yazar ve var olan profilleri ona yönlendirir. Konsole’un yerleşik varsayılan profili bir dosya değildir, bu yüzden yeni bir hesapta yönlendirilecek bir şey yoktur: bir kez profil oluşturun, bir sonraki değişiklik onu temalar. |
+| Masaüstü iki palet arasında titriyor | Eski bir kurulumdan kalan `kde-material-you-colors` birimi hâlâ kendi şemasını uyguluyor. Bkz. 3.7. |
 
-There is no service to restart. A palette is generated and applied by the command the shell calls, so
-the way to redo it by hand is:
+Yeniden başlatılacak bir hizmet yoktur. Paleti kabuğun çağırdığı komut üretir ve uygular; bu yüzden
+elle yeniden yapmanın yolu şudur:
 
 ```bash
 caelestia scheme set -n dynamic      # re-derive from the wallpaper on screen
 caelestia wallpaper -f ~/Pictures/Wallpapers/one.png
 ```
 
-### 3.5 Screen Recording Issues
+<a id="35-screen-recording-issues"></a>
 
-| Symptom | Cause |
+### 3.5 Ekran Kaydı Sorunları
+
+| Belirti | Neden |
 |---|---|
-| Recording appears stuck | `gpu-screen-recorder` not installed or not in PATH |
-| Portal dialog doesn't appear | The `caelestia-record` wrapper restarts `plasma-xdg-desktop-portal-kde` and `xdg-desktop-portal` before launching `gpu-screen-recorder`. If the portal still doesn't appear, restart them manually: `systemctl --user restart plasma-xdg-desktop-portal-kde xdg-desktop-portal`. |
-| Recording doesn't start | `caelestia-record` wraps `gpu-screen-recorder` directly with KDE-specific monitor detection (via `kscreen-doctor`) and portal management. No Python/OpenCV dependency. |
+| Kayıt takılmış görünüyor | `gpu-screen-recorder` kurulu değil ya da PATH’te değil |
+| Portal iletişim kutusu çıkmıyor | `caelestia-record` sarmalayıcısı `gpu-screen-recorder` başlamadan önce `plasma-xdg-desktop-portal-kde` ve `xdg-desktop-portal` hizmetlerini yeniden başlatır. Portal yine de çıkmıyorsa bunları elle yeniden başlatın: `systemctl --user restart plasma-xdg-desktop-portal-kde xdg-desktop-portal`. |
+| Kayıt başlamıyor | `caelestia-record`, `gpu-screen-recorder` aracını KDE’ye özgü ekran algılama (`kscreen-doctor` ile) ve portal yönetimiyle doğrudan sarar. Python/OpenCV bağımlılığı yoktur. |
 
-The recorder now verifies both `pidof gpu-screen-recorder` AND that `recording.mp4` exists, preventing false positives from stale PID matches.
+Kaydedici artık hem `pidof gpu-screen-recorder` sonucunu hem de `recording.mp4` dosyasının var olduğunu doğrular; böylece eski PID eşleşmelerinden kaynaklanan yanlış pozitifler önlenir.
 
-### 3.6 Screenshot Issues
+<a id="36-screenshot-issues"></a>
 
-The screenshot tool uses `spectacle` (KDE's native screenshot utility) via the `caelestia-screenshot` wrapper.
+### 3.6 Ekran Görüntüsü Sorunları
 
-- If `spectacle` isn't installed, screenshots silently fail
-- Full-screen screenshots save to `~/Pictures/Screenshots/` by default
+Ekran görüntüsü aracı, `caelestia-screenshot` sarmalayıcısı üzerinden `spectacle` (KDE’nin yerel ekran görüntüsü aracı) kullanır.
 
-### 3.7 Screen Flashes and the Shell Stutters Every Second
+- `spectacle` kurulu değilse ekran görüntüleri sessizce başarısız olur
+- Tam ekran görüntüleri varsayılan olarak `~/Pictures/Screenshots/` dizinine kaydedilir
 
-The screen flashes, colors look briefly wrong and the shell hangs for about a
-second, repeating on a rhythm of roughly one second.
+<a id="37-screen-flashes-and-the-shell-stutters-every-second"></a>
 
-That was `kde-material-you-colors` getting stuck. It decided on every loop that
-the palette had changed, applied an identical scheme again and spawned
-`plasma-apply-colorscheme` each time, and every apply rewrites `kdeglobals` and
-repaints every window. Nothing here runs it any more: it is not installed, the
-installer removes its unit, and the palette is applied once per change rather than
-once per poll.
+### 3.7 Ekran Yanıp Sönüyor ve Kabuk Her Saniye Takılıyor
 
-If it is still happening, a unit from an older install is behind it:
+Ekran yanıp söner, renkler kısa süreliğine yanlış görünür ve kabuk yaklaşık bir saniye
+donar; bu, kabaca saniyede bir tekrarlanır.
+
+Bunun nedeni takılıp kalan `kde-material-you-colors` idi. Her döngüde paletin
+değiştiğine karar veriyor, aynı şemayı yeniden uyguluyor ve her seferinde
+`plasma-apply-colorscheme` başlatıyordu; her uygulama da `kdeglobals` dosyasını yeniden
+yazıp tüm pencereleri yeniden çizdiriyordu. Artık hiçbir bileşen onu çalıştırmaz: kurulmaz,
+kurulum programı birimini kaldırır ve palet her yoklamada bir değil, her değişiklikte bir kez
+uygulanır.
+
+Hâlâ oluyorsa arkasında eski bir kurulumdan kalan bir birim vardır:
 
 ```bash
 systemctl --user status kde-material-you-colors   # active means it is still applying
@@ -319,50 +366,52 @@ systemctl --user disable --now kde-material-you-colors
 pgrep -af plasma-apply-colorscheme                # a new pid every second means something still loops
 ```
 
-`bash scripts/10-autostart.sh` stops that unit and deletes it, if you would rather
-not do it by hand. It also removes the `MaterialYou*.colors` files KMY left in
-System Settings.
+Elle uğraşmak istemezseniz `bash scripts/10-autostart.sh` bu birimi durdurup siler.
+Ayrıca KMY’nin Sistem Ayarları’nda bıraktığı `MaterialYou*.colors` dosyalarını da
+kaldırır.
 
-Applying once when the wallpaper or theme changes is expected and does not
-trigger any of this.
+Duvar kâğıdı ya da tema değiştiğinde paletin bir kez uygulanması beklenen bir durumdur
+ve bunların hiçbirini tetiklemez.
 
-### 3.8 Workspace Tracker Effect Stops Loading After a KDE Update
+<a id="38-workspace-tracker-effect-stops-loading-after-a-kde-update"></a>
 
-The workspace pills show the focused screen's desktop on every screen, swiping
-does not track the gesture, and the shell reports that the workspace tracker
-effect is not running.
+### 3.8 Çalışma Alanı İzleyici Efekti Bir KDE Güncellemesinden Sonra Yüklenmiyor
 
-`kwin_workspace_tracker` is a compiled KWin effect, and KWin makes no promise
-that a binary effect keeps working across releases: it is linked against
-libkwin's internals and has to be relinked when KDE updates them. KWin then
-refuses the stale binary, so per-output desktops and the swipe offset stop
-arriving. A routine `pacman -Syu` is enough to cause it; nothing in Caelestia is
-corrupted.
+Çalışma alanı hapları her ekranda odaklı ekranın masaüstünü gösterir, kaydırma hareketi
+izlenmez ve kabuk, çalışma alanı izleyici efektinin çalışmadığını bildirir.
 
-Rebuild it by re-running the installer or `update.sh`, then log out and back in -
-KWin only loads effects at startup:
+`kwin_workspace_tracker` derlenmiş bir KWin efektidir ve KWin, ikili bir efektin sürümler
+arasında çalışmaya devam edeceğine dair hiçbir söz vermez: efekt libkwin’in iç yapılarına
+bağlanır ve KDE bunları güncellediğinde yeniden bağlanması gerekir. KWin bu durumda eski
+ikili dosyayı reddeder; ekran başına masaüstleri ve kaydırma uzaklığı artık gelmez. Bunun
+için sıradan bir `pacman -Syu` yeterlidir; Caelestia’da bozulan bir şey yoktur.
+
+Kurulum programını ya da `update.sh` betiğini yeniden çalıştırarak yeniden derleyin, ardından
+oturumu kapatıp yeniden açın; KWin efektleri yalnızca başlangıçta yükler:
 
 ```bash
 bash update.sh                     # rebuilds and reinstalls the effect
 qdbus6 org.kde.KWin /Caelestia/Workspaces org.freedesktop.DBus.Introspectable.Introspect
 ```
 
-The last command prints the effect's interface once it is loaded again, and
-fails while it is not. `bash shell/scripts/check-workspace-tracker.sh` answers the
-same question with an exit status (3 means enabled but not loaded).
+Son komut, efekt yeniden yüklendiğinde efektin arayüzünü yazdırır, yüklenmemişken
+başarısız olur. `bash shell/scripts/check-workspace-tracker.sh` aynı soruyu bir çıkış
+koduyla yanıtlar (3, etkin ama yüklenmemiş demektir).
 
-The shell checks the same thing at login, but only raises the *Desktop tracking
-is off* toast the first time it sees a given failure. After that the reason goes
-to the log (`journalctl --user -u caelestia-shell | grep WorkspaceTrackerGuard`)
-instead of a toast, because the same mismatch would otherwise cover the panels at
-every login until the effect is rebuilt. Rebuilding it and logging back in clears
-the record, so a later breakage is announced again.
+Kabuk oturum açılırken aynı şeyi denetler, ama *Masaüstü izleme kapalı* bildirimini
+belirli bir hatayı yalnızca ilk gördüğünde gösterir. Sonrasında neden bildirim yerine
+günlüğe (`journalctl --user -u caelestia-shell | grep WorkspaceTrackerGuard`) yazılır;
+aksi halde aynı uyuşmazlık, efekt yeniden derlenene kadar her oturum açılışında panelleri
+kaplardı. Efekti yeniden derleyip yeniden oturum açmak kaydı siler; böylece daha sonraki
+bir bozulma yeniden duyurulur.
 
-### 3.9 Copy/Paste Crashes Krita or Inkscape (cliphist.service)
+<a id="39-copypaste-crashes-krita-or-inkscape-cliphistservice"></a>
 
-Krita crashes when a selection is copied and pasted inside the document, while
-pasting an image copied from another application works. Inkscape crashes on
-copy/paste of anything. Stopping the clipboard service stops the crashes:
+### 3.9 Kopyala/Yapıştır Krita’yı ya da Inkscape’i Çökertiyor (cliphist.service)
+
+Krita, belge içinde bir seçim kopyalanıp yapıştırıldığında çöker; başka bir uygulamadan
+kopyalanan bir görseli yapıştırmak ise çalışır. Inkscape her şeyin kopyalanıp
+yapıştırılmasında çöker. Pano hizmetini durdurmak çökmeleri durdurur:
 
 ```bash
 systemctl --user stop cliphist.service   # the crash should go away with it
@@ -370,48 +419,48 @@ systemctl --user start cliphist.service
 pgrep -a wl-clip-persist                 # confirms the helper below is running
 ```
 
-The unit runs three helpers: two `wl-paste --watch cliphist store` watchers and
-`wl-clip-persist`. The watchers only read the clipboard, so they cannot disturb
-it. `wl-clip-persist` does: it reads **every** MIME type of a new selection into
-memory and then re-offers the clipboard itself, so the application that copied no
-longer owns the selection.
+Birim üç yardımcı çalıştırır: iki `wl-paste --watch cliphist store` izleyicisi ve
+`wl-clip-persist`. İzleyiciler panoyu yalnızca okur, bu yüzden onu bozamazlar.
+`wl-clip-persist` ise bozar: yeni bir seçimin **her** MIME türünü belleğe okur ve ardından
+panoyu kendisi yeniden sunar; böylece kopyalayan uygulama artık seçimin sahibi olmaz.
 
-Applications that put a process-private payload on the clipboard expect to read
-it back out of their own clipboard object. Krita serialises raw `KisNode*`
-pointers into `application/x-krita-node-internal-pointer` and hands the payload
-straight back to `dynamic_cast` on paste as long as the pid in it is its own
-(`KisMimeData::tryLoadInternalNodes`); Inkscape does the same for
-`image/x-inkscape-svg`. Once `wl-clip-persist` re-offers the payload, the
-pointers are stale and the paste dies in `__dynamic_cast`.
+Panoya sürece özel bir veri koyan uygulamalar, bu veriyi kendi pano nesnelerinden geri
+okumayı bekler. Krita ham `KisNode*` işaretçilerini
+`application/x-krita-node-internal-pointer` biçiminde dizgeleştirir ve içindeki pid kendi
+pid’i olduğu sürece yapıştırmada bu veriyi doğrudan `dynamic_cast` işlemine verir
+(`KisMimeData::tryLoadInternalNodes`); Inkscape de `image/x-inkscape-svg` için aynısını
+yapar. `wl-clip-persist` veriyi yeniden sunduğunda işaretçiler geçersiz kalır ve yapıştırma
+`__dynamic_cast` içinde çöker.
 
-The unit therefore passes `--all-mime-type-regex` to `wl-clip-persist`, which
-makes it leave alone any selection event that offers one of those private
-formats. `wl-clip-persist` handles an event only when **every** MIME type it
-offers matches the filter, so a selection carrying both a private format and,
-say, `text/plain` is skipped whole: the watchers still add it to the clipboard
-history, but it no longer survives the application it was copied from.
-Selections offering only public formats persist as before; the install keeps that
-list in `~/.local/bin/caelestia-cliphist`, next to the flag that reads it.
+Bu yüzden birim `wl-clip-persist` aracına `--all-mime-type-regex` geçirir; bu da aracın, bu
+özel biçimlerden birini sunan her seçim olayını rahat bırakmasını sağlar. `wl-clip-persist`
+bir olayı yalnızca sunduğu **her** MIME türü süzgeçle eşleşiyorsa işler; bu yüzden hem özel bir
+biçim hem de örneğin `text/plain` taşıyan bir seçim tümüyle atlanır: izleyiciler onu yine pano
+geçmişine ekler, ama artık kopyalandığı uygulamadan sonra yaşamaz. Yalnızca genel biçimler
+sunan seçimler eskisi gibi kalıcıdır; kurulum bu listeyi, onu okuyan bayrağın yanında
+`~/.local/bin/caelestia-cliphist` içinde tutar.
 
-On an install older than the fix, or if you run your own clipboard setup, pass
-the same flag yourself:
+Düzeltmeden eski bir kurulumda ya da kendi pano düzeninizi kullanıyorsanız aynı bayrağı
+kendiniz geçirin:
 
 ```bash
 wl-clip-persist --clipboard regular \
     --all-mime-type-regex '(?i)^(?!(?:application/x-krita-|image/x-inkscape-svg)).+'
 ```
 
-Any other application that crashes when pasting its own content while the
-service runs belongs to the same class: report it so its format can be added to
-the filter.
+Hizmet çalışırken kendi içeriğini yapıştırınca çöken başka bir uygulama da aynı sınıfa
+girer: biçiminin süzgece eklenebilmesi için bunu
+[sorun kaydı olarak bildirin](https://github.com/mmerchin/caelestia-kde/issues).
 
-### 3.10 Launcher Search Mode Finds Nothing
+<a id="310-launcher-search-mode-finds-nothing"></a>
 
-The launcher's system-wide search (`>search <query>`) is powered by KDE's
-KRunner, which reaches files, places, web shortcuts, the dictionary, unit and
-currency conversion and settings modules. KRunner's D-Bus service only exposes
-UI control methods, so the shell talks to the library instead, and the bridge is
-built only when the development package is present:
+### 3.10 Başlatıcının Arama Kipi Hiçbir Şey Bulmuyor
+
+Başlatıcının sistem genelindeki araması (`>search <sorgu>`), dosyalara, konumlara, web
+kısayollarına, sözlüğe, birim ve döviz dönüştürmeye ve ayar modüllerine ulaşan KDE’nin
+KRunner bileşeniyle çalışır. KRunner’ın D-Bus hizmeti yalnızca arayüz denetim yöntemlerini
+sunar; bu yüzden kabuk doğrudan kitaplıkla konuşur ve köprü yalnızca geliştirme paketi
+varken derlenir:
 
 ```bash
 pacman -Q kf6-krunner          # Arch: the runtime is usually already there
@@ -420,68 +469,69 @@ dnf install kf6-krunner-devel  # Fedora
 apt install libkf6runner-dev   # Debian and Ubuntu
 ```
 
-The indexer behind *Files* results is a separate package (`baloo` on Arch,
-`kf6-baloo` on Fedora, `baloo6` on Debian); the installers pull in both.
+*Dosyalar* sonuçlarının arkasındaki dizinleyici ayrı bir pakettir (Arch’ta `baloo`,
+Fedora’da `kf6-baloo`, Debian’da `baloo6`); kurulum programları ikisini de kurar.
 
-If `>search` shows nothing at all while `>calc` still works, the shell was
-compiled without it. Check what the installed plugin was built against:
+`>calc` çalışırken `>search` hiçbir şey göstermiyorsa kabuk bu özellik olmadan
+derlenmiştir. Kurulu eklentinin neyle derlendiğine bakın:
 
 ```bash
 ldd ~/.local/lib/qt6/qml/Caelestia/lib/libcaelestia-services.so | grep -i runner
 ```
 
-No `libKF6Runner` line means the plugin predates KRunner or was built on a
-machine without the headers; reinstall the shell after installing the package.
-A build with KRunner gets `search` in the launcher's action list, and
-`KRunnerBridge.available` is `false` without it, so the mode simply has no
-results rather than erroring.
+`libKF6Runner` satırı yoksa eklenti KRunner desteğinden öncedir ya da başlık dosyaları
+olmayan bir makinede derlenmiştir; paketi kurduktan sonra kabuğu yeniden kurun. KRunner ile
+yapılan bir derlemede başlatıcının eylem listesinde `search` bulunur; KRunner olmadan
+`KRunnerBridge.available` değeri `false` olur ve kip hata vermek yerine yalnızca sonuç
+göstermez.
 
-Empty results with the bridge in place usually mean the runner itself is not
-enabled. Turn the relevant one on in *System Settings → Search → Plasma Search*
-(in particular *Files* for Baloo), and check that the file index exists:
+Köprü yerindeyken sonuçların boş gelmesi genellikle ilgili çalıştırıcının etkin olmadığı
+anlamına gelir. İlgili olanı *Sistem Ayarları → Arama → Plasma Araması* içinden açın
+(özellikle Baloo için *Dosyalar*) ve dosya dizininin var olduğunu denetleyin:
 
 ```bash
 balooctl6 status                # "indexing" or "idle" is healthy
 ```
 
-Results that say *Search DuckDuckGo for …* are web searches: KRunner's *Web
-Search Keywords* runner offers the configured engine once nothing else matches,
-and search mode adds the same row itself when KRunner has not. The engine is
-KDE's choice, stored as `DefaultWebShortcut` in `~/.config/kuriikwsfilterrc`;
-with no such file the built-in default applies, which is DuckDuckGo. Providers
-ship with `kio` as `/usr/share/kf6/searchproviders/*.desktop`, and the value is
-the *file name* of the provider (`google`, `duckduckgo`, …) rather than one of
-the aliases on its `Keys=` line. Those aliases only apply to what you type, so
-`ddg:cats` searches directly whichever engine is configured.
+*Search DuckDuckGo for …* diyen sonuçlar web aramalarıdır: KRunner’ın *Web Arama Anahtar
+Sözcükleri* çalıştırıcısı başka hiçbir şey eşleşmediğinde yapılandırılmış motoru önerir;
+KRunner önermediğinde arama kipi aynı satırı kendisi ekler. Motor KDE’nin seçimidir ve
+`~/.config/kuriikwsfilterrc` içinde `DefaultWebShortcut` olarak saklanır; bu dosya yoksa
+yerleşik varsayılan olan DuckDuckGo geçerlidir. Sağlayıcılar `kio` ile birlikte
+`/usr/share/kf6/searchproviders/*.desktop` olarak gelir ve değer, `Keys=` satırındaki
+takma adlardan biri değil, sağlayıcının *dosya adıdır* (`google`, `duckduckgo`, …). Bu takma
+adlar yalnızca yazdığınız şeye uygulanır; yani `ddg:cats`, yapılandırılmış motor hangisi
+olursa olsun doğrudan DuckDuckGo’da arar.
 
-Pick the engine in *Nexus → Apps → Web search engine*, from KDE's own page in
-*System Settings → Search → Web Search Keywords* (`kcmshell6 kcm_webshortcuts`),
-or set it once:
+Motoru *Nexus → Uygulamalar → Web arama motoru* içinden, KDE’nin *Sistem Ayarları → Arama →
+Web Arama Anahtar Sözcükleri* sayfasından (`kcmshell6 kcm_webshortcuts`) seçin ya da bir kez
+ayarlayın:
 
 ```bash
 kwriteconfig6 --file kuriikwsfilterrc --group General --key DefaultWebShortcut google
 ```
 
-Until Baloo has an index the web row is often the only match for a filename, which makes the shortcut look
-like a bug rather than a fallback.
+Baloo’nun dizini oluşana kadar bir dosya adı için tek eşleşme çoğu zaman web satırıdır; bu da
+bir geri dönüş seçeneğini hata gibi gösterir.
 
-### 3.11 The Calendar Agenda Stays Empty
+<a id="311-the-calendar-agenda-stays-empty"></a>
 
-The agenda reads iCalendar (`.ics`) sources; the shell has no PIM stack of its own.
-It lives in the clock popout — hover the clock or click it. The month grid marks the
-days that have events, and the list under it shows the day you have selected: click
-any day to see its events, with times and locations. If the popout says
-*No calendars yet*, nothing is configured: click that row, or go to
-*Nexus → Services → Calendars & agenda*. For Google Calendar the address is
-**Settings → the calendar → "Secret address in iCal format"**; Nextcloud, Fastmail
-and KOrganizer all hand out an equivalent export link, and a local `.ics` path works
-too.
+### 3.11 Takvim Ajandası Boş Kalıyor
 
-If the popout does not appear at all, the *Calendar popout* switch is off in
-*Nexus → Panels → Clock* — it is on by default, but a `shell.json` written before
-that default may still carry `bar.popouts.clock: false`.
+Ajanda iCalendar (`.ics`) kaynaklarını okur; kabuğun kendine ait bir PIM yığını yoktur.
+Ajanda saat açılır penceresinde bulunur; saatin üzerine gelin ya da tıklayın. Ay ızgarası
+etkinliği olan günleri işaretler, altındaki liste ise seçtiğiniz günü gösterir: bir günün
+etkinliklerini saat ve konumlarıyla görmek için o güne tıklayın. Açılır pencere
+*Henüz takvim yok* diyorsa hiçbir şey yapılandırılmamıştır: o satıra tıklayın ya da
+*Nexus → Hizmetler → Takvimler ve ajanda* sayfasına gidin. Google Takvim için adres
+**Ayarlar → takvim → "iCal biçiminde gizli adres"** yolundadır; Nextcloud, Fastmail ve
+KOrganizer da benzer bir dışa aktarma bağlantısı verir, yerel bir `.ics` yolu da çalışır.
 
-If sources are configured but no events appear:
+Açılır pencere hiç görünmüyorsa *Nexus → Paneller → Saat* içindeki *Takvim açılır penceresi*
+anahtarı kapalıdır; varsayılan olarak açıktır, ama bu varsayılandan önce yazılmış bir
+`shell.json` hâlâ `bar.popouts.clock: false` içerebilir.
+
+Kaynaklar yapılandırılmış ama hiçbir etkinlik görünmüyorsa:
 
 ```bash
 # What the shell runs, and what it gets back
@@ -489,50 +539,52 @@ python3 ~/.config/quickshell/caelestia/scripts/calendar_events.py \
   --days 14 --source 'Work=https://calendar.google.com/…/basic.ics'
 ```
 
-* `No time zone found with key …` means the system tz database is missing — install
-  `tzdata`.
-* A `[[errors]]` entry names the source that failed; the others still load, so one
-  bad link cannot empty the agenda.
-* Recurring events are expanded here, and only `DAILY`, `WEEKLY`, `MONTHLY` and
-  `YEARLY` rules are understood. A calendar relying on exotic `BY*` combinations will
-  show the master event and its plain recurrences, not every exception.
-* Fetched URLs are cached for five minutes under `~/.cache/caelestia/calendar`, and the
-  cache is revalidated with the calendar's `ETag` rather than downloaded again. The
-  agenda re-reads on its own every five minutes and whenever the popout is opened, so
-  an edit in Google shows up within a few minutes; *Refresh* in Nexus forces a re-fetch.
-* The address Google hands out is **read only**: the shell can show the calendar, not
-  write to it. Editing stays in Google Calendar or whatever client you already use.
+* `No time zone found with key …`, sistemin saat dilimi veritabanının eksik olduğu anlamına
+  gelir; `tzdata` paketini kurun.
+* Bir `[[errors]]` girdisi başarısız olan kaynağı adlandırır; diğerleri yine yüklenir, yani
+  tek bir bozuk bağlantı ajandayı boşaltamaz.
+* Yinelenen etkinlikler burada açılır ve yalnızca `DAILY`, `WEEKLY`, `MONTHLY` ve `YEARLY`
+  kuralları anlaşılır. Sıra dışı `BY*` birleşimlerine dayanan bir takvim, her istisnayı değil,
+  ana etkinliği ve onun düz yinelemelerini gösterir.
+* Getirilen adresler `~/.cache/caelestia/calendar` altında beş dakika önbelleğe alınır ve
+  önbellek yeniden indirilmek yerine takvimin `ETag` değeriyle doğrulanır. Ajanda her beş
+  dakikada bir ve açılır pencere her açıldığında kendiliğinden yeniden okur; böylece Google’da
+  yapılan bir düzenleme birkaç dakika içinde görünür. Nexus’taki *Yenile* yeniden getirmeyi zorlar.
+* Google’ın verdiği adres **salt okunurdur**: kabuk takvimi gösterebilir ama ona yazamaz.
+  Düzenleme Google Takvim’de ya da zaten kullandığınız istemcide yapılır.
 
-### 3.12 Focus Sessions Turn Notifications Off at the Wrong Time
+<a id="312-focus-sessions-turn-notifications-off-at-the-wrong-time"></a>
 
-A focus session is a window (days plus start and end) during which the shell turns
-Do Not Disturb on itself. A window whose end is before its start runs overnight and
-belongs to the day it started on — `22:00–07:00` on a Monday covers Tuesday morning.
+### 3.12 Odak Oturumları Bildirimleri Yanlış Zamanda Kapatıyor
 
-* If DND will not clear, check whether a session is still running:
-  *Nexus → Notifications → Focus sessions* names the window and the time it ends.
-* Turning DND off by hand during a session keeps it off until the window ends; the
-  shell only clears a DND it turned on itself.
-* An app that should still reach you goes in *Allowed through*; the name has to match
-  the application name the notification carries, which is what
-  `notify-send -a <name>` and most messaging apps set.
+Odak oturumu, kabuğun Rahatsız Etmeyin kipini kendiliğinden açtığı bir zaman aralığıdır
+(günler artı başlangıç ve bitiş). Bitişi başlangıcından önce olan bir aralık gece boyunca
+sürer ve başladığı güne aittir; pazartesi için `22:00–07:00` salı sabahını kapsar.
 
-### 3.12.1 An Application's Notifications Stopped Arriving
+* Rahatsız Etmeyin kapanmıyorsa bir oturumun hâlâ sürüp sürmediğine bakın:
+  *Nexus → Bildirimler → Odak oturumları* aralığı ve bitiş saatini gösterir.
+* Bir oturum sırasında Rahatsız Etmeyin’i elle kapatmak, aralık bitene kadar onu kapalı tutar;
+  kabuk yalnızca kendi açtığı Rahatsız Etmeyin’i kapatır.
+* Size yine de ulaşması gereken bir uygulama *İzin verilenler* listesine eklenir; ad,
+  bildirimin taşıdığı uygulama adıyla eşleşmelidir; bu da `notify-send -a <ad>` ve çoğu
+  mesajlaşma uygulamasının ayarladığı addır.
 
-Two per-app lists can silence an application, and they answer different questions.
-*Nexus → Audio → Muted notification apps* shows both:
+<a id="3121-an-applications-notifications-stopped-arriving"></a>
 
-* **Notifications turned off** — nothing arrives: no banner, no sound, nothing added to
-  the notification list, and nothing counted as unread. This is what the bell-with-a-slash
-  button on a notification does, so an application can be turned off from the notification
-  itself without opening settings.
-* **Notifications without sound** — the notification still arrives and is still listed;
-  only the chime is skipped.
+### 3.12.1 Bir Uygulamanın Bildirimleri Gelmez Oldu
 
-The first list is `mutedApps` in the notifications config, the second is
-`audio.sounds.disabledNotifApps`; an application can be in both and the stronger answer
-wins. Neither is the same thing as Do Not Disturb, which is a session-wide switch with an
-end time, or as the focus allow-list, which decides who gets through while DND is on:
+Bir uygulamayı iki ayrı uygulama listesi susturabilir ve bunlar farklı sorulara yanıt verir.
+*Nexus → Ses → Sessize alınan bildirim uygulamaları* ikisini de gösterir:
+
+* **Bildirimleri kapalı**: hiçbir şey gelmez; afiş yok, ses yok, bildirim listesine hiçbir şey
+  eklenmez ve hiçbir şey okunmamış sayılmaz. Bir bildirimdeki üstü çizili zil düğmesi bunu yapar;
+  böylece bir uygulama ayarları açmadan doğrudan bildiriminden kapatılabilir.
+* **Sessiz bildirimler**: bildirim yine gelir ve listelenir; yalnızca uyarı sesi atlanır.
+
+İlk liste bildirim yapılandırmasındaki `mutedApps`, ikincisi `audio.sounds.disabledNotifApps`
+değeridir; bir uygulama ikisinde birden olabilir ve daha güçlü olan geçerli olur. İkisi de,
+bitiş zamanı olan oturum genelindeki bir anahtar olan Rahatsız Etmeyin ile ya da Rahatsız
+Etmeyin açıkken kimin geçebileceğine karar veren odak izin listesiyle aynı şey değildir:
 
 ```bash
 caelestia shell notifs mutedApps                   # the apps that send nothing, as JSON
@@ -541,108 +593,118 @@ caelestia shell notifs unmute firefox              # and back on
 caelestia shell notifs search invoice              # what the search box would show
 ```
 
-The list in the sidebar can be searched: the magnifier beside "Notifications" narrows the
-history (kept across restarts, up to *Nexus → Notifications → Max stored notifications*) by
-application name, summary and body text.
+Kenar çubuğundaki liste aranabilir: "Bildirimler" yanındaki büyüteç, geçmişi (yeniden
+başlatmalar arasında saklanır, en çok *Nexus → Bildirimler → Saklanan en fazla bildirim* kadar)
+uygulama adına, özete ve gövde metnine göre daraltır.
 
-### 3.13 Shell Text Does Not Follow the System Text Size
+<a id="313-shell-text-does-not-follow-the-system-text-size"></a>
 
-The shell draws with its own type tokens, so KDE's font size does not reach it
-unless *Nexus → Accessibility → Follow system text size* is on (it is by default).
-With it on, the shell reads `[General] font` from `~/.config/kdeglobals` and uses its
-point size as the scale, against a 10 pt base:
+### 3.13 Kabuk Metni Sistem Metin Boyutunu İzlemiyor
+
+Kabuk kendi yazı tipi belirteçleriyle çizer; bu yüzden *Nexus → Erişilebilirlik → Sistem
+metin boyutunu izle* açık olmadıkça (varsayılan olarak açıktır) KDE’nin yazı tipi boyutu ona
+ulaşmaz. Bu ayar açıkken kabuk `~/.config/kdeglobals` içinden `[General] font` değerini
+okur ve punto boyutunu 10 pt tabana göre ölçek olarak kullanır:
 
 ```bash
 kreadconfig6 --file kdeglobals --group General --key font   # e.g. "Noto Sans,11,-1,5,…"
 ```
 
-An absent key means KDE is running its default, which is the 10 pt base, so the shell
-stays at 100%. If a different size is wanted in the shell alone, switch the toggle off
-and use *Font scale* instead.
+Anahtarın olmaması KDE’nin varsayılanında, yani 10 pt tabanda çalıştığı anlamına gelir; bu
+yüzden kabuk %100’de kalır. Yalnızca kabukta farklı bir boyut isteniyorsa anahtarı kapatıp
+bunun yerine *Yazı tipi ölçeği* ayarını kullanın.
 
-### 3.14 Magnifier, Colour Filters or Screen Reader Do Nothing
+<a id="314-magnifier-colour-filters-or-screen-reader-do-nothing"></a>
 
-Those are not shell features: the magnifier, colour inversion and colour-blindness
-correction are **KWin effects**, so the shell can only load or unload them, and the
-shortcuts and filter choice live in *System Settings → Accessibility*. Check what
-KWin reports:
+### 3.14 Büyüteç, Renk Süzgeçleri ya da Ekran Okuyucu Hiçbir Şey Yapmıyor
+
+Bunlar kabuk özellikleri değildir: büyüteç, renk tersine çevirme ve renk körlüğü düzeltmesi
+**KWin efektleridir**; kabuk yalnızca onları yükleyip kaldırabilir, kısayollar ve süzgeç
+seçimi ise *Sistem Ayarları → Erişilebilirlik* içindedir. KWin’in ne bildirdiğine bakın:
 
 ```bash
 qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.isEffectLoaded zoom
 qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.listOfEffects | tr ',' '\n' | grep -i colour
 ```
 
-The screen reader is Orca, which has to be installed (`orca` on Arch, `gnome-orca`
-elsewhere). The page reports it as missing rather than offering a button that cannot
-work.
+Ekran okuyucu Orca’dır ve kurulu olması gerekir (Arch’ta `orca`, diğerlerinde `gnome-orca`).
+Sayfa, çalışamayacak bir düğme sunmak yerine onu eksik olarak bildirir.
 
-### 3.15 Displays Page Is Empty or Changes Do Not Stick
+<a id="315-displays-page-is-empty-or-changes-do-not-stick"></a>
 
-Nexus reads and writes the screen layout through **KScreen**, the same component System
-Settings uses, so what it shows is the real layout and every change is applied by KScreen
-rather than by the shell:
+### 3.15 Ekranlar Sayfası Boş ya da Değişiklikler Kalıcı Olmuyor
+
+Nexus ekran düzenini Sistem Ayarları’nın kullandığı bileşen olan **KScreen** üzerinden okur ve
+yazar; bu yüzden gösterdiği şey gerçek düzendir ve her değişikliği kabuk değil KScreen uygular:
 
 ```bash
 kscreen-doctor -j | head -20        # what the page reads
 kscreen-doctor output.eDP-1.scale.1.5   # what the page runs for a change
 ```
 
-If the page shows the "no kscreen-doctor" note, the package is missing (`kscreen` on
-Arch, `kscreen5`/`libkscreen` elsewhere). A change that reverts after a moment means KScreen
-rejected it — for example disabling the only enabled output, which the enabled switch
-refuses to do on purpose. Rotation is reported by KScreen as a bit flag (1 none, 2 left,
-4 upside down, 8 right), so the page names it before showing it.
+Sayfa "kscreen-doctor yok" notunu gösteriyorsa paket eksiktir (Arch’ta `kscreen`, diğerlerinde
+`kscreen5`/`libkscreen`). Bir süre sonra geri alınan bir değişiklik, KScreen’in onu reddettiği
+anlamına gelir; örneğin etkin tek çıkışı kapatmak; etkinleştirme anahtarı bunu bilerek reddeder.
+Döndürmeyi KScreen bir bit bayrağı olarak bildirir (1 yok, 2 sol, 4 baş aşağı, 8 sağ); bu yüzden
+sayfa onu göstermeden önce adlandırır.
 
-Input (pointer, touchpad, keyboard) is deliberately not duplicated here: those settings are
-applied by Plasma's KCMs, so the page opens them rather than keeping a second copy that
-would drift.
+Giriş aygıtları (işaretçi, dokunmatik yüzey, klavye) burada bilerek yinelenmez: bu ayarları
+Plasma’nın KCM’leri uygular; bu yüzden sayfa, zamanla ayrışacak ikinci bir kopya tutmak yerine
+onları açar.
 
-### 3.16 A Startup Program Does Not Run
+<a id="316-a-startup-program-does-not-run"></a>
 
-Log-in programs are XDG autostart desktop files. The shell lists `~/.config/autostart` and
-every `XDG_CONFIG_DIRS` directory (usually `/etc/xdg/autostart`), and switches a *system*
-entry off by keeping a copy of its own in `~/.config/autostart` with `Hidden=true` — the same
-mechanism System Settings uses, so the two never disagree about what starts:
+### 3.16 Bir Başlangıç Programı Çalışmıyor
+
+Oturum açılışı programları XDG otomatik başlatma desktop dosyalarıdır. Kabuk `~/.config/autostart`
+dizinini ve her `XDG_CONFIG_DIRS` dizinini (genellikle `/etc/xdg/autostart`) listeler ve bir
+*sistem* girdisini, `~/.config/autostart` içinde `Hidden=true` içeren kendi kopyasını tutarak
+kapatır; bu, Sistem Ayarları’nın kullandığı yöntemle aynıdır, böylece ikisi neyin başladığı
+konusunda hiç ayrışmaz:
 
 ```bash
 python3 ~/.config/quickshell/caelestia/scripts/autostart.py --list
 grep -H Hidden ~/.config/autostart/*.desktop
 ```
 
-A program that shows as enabled but never starts usually has an `Exec` line that needs a full
-path, or an entry restricted with `OnlyShowIn=` to a desktop the session does not advertise.
-Removing the user's copy (`--remove NAME`, or the bin icon in Nexus, which only appears for
-entries the user owns) restores whatever the package shipped.
+Etkin görünüp hiç başlamayan bir programın genellikle tam yol gerektiren bir `Exec` satırı vardır
+ya da girdi `OnlyShowIn=` ile oturumun bildirmediği bir masaüstüne kısıtlanmıştır. Kullanıcının
+kopyasını kaldırmak (`--remove NAME` ya da Nexus’taki, yalnızca kullanıcıya ait girdilerde
+görünen çöp kutusu simgesi) paketin getirdiği hale geri döndürür.
 
-### 3.17 The Privacy Indicator Does Not Appear
+<a id="317-the-privacy-indicator-does-not-appear"></a>
 
-The privacy icon in the status area is only drawn while an application is capturing, which is
-why it is missing most of the time. It reports two things:
+### 3.17 Gizlilik Göstergesi Görünmüyor
 
-- **Microphone** — every PipeWire capture stream (`media.class` of `Stream/Input/Audio`). These
-  nodes exist only while an application is recording, so the list is the answer; the shell's own
-  capture is excluded so the icon means "somebody else is listening".
-- **Video capture** — the client video streams `PipewireStreamWatcher` reports: screen sharing and
-  apps that open a camera. Camera *devices* are excluded on purpose, because a `Video/Source` node
-  exists even when nothing is looking through it.
+Durum alanındaki gizlilik simgesi yalnızca bir uygulama yakalama yaparken çizilir; çoğu zaman
+görünmemesinin nedeni budur. İki şeyi bildirir:
+
+- **Mikrofon**: her PipeWire yakalama akışı (`media.class` değeri `Stream/Input/Audio`). Bu
+  düğümler yalnızca bir uygulama kayıt yaparken vardır, yani liste yanıtın kendisidir; kabuğun
+  kendi yakalaması hariç tutulur, böylece simge "başka biri dinliyor" anlamına gelir.
+- **Görüntü yakalama**: `PipewireStreamWatcher` tarafından bildirilen istemci görüntü akışları;
+  ekran paylaşımı ve kamera açan uygulamalar. Kamera *aygıtları* bilerek hariç tutulur, çünkü bir
+  `Video/Source` düğümü hiçbir şey ondan bakmıyorken bile vardır.
 
 ```bash
 pw-dump | grep -B4 'Stream/Input/Audio'      # what the microphone row is built from
 pactl -f json list source-outputs            # the same capture streams as PulseAudio sees them
 ```
 
-An application that opens the camera or microphone **through V4L2/ALSA directly** rather than
-through PipeWire is invisible to this: the shell can only see what the sound and video servers
-know about. Applications routed through `xdg-desktop-portal` — Firefox, Chromium, Zoom, OBS — are
-reported for as long as they hold a stream open. If the icon is enabled in *Nexus → Panels → Status
-icons* but never appears, check `pw-dump` for a `Stream/Input/Audio` node while the application
-claims to be recording — a node that is not there is a capture the shell was not told about.
+Kamerayı ya da mikrofonu PipeWire yerine **doğrudan V4L2/ALSA üzerinden** açan bir uygulama bu
+gösterge için görünmezdir: kabuk yalnızca ses ve görüntü sunucularının bildiği şeyi görebilir.
+`xdg-desktop-portal` üzerinden yönlendirilen uygulamalar (Firefox, Chromium, Zoom, OBS) bir akışı
+açık tuttukları sürece bildirilir. Simge *Nexus → Paneller → Durum simgeleri* içinde etkin olduğu
+halde hiç görünmüyorsa, uygulama kayıt yaptığını söylerken `pw-dump` çıktısında bir
+`Stream/Input/Audio` düğümü arayın; orada olmayan bir düğüm, kabuğa bildirilmemiş bir yakalamadır.
 
-### 3.18 Storage Page Is Empty or a Mount Does Nothing
+<a id="318-storage-page-is-empty-or-a-mount-does-nothing"></a>
 
-The page lists what `lsblk` reports and mounts through `udisksctl`, the same path GNOME Disks
-and Dolphin use, so the answer is always a polkit prompt or a refusal instead of a half-mounted
-filesystem:
+### 3.18 Depolama Sayfası Boş ya da Bağlama Hiçbir Şey Yapmıyor
+
+Sayfa `lsblk` çıktısını listeler ve GNOME Diskler ile Dolphin’in kullandığı yol olan `udisksctl`
+üzerinden bağlar; bu yüzden yanıt her zaman yarım bağlanmış bir dosya sistemi değil, bir polkit
+sorusu ya da bir rettir:
 
 ```bash
 python3 ~/.config/quickshell/caelestia/scripts/disks.py    # what the page shows
@@ -650,58 +712,67 @@ udisksctl mount -b /dev/sdb1                               # what a toggle runs
 journalctl -u polkit --since "5 min ago"                   # when it was refused
 ```
 
-Loop devices, zram, swap and device-mapper internals are filtered out on purpose, and
-filesystems the system is running from (anything mounted at `/`, `/boot`, `/usr`, `/var`) are
-shown with the switch disabled: unmounting those is not a settings-page action.
+Döngü aygıtları, zram, takas ve device-mapper iç aygıtları bilerek süzülür; sistemin üzerinde
+çalıştığı dosya sistemleri (`/`, `/boot`, `/usr`, `/var` noktalarına bağlı her şey) anahtarı
+devre dışı olarak gösterilir: bunları ayırmak bir ayar sayfası işlemi değildir.
 
-The list is one row per disk with its filesystems under it, because every action the page
-offers is a disk action: **Eject** runs `udisksctl power-off -b` on the disk, and a removable
-disk with no filesystem at all — a stick that was never formatted — is still listed and
-ejectable. An optical drive with no disc in it is not, since there is nothing to act on.
+Liste disk başına bir satırdır ve dosya sistemleri onun altında yer alır, çünkü sayfanın sunduğu
+her eylem bir disk eylemidir: **Çıkar**, diskte `udisksctl power-off -b` çalıştırır ve hiç dosya
+sistemi olmayan çıkarılabilir bir disk (hiç biçimlendirilmemiş bir bellek çubuğu) yine listelenir
+ve çıkarılabilir. İçinde disk olmayan bir optik sürücü listelenmez, çünkü üzerinde işlem
+yapılacak bir şey yoktur.
 
-A page that says *No disks were reported by lsblk* and a page that shows an error are
-different answers: the script prints nothing and fails when `python3`, `lsblk` or the script
-itself is missing, and that failure is shown rather than reported as an empty machine.
+*lsblk hiçbir disk bildirmedi* diyen bir sayfa ile hata gösteren bir sayfa farklı yanıtlardır:
+`python3`, `lsblk` ya da betiğin kendisi eksik olduğunda betik hiçbir şey yazdırmaz ve başarısız
+olur; bu hata boş bir makine olarak bildirilmek yerine gösterilir.
 
-### 3.19 A Captive Portal Is Not Detected or Its Page Does Not Open
+<a id="319-a-captive-portal-is-not-detected-or-its-page-does-not-open"></a>
 
-Detection is NetworkManager's own verdict, and the sign-in address is found the way plasma-nm
-finds it — ask a known URL and read where the redirect went:
+### 3.19 Bir Giriş Portalı Algılanmıyor ya da Sayfası Açılmıyor
+
+Algılama NetworkManager’ın kendi kararıdır ve oturum açma adresi plasma-nm’nin bulduğu yolla
+bulunur; bilinen bir adres istenir ve yönlendirmenin nereye gittiği okunur:
 
 ```bash
 nmcli -t -f CONNECTIVITY general                            # full | portal | limited | none
 curl -sS -m 6 -o /dev/null -w '%{url_effective}' http://networkcheck.kde.org/
 ```
 
-The **Open sign-in page** row in *Nexus → Network* only appears while NetworkManager reports
-`portal`. If it appears and nothing opens, the second command above tells you why: a URL that
-is still the check URL means nothing intercepted the request (so there is no page to open), and
-the row's own status line then shows curl's message. A hotspot that gates traffic on a DNS
-answer without redirecting HTTP cannot be followed automatically; open its address by hand.
+*Nexus → Ağ* içindeki **Oturum açma sayfasını aç** satırı yalnızca NetworkManager `portal`
+bildirirken görünür. Görünüp hiçbir şey açılmıyorsa yukarıdaki ikinci komut nedenini söyler:
+hâlâ denetim adresi olan bir adres, isteği hiçbir şeyin yakalamadığı anlamına gelir (yani
+açılacak bir sayfa yoktur) ve satırın kendi durum satırı bu durumda curl’ün iletisini gösterir.
+HTTP’yi yönlendirmeden trafiği bir DNS yanıtıyla sınırlayan bir erişim noktası otomatik olarak
+izlenemez; adresini elle açın.
 
-### 3.20 The Dock Menu Lists No Recent Files
+<a id="320-the-dock-menu-lists-no-recent-files"></a>
 
-The jump list is the application's own history from `~/.local/share/recently-used.xbel`, the
-freedesktop list every toolkit writes to and Plasma's recent-documents runner reads. A file only
-appears under an application that registered itself when it opened it, so a program that does not
-add bookmarks has no jump list at all:
+### 3.20 Rıhtım Menüsünde Son Dosyalar Listelenmiyor
+
+Atlama listesi, uygulamanın `~/.local/share/recently-used.xbel` içindeki kendi geçmişidir; bu,
+her araç takımının yazdığı ve Plasma’nın son belgeler çalıştırıcısının okuduğu freedesktop
+listesidir. Bir dosya yalnızca onu açarken kendini kaydeden bir uygulamanın altında görünür; bu
+yüzden yer imi eklemeyen bir programın hiç atlama listesi olmaz:
 
 ```bash
 python3 ~/.config/quickshell/caelestia/scripts/recents.py --limit 5 --app org.kde.spectacle
 grep -c '<bookmark ' ~/.local/share/recently-used.xbel
 ```
 
-Entries whose file has since been deleted are dropped, and so are `http://` bookmarks, because
-a jump list is a list of things that can be opened again. The menu asks for five.
+Dosyası o zamandan beri silinmiş girdiler atılır, `http://` yer imleri de atılır; çünkü atlama
+listesi yeniden açılabilecek şeylerin listesidir. Menü beş tane ister.
 
-The list is that application's own history in that application's own order: when the same file
-was opened by two applications, each records its own visit, and the jump list keeps the visit
-that application made rather than dropping the file because something else opened it later.
+Liste, o uygulamanın kendi geçmişidir ve o uygulamanın kendi sırasındadır: aynı dosya iki
+uygulama tarafından açıldığında her biri kendi ziyaretini kaydeder ve atlama listesi, başka bir
+şey onu daha sonra açtı diye dosyayı atmak yerine o uygulamanın yaptığı ziyareti tutar.
 
-### 3.21 A Timer Did Not Fire, or Disappeared
+<a id="321-a-timer-did-not-fire-or-disappeared"></a>
 
-Timers are countdowns, and they live in the utilities drawer (*the card titled Timers*),
-in `~/.local/state/caelestia/timers.json` between shell restarts, and on the CLI:
+### 3.21 Bir Zamanlayıcı Çalmadı ya da Kayboldu
+
+Zamanlayıcılar geri sayımlardır; araçlar çekmecesinde (*Zamanlayıcılar başlıklı kart*), kabuk
+yeniden başlatmaları arasında `~/.local/state/caelestia/timers.json` içinde ve komut satırında
+bulunurlar:
 
 ```bash
 caelestia shell timers startFor 25m "take the bread out"   # a duration as typed
@@ -711,62 +782,67 @@ caelestia shell timers cancel <id>                         # the id from list
 caelestia shell timers clear                               # all of them
 ```
 
-The card's field is a keypad, not a duration box: it counts digits rather than units. Two
-digits or fewer are seconds, up to four are minutes and seconds, and past that the field
-grows an hour column, so `30` is half a minute, `300` is 3:00 and `10300` is 1:03:00. The
-CLI keeps the other grammar, because a command line has room to say `25m`: a bare number
-there is minutes, `90s` is ninety seconds, and `1h30` is an hour and a half.
+Karttaki alan bir süre kutusu değil, bir tuş takımıdır: birimleri değil rakamları sayar. İki ya
+da daha az rakam saniyedir, dörde kadar rakam dakika ve saniyedir, bunun ötesinde alana bir saat
+sütunu eklenir; yani `30` yarım dakika, `300` 3:00 ve `10300` 1:03:00 olur. Komut satırı diğer
+dilbilgisini korur, çünkü bir komut satırında `25m` yazacak yer vardır: orada çıplak bir sayı
+dakikadır, `90s` doksan saniyedir ve `1h30` bir buçuk saattir.
 
-The card shows one countdown in large type — the pinned timer, or the one ending soonest —
-with a bar for how much of it has run, and Start/Pause and Reset under it. The rest are
-listed below, each with its own pause, pin and cancel. Start/Pause acts on the countdown
-in large type: it starts what is typed when nothing is running, and stops or restarts that
-one otherwise.
+Kart, büyük yazıyla tek bir geri sayımı (sabitlenmiş zamanlayıcıyı ya da en erken biteni),
+ne kadarının geçtiğini gösteren bir çubukla ve altında Başlat/Duraklat ile Sıfırla düğmeleriyle
+gösterir. Diğerleri aşağıda, her biri kendi duraklatma, sabitleme ve iptal düğmesiyle listelenir.
+Başlat/Duraklat büyük yazıdaki geri sayıma etki eder: hiçbir şey çalışmıyorken yazılanı başlatır,
+aksi halde o geri sayımı durdurur ya da yeniden başlatır.
 
-What is stored is the moment a timer *ends*, not the time it has left, so restarting the
-shell does not restart the countdown. A paused timer is the exception, because its clock
-has stopped on purpose: it stores the seconds it had left and comes back paused. A timer
-whose end passed while the shell was not running is reported once on the next start
-("2 timers finished while the shell was not running") instead of replaying every one of
-them. Timers that end while the shell is running are each announced with their own
-message, since that message is still news.
+Saklanan şey zamanlayıcının kalan süresi değil, *bittiği* andır; bu yüzden kabuğu yeniden
+başlatmak geri sayımı baştan başlatmaz. Duraklatılmış bir zamanlayıcı bunun istisnasıdır, çünkü
+saati bilerek durdurulmuştur: kalan saniyelerini saklar ve duraklatılmış olarak geri gelir. Kabuk
+çalışmıyorken bitiş anı geçen bir zamanlayıcı, hepsini tek tek yeniden oynatmak yerine bir sonraki
+başlangıçta bir kez bildirilir ("kabuk çalışmıyorken 2 zamanlayıcı bitti"). Kabuk çalışırken biten
+zamanlayıcıların her biri kendi iletisiyle duyurulur, çünkü o ileti hâlâ yeni bir haberdir.
 
-A timer that finishes raises a notification as *Timers*, which means it follows the same
-rules as any other: a banner and a chime, unless Do Not Disturb is on. It also repeats an
-alarm until it is answered, so a timer set in another room is noticed. *Nexus → System
-Services → Timers* sets which of the system's own sounds it plays, how many seconds it
-repeats for (0 silencing it), or switches it to keep going until the timer is reset. The
-sounds are KDE's, read from `/usr/share/sounds`, so the list is whatever that machine has
-installed; a sound that is no longer there falls back to the shell's notification chime.
-*Reset* on the card, or `timers clear`, stops it either way.
+Biten bir zamanlayıcı *Zamanlayıcılar* adıyla bir bildirim gösterir; yani diğerleriyle aynı
+kurallara uyar: Rahatsız Etmeyin açık değilse bir afiş ve bir uyarı sesi. Ayrıca yanıtlanana kadar
+bir alarmı tekrarlar; böylece başka bir odada kurulmuş bir zamanlayıcı fark edilir. *Nexus → Sistem
+Hizmetleri → Zamanlayıcılar*, sistemin kendi seslerinden hangisinin çalınacağını, kaç saniye
+tekrarlanacağını (0 susturur) ayarlar ya da zamanlayıcı sıfırlanana kadar sürmesini sağlar. Sesler
+KDE’nindir ve `/usr/share/sounds` içinden okunur; yani liste o makinede ne kuruluysa odur, artık
+bulunmayan bir ses kabuğun bildirim sesine geri döner. Karttaki *Sıfırla* ya da `timers clear`
+her iki durumda da onu durdurur.
 
-Typing a duration and pressing Enter starts the timer; leaving the field alone does not,
-so a click elsewhere cannot start a timer nobody asked for.
-The card can be hidden entirely with *Nexus → Utilities panel → Timers*; the timers keep
-running, they are simply not in the drawer.
+Bir süre yazıp Enter’a basmak zamanlayıcıyı başlatır; alanı öylece bırakmak başlatmaz, böylece
+başka bir yere tıklamak kimsenin istemediği bir zamanlayıcıyı başlatamaz.
+Kart *Nexus → Araçlar paneli → Zamanlayıcılar* ile tamamen gizlenebilir; zamanlayıcılar çalışmaya
+devam eder, yalnızca çekmecede görünmezler.
 
-### 3.22 Where Unit and Currency Conversion Lives
+<a id="322-where-unit-and-currency-conversion-lives"></a>
 
-In the launcher. Its calculator is powered by `libqalculate`, which answers unit and
-currency questions as expressions: typing `10 km to miles`, `3 tbsp in ml` or
-`20 usd in eur` gives the converted value, and <kbd>Enter</kbd> copies it.
+### 3.22 Birim ve Döviz Dönüştürme Nerede
+
+Başlatıcıda. Başlatıcının hesap makinesi, birim ve döviz sorularını ifade olarak yanıtlayan
+`libqalculate` ile çalışır: `10 km to miles`, `3 tbsp in ml` ya da `20 usd in eur` yazmak
+dönüştürülmüş değeri verir ve <kbd>Enter</kbd> onu kopyalar.
 
 ```bash
 qalc "10 km to miles"        # the same answer from a terminal
 ```
 
-`libqalculate` is a hard dependency of the shell's plugin, so this works wherever the
-shell itself does. Currency rates come from the sources `qalc` knows about and go stale
-when it cannot reach them; `qalc -e "20 usd in eur"` prints the rate it used when asked to
-show its work.
+`libqalculate` kabuk eklentisinin zorunlu bir bağımlılığıdır; bu yüzden bu özellik kabuğun
+çalıştığı her yerde çalışır. Döviz kurları `qalc` aracının bildiği kaynaklardan gelir ve onlara
+ulaşamadığında eskir; `qalc -e "20 usd in eur"`, hesabını göstermesi istendiğinde kullandığı kuru
+yazdırır.
 
-## 4. Runtime Issues — Lock Screen
+<a id="4-runtime-issues--lock-screen"></a>
 
-### 4.1 Lock Screen Greeter Diagnostic
+## 4. Çalışma Zamanı Sorunları — Kilit Ekranı
 
-The Caelestia lock screen runs as a native KDE Plasma 6 shell package (`caelestia.desktop`), loaded directly by KDE's `kscreenlocker_greet`.
+<a id="41-lock-screen-greeter-diagnostic"></a>
 
-**Diagnostic commands:**
+### 4.1 Kilit Ekranı Karşılayıcısı Tanılaması
+
+Caelestia kilit ekranı, KDE’nin `kscreenlocker_greet` bileşeninin doğrudan yüklediği yerel bir KDE Plasma 6 kabuk paketi (`caelestia.desktop`) olarak çalışır.
+
+**Tanılama komutları:**
 ```bash
 # Verify Caelestia shell package is configured
 kreadconfig6 --file plasmashellrc --group "Shell" --key "ShellPackage"
@@ -779,73 +855,86 @@ ls -la ~/.local/share/plasma/shells/caelestia.desktop/contents/lockscreen/LockSc
 /usr/lib/kscreenlocker_greet --testing
 ```
 
-| Symptom | Cause | Solution |
+| Belirti | Neden | Çözüm |
 |---|---|---|
-| Stock Breeze lock screen appears | `ShellPackage` reset after KDE update or theme switch. | Caelestia autostart (`caelestia-autostart.sh`) automatically self-heals this at next login if `caelestia.desktop` is present. To restore immediately in session: `kwriteconfig6 --file plasmashellrc --group "Shell" --key "ShellPackage" "caelestia.desktop" && kwriteconfig6 --file kscreenlockerrc --group "Greeter" --key "Theme" --delete`. |
-| Lock screen fails or crashes | Greeter files missing or corrupted in `~/.local/share/plasma/shells/`. | Re-deploy via `BUNDLE_DIR=. ./scripts/08-build-shell.sh` or `cp -r src/kde/shells/caelestia.desktop ~/.local/share/plasma/shells/`. |
-| Lock screen shows wallpaper error | Legacy `PlasmaApplicationWallpaper` left in `kscreenlockerrc`. | Reset WallpaperPlugin: `kwriteconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin "org.kde.image"`. |
-| Profile picture missing | `~/.face` does not exist and no system user avatar set. | Place your avatar image at `~/.face` or configure an avatar in KDE System Settings → Users. |
+| Standart Breeze kilit ekranı çıkıyor | `ShellPackage`, bir KDE güncellemesi ya da tema değişikliğinden sonra sıfırlandı. | `caelestia.desktop` mevcutsa Caelestia otomatik başlatması (`caelestia-autostart.sh`) bunu bir sonraki oturum açılışında kendiliğinden onarır. Oturum içinde hemen geri yüklemek için: `kwriteconfig6 --file plasmashellrc --group "Shell" --key "ShellPackage" "caelestia.desktop" && kwriteconfig6 --file kscreenlockerrc --group "Greeter" --key "Theme" --delete`. |
+| Kilit ekranı açılmıyor ya da çöküyor | `~/.local/share/plasma/shells/` içindeki karşılayıcı dosyaları eksik ya da bozuk. | `BUNDLE_DIR=. ./scripts/08-build-shell.sh` ya da `cp -r src/kde/shells/caelestia.desktop ~/.local/share/plasma/shells/` ile yeniden yerleştirin. |
+| Kilit ekranı duvar kâğıdı hatası gösteriyor | `kscreenlockerrc` içinde eskiden kalma `PlasmaApplicationWallpaper` var. | WallpaperPlugin değerini sıfırlayın: `kwriteconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin "org.kde.image"`. |
+| Profil resmi yok | `~/.face` yok ve sistemde kullanıcı avatarı ayarlanmamış. | Avatar görselinizi `~/.face` konumuna koyun ya da KDE Sistem Ayarları → Kullanıcılar içinden bir avatar ayarlayın. |
 
-## 5. Configuration Issues
+<a id="5-configuration-issues"></a>
 
-### 5.1 Darkly Theme Not Applied
+## 5. Yapılandırma Sorunları
 
-| Symptom | Cause |
+<a id="51-darkly-theme-not-applied"></a>
+
+### 5.1 Darkly Teması Uygulanmıyor
+
+| Belirti | Neden |
 |---|---|
-| Plasma style unchanged | `APPLY_DARKLY` was set to `false` in the configuration menu |
-| Window decorations missing | The installer uses `org.kde.plasmyr` when the Plasmyr decoration is installed, otherwise tries the `org.kde.darkly` library, and falls back silently to `org.kde.breeze` |
-| `lookandfeeltool --apply "Darkly"` failed | The `darkly` package may not be installed (AUR/COPR/prebuilt packages) |
+| Plasma biçemi değişmedi | Yapılandırma menüsünde `APPLY_DARKLY` değeri `false` yapıldı |
+| Pencere dekorasyonları eksik | Kurulum programı, Plasmyr dekorasyonu kuruluysa `org.kde.plasmyr` kullanır, aksi halde `org.kde.darkly` kitaplığını dener ve sessizce `org.kde.breeze` değerine geri döner |
+| `lookandfeeltool --apply "Darkly"` başarısız oldu | `darkly` paketi kurulu olmayabilir (AUR/COPR/önceden derlenmiş paketler) |
 
-**Manual apply:**
+**Elle uygulama:**
 ```bash
 kwriteconfig6 --file kwinrc --group "org.kde.kdecoration2" --key "library" "org.kde.darkly"
 kwriteconfig6 --file kwinrc --group "org.kde.kdecoration2" --key "theme" "@darkly"
 qdbus6 org.kde.KWin /KWin reconfigure
 ```
 
-### 5.2 KDE OSD Still Showing
+<a id="52-kde-osd-still-showing"></a>
 
-The tweak script disables OSD in `plasmarc`, `kdeglobals`, `plasmanotifyrc`, `powerdevilrc`, and `kmixrc`. If OSD still appears:
+### 5.2 KDE OSD Hâlâ Görünüyor
+
+İnce ayar betiği OSD’yi `plasmarc`, `kdeglobals`, `plasmanotifyrc`, `powerdevilrc` ve `kmixrc` içinde kapatır. OSD hâlâ görünüyorsa:
 
 ```bash
 systemctl --user restart plasma-plasmashell
 ```
 
-Some KDE versions (6.1 vs 6.2) may use slightly different config keys.
+Bazı KDE sürümleri (6.1 ile 6.2) biraz farklı yapılandırma anahtarları kullanabilir.
 
-### 5.3 Wrong Number of Virtual Desktops
+<a id="53-wrong-number-of-virtual-desktops"></a>
 
-The installer configures **5 desktops** when it runs, and only then: a system update never touches the count. A count you chose yourself — anything other than KWin's default of `1` — is left alone even on an install.
+### 5.3 Sanal Masaüstü Sayısı Yanlış
 
-- To apply the 5 desktops again, set the count back to `1` (or remove `Number` from the `[Desktops]` group) and run the installer: `bash scripts/setup.sh`, or `caelestia install` on a packaged install
-- The uninstaller resets the desktop count to `1`
+Kurulum programı çalıştığında, yalnızca o zaman, **5 masaüstü** yapılandırır: sistem güncellemesi sayıya asla dokunmaz. Kendi seçtiğiniz bir sayıya (KWin’in varsayılanı olan `1` dışındaki her değere) kurulumda bile dokunulmaz.
 
-### 5.4 Keyboard Shortcut Conflicts
+- 5 masaüstünü yeniden uygulamak için sayıyı yeniden `1` yapın (ya da `[Desktops]` grubundan `Number` anahtarını kaldırın) ve kurulum programını çalıştırın: `bash scripts/setup.sh` ya da paketle kurulumda `caelestia install`
+- Kaldırma programı masaüstü sayısını `1` değerine sıfırlar
 
-Caelestia's `GlobalShortcut` system uses `kglobalacceld`. When it registers a shortcut that conflicts with another app, it "steals" the binding and records it in:
+<a id="54-keyboard-shortcut-conflicts"></a>
+
+### 5.4 Klavye Kısayolu Çakışmaları
+
+Caelestia’nın `GlobalShortcut` sistemi `kglobalacceld` kullanır. Başka bir uygulamayla çakışan bir kısayol kaydettiğinde bağı "çalar" ve şu dosyaya kaydeder:
 
 ```text
 ${XDG_CONFIG_HOME:-~/.config}/caelestia/stolen-shortcuts.json
 ```
 
-**If shortcuts are missing or wrong:**
+**Kısayollar eksik ya da yanlışsa:**
 ```bash
 rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/caelestia/stolen-shortcuts.json"
 systemctl --user status plasma-kglobalaccel.service
 ```
 
-A file an older version left at `~/.config/caelestia/` because it ignored `XDG_CONFIG_HOME` is not read any more. If you set `XDG_CONFIG_HOME` somewhere other than `~/.config`, remove that leftover by hand.
+Eski bir sürümün `XDG_CONFIG_HOME` değerini yok saydığı için `~/.config/caelestia/` içinde bıraktığı dosya artık okunmaz. `XDG_CONFIG_HOME` değerini `~/.config` dışında bir yere ayarladıysanız bu kalıntıyı elle kaldırın.
 
-If `keyd` is active and manages Meta+1..5, the tweak script skips KWin bindings for those combos to avoid conflicts.
+`keyd` etkinse ve Meta+1..5 tuşlarını yönetiyorsa ince ayar betiği, çakışmaları önlemek için bu tuş birleşimlerinin KWin bağlarını atlar.
 
-### 5.5 Keep Awake Comes Back After a Restart — How to Turn It Off for Good
+<a id="55-keep-awake-comes-back-after-a-restart--how-to-turn-it-off-for-good"></a>
 
-"Keep awake" is stored outside the config, in
-`${XDG_RUNTIME_DIR:-/tmp/caelestia-$USER}/caelestia-keepawake.json`, because it is runtime state rather
-than a setting: the shell writes it on every toggle and reads it back on start, so restarting (or crashing
-and restarting) the shell does not quietly hand the machine back to the idle timers while a long build is
-running. The runtime directory is per boot, so a reboot or a new login starts with it off — an inhibitor
-that outlived a reboot would stop the machine from ever sleeping.
+### 5.5 Uyanık Tut Yeniden Başlatmadan Sonra Geri Geliyor: Kalıcı Olarak Nasıl Kapatılır
+
+"Uyanık tut", bir ayar değil çalışma zamanı durumu olduğu için yapılandırmanın dışında,
+`${XDG_RUNTIME_DIR:-/tmp/caelestia-$USER}/caelestia-keepawake.json` içinde saklanır: kabuk onu her
+değişiklikte yazar ve başlangıçta geri okur; böylece kabuğu yeniden başlatmak (ya da çöküp yeniden
+başlaması) uzun bir derleme sürerken makineyi sessizce boşta kalma zamanlayıcılarına geri vermez.
+Çalışma zamanı dizini her açılışa özeldir; bu yüzden yeniden başlatma ya da yeni bir oturum açılışı
+onu kapalı olarak başlatır; yeniden başlatmadan sağ çıkan bir engelleyici makinenin hiç uykuya
+dalmamasına yol açardı.
 
 ```bash
 caelestia shell idleInhibitor isEnabled    # what the shell currently believes
@@ -855,123 +944,137 @@ caelestia shell idleInhibitor remaining    # seconds left, or -1 while it has no
 rm -f "${XDG_RUNTIME_DIR:-/tmp/caelestia-$USER}/caelestia-keepawake.json"   # or forget it until the next restart
 ```
 
-The file stores the mode and the moment the hold ends, not the time left, so a hold set for an hour still
-has whatever was left of it after the shell restarts — it does not start over, and one whose moment passed
-while the shell was down comes back off.
+Dosya kalan süreyi değil, kipi ve tutmanın bittiği anı saklar; bu yüzden bir saatlik bir tutma,
+kabuk yeniden başladıktan sonra kalan süresini korur; baştan başlamaz ve kabuk kapalıyken bitiş
+anı geçmiş bir tutma kapalı olarak geri gelir.
 
-The inhibitor is a Wayland idle inhibitor, so it shows up in neither `systemd-inhibit --list` nor the power
-settings; only the shell knows about it.
+Engelleyici bir Wayland boşta kalma engelleyicisidir; bu yüzden ne `systemd-inhibit --list`
+çıktısında ne de güç ayarlarında görünür; onu yalnızca kabuk bilir.
 
-### 5.6 The Proxy Page Changes Nothing for a Program
-*Nexus → Network → Proxy* writes `[Proxy Settings]` in `${XDG_CONFIG_HOME:-~/.config}/kioslaverc`,
-because that is the file KIO applications read — Plasma, Dolphin, Konsole and everything else
-built on KIO:
+<a id="56-the-proxy-page-changes-nothing-for-a-program"></a>
+
+### 5.6 Vekil Sunucu Sayfası Bir Program İçin Hiçbir Şeyi Değiştirmiyor
+*Nexus → Ağ → Vekil sunucu*, `${XDG_CONFIG_HOME:-~/.config}/kioslaverc` içine `[Proxy Settings]`
+yazar, çünkü KIO uygulamalarının (Plasma, Dolphin, Konsole ve KIO üzerine kurulu diğer her şey)
+okuduğu dosya budur:
 
 ```bash
 python3 ~/.config/quickshell/caelestia/scripts/proxy.py --get
 grep -A6 '\[Proxy Settings\]' ~/.config/kioslaverc
 ```
 
-Programs started from a shell inherit `http_proxy` and friends instead, so they keep whatever
-their environment says until they are restarted; changing the mode to *Use environment variables*
-makes KDE read those too. The page edits only the keys it owns and leaves every other section,
-comment and unknown key in the file alone, and it replaces the file in one step: a failed write
-leaves the old `kioslaverc` intact and says so on the page instead of emptying it.
+Bir kabuktan başlatılan programlar bunun yerine `http_proxy` ve benzerlerini devralır; bu yüzden
+yeniden başlatılana kadar ortamlarının söylediğini kullanmaya devam ederler; kipi *Ortam
+değişkenlerini kullan* olarak değiştirmek KDE’nin de bunları okumasını sağlar. Sayfa yalnızca kendi
+anahtarlarını düzenler, dosyadaki diğer tüm bölümlere, yorumlara ve bilinmeyen anahtarlara dokunmaz
+ve dosyayı tek adımda değiştirir: başarısız bir yazma işlemi eski `kioslaverc` dosyasını bozulmadan
+bırakır ve dosyayı boşaltmak yerine bunu sayfada söyler.
 
-### 5.7 Toasts Appear in the Wrong Corner
+<a id="57-toasts-appear-in-the-wrong-corner"></a>
 
-Toasts stack in one corner of the focused screen. *Nexus → Notifications → Toasts →
-Corner* offers **automatic**, top-left, top-right, bottom-left and bottom-right;
-**automatic** is the corner the shell has always used — the bottom, on the left when the
-bar runs along the bottom, and away from the bar when it runs along a side — so nothing
-moves until the row is changed. The reset button on the row deletes the key and hands the
-choice back to automatic.
+### 5.7 Bildirim Balonları Yanlış Köşede Çıkıyor
 
-The stack grows away from the edge it is anchored to: from a top corner downwards, from a
-bottom corner upwards, newest outermost. A left- or right-hand corner steps aside for the
-sidebar when it is open on that side, and a bottom corner steps aside for the utilities
-drawer when that is open along the bottom.
+Bildirim balonları odaklı ekranın bir köşesinde üst üste dizilir. *Nexus → Bildirimler → Bildirim
+balonları → Köşe* **otomatik**, sol üst, sağ üst, sol alt ve sağ alt seçeneklerini sunar;
+**otomatik**, kabuğun her zaman kullandığı köşedir: alt kenar, çubuk alttaysa sol tarafta, çubuk
+bir yan kenardaysa çubuğun uzağında; bu yüzden satır değiştirilene kadar hiçbir şey yer
+değiştirmez. Satırdaki sıfırlama düğmesi anahtarı siler ve seçimi otomatiğe geri verir.
 
-### 5.8 Where the Corner Radii Come From
+Yığın, sabitlendiği kenardan uzağa doğru büyür: üst köşeden aşağıya, alt köşeden yukarıya, en
+yenisi en dışta. Sol ya da sağ köşe, kenar çubuğu o tarafta açıkken ona yer açar; alt köşe de
+araçlar çekmecesi altta açıkken ona yer açar.
 
-There are two classes of corner, and each has one owner:
+<a id="58-where-the-corner-radii-come-from"></a>
 
-* **The shell's own surfaces.** The drawer's frame and the surface drawn inside it use
-  the same value, `border.rounding` (25 by default, `border.smoothing` for the fillet).
-  They are deliberately one number: a frame rounded differently from the panel inside it
-  leaves a sliver of wallpaper at every corner, which is what a mismatch of 25 against a
-  hard-coded 28 does. Changing `border.rounding` moves both.
-* **Cards and rows inside a surface** use `Tokens.rounding.*` (16 for a card, 28 for a
-  grouped list, `full` for a pill). These follow the appearance rounding scale, so they
-  move together when the scale changes.
+### 5.8 Köşe Yuvarlaklıkları Nereden Geliyor
 
-Anything that is its own surface — the bar island when *islands* is on — keeps a token
-radius, because there is no frame around it to line up with.
+İki tür köşe vardır ve her birinin tek bir sahibi vardır:
 
-## 6. Network & Proxy Issues
+* **Kabuğun kendi yüzeyleri.** Çekmecenin çerçevesi ve içinde çizilen yüzey aynı değeri,
+  `border.rounding` değerini kullanır (varsayılan 25, yuvarlatma için `border.smoothing`).
+  Bilerek tek bir sayıdır: içindeki panelden farklı yuvarlatılmış bir çerçeve her köşede ince bir
+  duvar kâğıdı şeridi bırakır; 25 ile sabit kodlanmış 28 arasındaki uyuşmazlık da bunu yapar.
+  `border.rounding` değerini değiştirmek ikisini birden değiştirir.
+* **Bir yüzeyin içindeki kartlar ve satırlar** `Tokens.rounding.*` kullanır (kart için 16,
+  gruplanmış liste için 28, hap için `full`). Bunlar görünüm yuvarlatma ölçeğini izler, bu yüzden
+  ölçek değiştiğinde birlikte değişirler.
 
-### 6.1 Package Repository Problems
+Kendi başına bir yüzey olan her şey (*adalar* açıkken çubuk adası) bir belirteç yarıçapı korur,
+çünkü çevresinde hizalanacağı bir çerçeve yoktur.
 
-The installer does not change mirror lists or refresh package repositories as a separate step. If package installation fails, check that your distribution's configured repositories are reachable and refresh them using the distribution's normal tools before retrying.
+<a id="6-network--proxy-issues"></a>
 
-### 6.2 Git / Submodule Failures
+## 6. Ağ ve Vekil Sunucu Sorunları
 
-The submodule `src/dots` is critical. If it cannot be fetched:
+<a id="61-package-repository-problems"></a>
+
+### 6.1 Paket Deposu Sorunları
+
+Kurulum programı yansı listelerini değiştirmez ya da paket depolarını ayrı bir adım olarak yenilemez. Paket kurulumu başarısız olursa, dağıtımınızda yapılandırılmış depolara erişilebildiğini denetleyin ve yeniden denemeden önce onları dağıtımın olağan araçlarıyla yenileyin.
+
+<a id="62-git--submodule-failures"></a>
+
+### 6.2 Git / Alt Modül Hataları
+
+`src/dots` alt modülü kritiktir. Getirilemezse:
 
 ```text
 [ERR] src/dots is still empty, and the installer cannot deploy without it.
 ```
 
-Step 02a checks the submodule has content and fetches it again by other means before reporting this: a normal update, then a sync of the recorded URL followed by another update, then a forced update, and finally a plain clone of the URL `.gitmodules` records. So this message means all four were attempted and every one failed, which is usually a network that cannot reach GitHub or a checkout that cannot be written to.
+02a adımı, bunu bildirmeden önce alt modülün içeriği olup olmadığını denetler ve onu başka yollarla yeniden getirir: olağan bir güncelleme, ardından kayıtlı adresin eşitlenip yeniden güncellenmesi, ardından zorlanmış bir güncelleme ve son olarak `.gitmodules` dosyasının kaydettiği adresten düz bir klonlama. Yani bu ileti dördünün de denendiği ve hepsinin başarısız olduğu anlamına gelir; bu da genellikle GitHub’a ulaşamayan bir ağ ya da yazılamayan bir çalışma kopyasıdır.
 
-This is a **hard failure** - the installer cannot proceed past config deployment. Fetch it by hand and re-run the step:
+Bu bir **kesin hatadır**: kurulum programı yapılandırma yerleştirme aşamasını geçemez. Alt modülü elle getirin ve adımı yeniden çalıştırın:
 
 ```bash
 git -C ~/caelestia-kde submodule update --init --recursive src/dots
 bash ~/caelestia-kde/scripts/02a-submodules.sh
 ```
 
-The shared folder mounted at `/mnt/hgfs/` is read-only, so an install run from there cannot fetch anything: clone the repository to a writable directory first.
+`/mnt/hgfs/` altına bağlanan paylaşımlı klasör salt okunurdur; bu yüzden oradan çalıştırılan bir kurulum hiçbir şey getiremez: önce depoyu yazılabilir bir dizine klonlayın.
 
-**Behind a proxy?**
+**Bir vekil sunucunun arkasında mısınız?**
 ```bash
 git config --global http.proxy http://proxy:port
 git config --global https.proxy http://proxy:port
 export GIT_SSL_NO_VERIFY=1
 ```
 
-### 6.3 AUR Builds Fail Behind Proxy
+<a id="63-aur-builds-fail-behind-proxy"></a>
 
-`makepkg -si` downloads sources from various URLs. Set proxy environment variables before running `setup.sh`:
+### 6.3 AUR Derlemeleri Vekil Sunucu Arkasında Başarısız Oluyor
+
+`makepkg -si` kaynakları çeşitli adreslerden indirir. `setup.sh` betiğini çalıştırmadan önce vekil sunucu ortam değişkenlerini ayarlayın:
 ```bash
 export http_proxy=http://proxy:port
 export https_proxy=http://proxy:port
 export ALL_PROXY=http://proxy:port
 ```
 
-### 6.4 The Wi-Fi Icon Never Shows Full Strength
+<a id="64-the-wi-fi-icon-never-shows-full-strength"></a>
 
-The bar reads the link's signal from the driver (`iw dev <interface> link`), not from
-NetworkManager, because the two disagree:
+### 6.4 Wi-Fi Simgesi Hiçbir Zaman Tam Sinyal Göstermiyor
+
+Çubuk bağlantının sinyalini NetworkManager’dan değil sürücüden (`iw dev <arayüz> link`) okur,
+çünkü ikisi farklı değerler verir:
 
 ```bash
 nmcli -t -f IN-USE,SIGNAL,SSID device wifi list | grep '^\*'   # NetworkManager's view
 iw dev wlan0 link | grep signal                                 # the driver's view
 ```
 
-NetworkManager publishes the strength of the *associated* access point as a snapshot
-taken when that BSS was last scanned. On a 6 GHz link that snapshot can read far lower
-than the link really is — a station 40 cm from the router at -45 dBm was published as
-73 %, and 73 % is a three-bar icon. The same SSID's 2.4 GHz radio usually reads 100 %,
-which is what makes the icon look wrong: that is a different BSSID on a different band.
+NetworkManager, *bağlı* erişim noktasının gücünü o BSS’nin en son tarandığı anda alınmış bir
+anlık görüntü olarak yayımlar. 6 GHz bir bağlantıda bu anlık görüntü bağlantının gerçek değerinden
+çok daha düşük olabilir: yönlendiriciden 40 cm uzaktaki, -45 dBm ölçülen bir istemci %73 olarak
+yayımlandı ve %73 üç çubuklu bir simgedir. Aynı SSID’nin 2,4 GHz radyosu genellikle %100 okunur;
+simgeyi yanlış gösteren de budur: o, farklı bir banttaki farklı bir BSSID’dir.
 
-So the icon now follows the driver: -50 dBm and better is full, -100 dBm and worse is
-empty, linear in between. If the driver cannot answer, the shell falls back to
-NetworkManager's percentage — that is also what the first second after the shell starts
-shows, before the first reading lands.
+Bu yüzden simge artık sürücüyü izler: -50 dBm ve üstü tam, -100 dBm ve altı boştur, aradaki
+değerler doğrusaldır. Sürücü yanıt veremezse kabuk NetworkManager’ın yüzdesine geri döner; kabuk
+başladıktan sonraki ilk saniyede, ilk ölçüm gelmeden önce gösterilen de budur.
 
-The installer ships `iw` with the other utility packages, so a fresh install needs
-nothing. An install made before it did keeps working, on the old percentage:
+Kurulum programı `iw` paketini diğer yardımcı paketlerle birlikte kurar, bu yüzden yeni bir kurulum
+hiçbir şeye ihtiyaç duymaz. Bundan önce yapılmış bir kurulum eski yüzdeyle çalışmaya devam eder:
 
 ```bash
 sudo pacman -S iw      # Arch
@@ -979,71 +1082,84 @@ sudo dnf install iw    # Fedora
 sudo apt install iw    # Debian / Ubuntu
 ```
 
-A connection whose link quality is genuinely poor still shows fewer bars, and so does a
-roaming client sitting on a weak radio of a strong network.
+Bağlantı kalitesi gerçekten kötü olan bir bağlantı yine daha az çubuk gösterir; güçlü bir ağın
+zayıf bir radyosunda duran gezgin bir istemci de öyle.
 
-## 7. KDE & Plasma Specific Issues
+<a id="7-kde--plasma-specific-issues"></a>
 
-### 7.1 Legacy qs-kwin-bridge Service
+## 7. KDE ve Plasma’ya Özgü Sorunlar
 
-The old `qs-kwin-bridge` Python daemon is now **disabled** in favor of native C++ plugins. If you see it running:
+<a id="71-legacy-qs-kwin-bridge-service"></a>
+
+### 7.1 Eskiden Kalma qs-kwin-bridge Hizmeti
+
+Eski `qs-kwin-bridge` Python arka plan hizmeti, yerel C++ eklentileri lehine artık **devre dışıdır**. Çalıştığını görürseniz:
 ```bash
 systemctl --user disable --now qs-kwin-bridge.service
 ```
 
+<a id="72-xdg-desktop-portal-kde"></a>
+
 ### 7.2 xdg-desktop-portal-kde
 
-The recording patch restarts `plasma-xdg-desktop-portal-kde` before each recording. This may fail if:
-- The portal service is masked
-- The user's systemd session is in a bad state
+Kayıt yaması her kayıttan önce `plasma-xdg-desktop-portal-kde` hizmetini yeniden başlatır. Bu, şu durumlarda başarısız olabilir:
+- Portal hizmeti maskelenmişse
+- Kullanıcının systemd oturumu bozuk durumdaysa
 
-### 7.3 ydotoold (On-Screen Keyboard)
+<a id="73-ydotoold-on-screen-keyboard"></a>
 
-`ydotoold` needs access to `/dev/uinput`. The installer writes
-`/etc/udev/rules.d/70-uinput.rules`, which tags the device for the active session
-(`TAG+="uaccess"`). Nothing is added to a group, and the device stays closed to
-programs running outside your session.
+### 7.3 ydotoold (Ekran Klavyesi)
 
-**If ydotoold doesn't work:**
-- Check the rule exists and `/dev/uinput` is present (`sudo modprobe uinput` if not)
-- Verify: `ls -la /run/user/$(id -u)/.ydotool_socket`
-- Restart it: `systemctl --user restart ydotoold.service`
+`ydotoold`, `/dev/uinput` aygıtına erişim ister. Kurulum programı, aygıtı etkin oturum için
+etiketleyen (`TAG+="uaccess"`) `/etc/udev/rules.d/70-uinput.rules` dosyasını yazar. Hiçbir gruba
+ekleme yapılmaz ve aygıt oturumunuzun dışında çalışan programlara kapalı kalır.
 
-Installs older than this rule put your user in the `input` group instead. The
-installer removes that membership when it replaces the old rule, and the change
-takes effect on your next login.
+**ydotoold çalışmıyorsa:**
+- Kuralın var olduğunu ve `/dev/uinput` aygıtının bulunduğunu denetleyin (yoksa `sudo modprobe uinput`)
+- Doğrulayın: `ls -la /run/user/$(id -u)/.ydotool_socket`
+- Yeniden başlatın: `systemctl --user restart ydotoold.service`
 
-### 7.4 Plasmyr Tiling on Uninstall
+Bu kuraldan eski kurulumlar bunun yerine kullanıcınızı `input` grubuna ekliyordu. Kurulum
+programı eski kuralı değiştirirken bu üyeliği kaldırır ve değişiklik bir sonraki oturum
+açılışınızda geçerli olur.
 
-Plasmyr keeps its own settings, so the uninstaller leaves `plasmyrEnabled` in `kwinrc` and the `plasmyr-git` package alone; remove the package with `sudo pacman -R plasmyr-git` if you no longer want it. A per-user Plasmyr script (the copy Caelestia builds on Fedora and Debian, in `~/.local/share/kwin/scripts/plasmyr`) is removed and disabled. The uninstaller also disables `krohnkiteEnabled`, which older releases used.
+<a id="74-plasmyr-tiling-on-uninstall"></a>
 
-### 7.5 KWin Script Injection Fails
+### 7.4 Kaldırmada Plasmyr Döşemesi
 
-The plugin injects a temporary KWin script for window tracking. If KWin scripting is disabled:
+Plasmyr kendi ayarlarını tutar; bu yüzden kaldırma programı `kwinrc` içindeki `plasmyrEnabled` değerine ve `plasmyr-git` paketine dokunmaz; artık istemiyorsanız paketi `sudo pacman -R plasmyr-git` ile kaldırın. Kullanıcıya özel Plasmyr betiği (Caelestia’nın Fedora ve Debian’da derlediği, `~/.local/share/kwin/scripts/plasmyr` içindeki kopya) kaldırılır ve devre dışı bırakılır. Kaldırma programı eski sürümlerin kullandığı `krohnkiteEnabled` değerini de kapatır.
+
+<a id="75-kwin-script-injection-fails"></a>
+
+### 7.5 KWin Betiği Yerleştirilemiyor
+
+Eklenti, pencere izleme için geçici bir KWin betiği yerleştirir. KWin betik desteği kapalıysa:
 ```bash
 qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript
 ```
 
-### 7.6 The Login Screen (Plasma Login and SDDM)
+<a id="76-the-login-screen-plasma-login-and-sddm"></a>
 
-Plasma 6.6 and newer boot into Plasma Login, KDE's fork of SDDM. The two are
-configured in different places, and the installer picks a branch at install time:
+### 7.6 Oturum Açma Ekranı (Plasma Login ve SDDM)
+
+Plasma 6.6 ve sonrası, KDE’nin SDDM çatalı olan Plasma Login ile açılır. İkisi farklı
+yerlerde yapılandırılır ve kurulum programı kurulum sırasında bir dal seçer:
 
 | | Plasma Login | SDDM |
 |---|---|---|
-| How to tell | `plasmalogin.service` is active/enabled | `sddm.service` is active/enabled |
-| Theme | none: its greeter is a Plasma shell, and it loads no SDDM theme | `/usr/share/sddm/themes/caelestia` |
-| Wallpaper | `[Greeter][Wallpaper][org.kde.image][General] Image` in `/etc/plasmalogin.conf`, pointing at a copy under the `plasmalogin` user's `wallpapers/` | `assets/background` inside the theme |
-| Colors | the `plasmalogin` user's own `~/.config/kdeglobals` plus the scheme files in its `~/.local/share/color-schemes/` | `theme.conf` inside the theme |
-| Sync helper | `/usr/local/bin/caelestia-greeter-sync` | `/usr/share/sddm/themes/caelestia/scripts/sync.sh` |
+| Nasıl anlaşılır | `plasmalogin.service` etkin/açık | `sddm.service` etkin/açık |
+| Tema | yok: karşılayıcısı bir Plasma kabuğudur ve SDDM teması yüklemez | `/usr/share/sddm/themes/caelestia` |
+| Duvar kâğıdı | `/etc/plasmalogin.conf` içinde `[Greeter][Wallpaper][org.kde.image][General] Image`; `plasmalogin` kullanıcısının `wallpapers/` dizinindeki bir kopyayı gösterir | temanın içindeki `assets/background` |
+| Renkler | `plasmalogin` kullanıcısının kendi `~/.config/kdeglobals` dosyası ve onun `~/.local/share/color-schemes/` dizinindeki şema dosyaları | temanın içindeki `theme.conf` |
+| Eşitleme yardımcısı | `/usr/local/bin/caelestia-greeter-sync` | `/usr/share/sddm/themes/caelestia/scripts/sync.sh` |
 
-The greeter runs as its own system user, which cannot read your home directory, so
-anything it shows has to be copied to it. That is what the sync helper does, and it
-runs after every wallpaper or color change through the posthook in
-`~/.config/caelestia/cli.json`. An install that switches display managers replaces
-its hook rather than stacking a second one.
+Karşılayıcı, ev dizininizi okuyamayan kendi sistem kullanıcısıyla çalışır; bu yüzden
+gösterdiği her şeyin ona kopyalanması gerekir. Eşitleme yardımcısı bunu yapar ve
+`~/.config/caelestia/cli.json` içindeki posthook aracılığıyla her duvar kâğıdı ya da renk
+değişikliğinden sonra çalışır. Görüntü yöneticisini değiştiren bir kurulum, ikinci bir kanca
+eklemek yerine mevcut kancasını değiştirir.
 
-**The login screen shows Breeze colors or no background:**
+**Oturum açma ekranı Breeze renklerini gösteriyor ya da arka planı yok:**
 
 ```bash
 # Which display manager is actually installed
@@ -1062,16 +1178,16 @@ sudo /usr/local/bin/caelestia-greeter-sync          # Plasma Login
 sudo /usr/share/sddm/themes/caelestia/scripts/sync.sh   # SDDM
 ```
 
-Both greeters read their configuration when they start, so a change is visible at
-the next logout rather than immediately.
+İki karşılayıcı da yapılandırmalarını başlarken okur; bu yüzden bir değişiklik hemen değil,
+bir sonraki oturum kapatmada görünür.
 
-**After switching display managers:**
+**Görüntü yöneticisini değiştirdikten sonra:**
 
-The step above picks its branch when it runs, so switching the machine over leaves
-the greeter it is no longer using configured. Which manager the machine boots is read
-from `/etc/systemd/system/display-manager.service` first, so the two units still being
-enabled does not send it down the wrong branch. Switch the services over, re-run the
-step, and reboot:
+Yukarıdaki adım dalını çalıştığı anda seçer; bu yüzden makineyi başka bir yöneticiye geçirmek,
+artık kullanılmayan karşılayıcıyı yapılandırılmış halde bırakır. Makinenin hangi yöneticiyle
+açıldığı önce `/etc/systemd/system/display-manager.service` dosyasından okunur; bu yüzden iki
+birimin de hâlâ etkin olması onu yanlış dala göndermez. Hizmetleri değiştirin, adımı yeniden
+çalıştırın ve yeniden başlatın:
 
 ```bash
 sudo systemctl disable plasmalogin.service    # the manager being switched away from
@@ -1079,21 +1195,21 @@ sudo systemctl enable sddm.service
 caelestia login-screen                        # configure the manager that boots now
 ```
 
-`caelestia login-screen` runs the same step the installer runs, for the display
-manager the machine boots. It installs the theme in the variant that is already
-there, so an install made with `SDDM_THEME_VARIANT=mini` stays on mini.
+`caelestia login-screen`, makinenin açıldığı görüntü yöneticisi için kurulum programının
+çalıştırdığı adımın aynısını çalıştırır. Temayı zaten var olan varyantta kurar; bu yüzden
+`SDDM_THEME_VARIANT=mini` ile yapılmış bir kurulum mini varyantta kalır.
 
-**The login screen hangs, or the greeter crash-loops:**
+**Oturum açma ekranı donuyor ya da karşılayıcı sürekli çöküp yeniden başlıyor:**
 
-SDDM 0.21 and newer run the greeter binary the theme asks for: `QtVersion=6` in the
-theme's `metadata.desktop` runs `sddm-greeter-qt6`, and any other value - the key
-being absent included - runs the Qt 5 greeter. Arch and CachyOS build that greeter
-into the `sddm` package with `qt5-declarative` only an optional dependency, so it
-dies on `libQt5Quick.so.5: cannot open shared object file` with exit code 127, and
-SDDM respawns it instead of drawing a login screen. Caelestia's theme is Qt 6, and
-the installer selects it only after checking that the greeter it asks for exists;
-when that check fails the theme is installed but left unselected, and the output
-names the greeter that is missing.
+SDDM 0.21 ve sonrası, temanın istediği karşılayıcı ikili dosyasını çalıştırır: temanın
+`metadata.desktop` dosyasındaki `QtVersion=6`, `sddm-greeter-qt6` çalıştırır; başka her değer
+(anahtarın olmaması da dahil) Qt 5 karşılayıcısını çalıştırır. Arch ve CachyOS bu karşılayıcıyı
+`sddm` paketine, `qt5-declarative` yalnızca isteğe bağlı bir bağımlılık olacak şekilde derler;
+bu yüzden karşılayıcı `libQt5Quick.so.5: cannot open shared object file` hatası ve 127 çıkış
+koduyla ölür ve SDDM oturum açma ekranı çizmek yerine onu yeniden başlatır. Caelestia’nın teması
+Qt 6’dır ve kurulum programı onu ancak istediği karşılayıcının var olduğunu denetledikten sonra
+seçer; bu denetim başarısız olursa tema kurulur ama seçilmez ve çıktı eksik olan karşılayıcının
+adını verir.
 
 ```bash
 # What the theme asks for, and whether that greeter is installed
@@ -1104,49 +1220,52 @@ command -v sddm-greeter-qt6
 journalctl -b -u sddm --no-pager | tail -n 40
 ```
 
-A machine that is already stuck on the crashing greeter comes back from a TTY
-(`Ctrl+Alt+F3`) or by booting with `systemd.unit=multi-user.target`. Stop SDDM, make
-the theme and the greeter agree, then start it again. A theme that asks for Qt 6 needs
-`sddm-greeter-qt6`, which an SDDM older than 0.21 does not have: upgrade it, or select
-a theme that matches the greeter in `[Theme] Current`. Installing `qt5-declarative` is
-the other way out on Arch and CachyOS: it makes the Qt 5 greeter work for the Qt 5
-themes that ask for it, which is what that optional dependency is for.
+Çöken karşılayıcıda zaten takılı kalmış bir makine bir TTY’den (`Ctrl+Alt+F3`) ya da
+`systemd.unit=multi-user.target` ile açılarak kurtarılır. SDDM’yi durdurun, temayla karşılayıcıyı
+uyumlu hale getirin ve yeniden başlatın. Qt 6 isteyen bir tema `sddm-greeter-qt6` gerektirir;
+0.21’den eski bir SDDM’de bu yoktur: SDDM’yi yükseltin ya da `[Theme] Current` içinde
+karşılayıcıyla uyumlu bir tema seçin. Arch ve CachyOS’ta diğer çıkış yolu `qt5-declarative`
+kurmaktır: bu, Qt 5 karşılayıcısını onu isteyen Qt 5 temaları için çalışır hale getirir; o
+isteğe bağlı bağımlılık da bunun içindir.
 
-### 7.7 Installer Window Rules
+<a id="77-installer-window-rules"></a>
 
-The installer writes five groups into `~/.config/kwinrulesrc` in priority order:
-`caelestia-shell-opacity` keeps the shell's own toplevels at full opacity,
-`caelestia-xwaylandvideobridge` keeps `xwaylandvideobridge` transparent and uncentered
-out of switchers and taskbars (resolving a black centered box glitch on distros like Fedora; see [issue #1006](https://github.com/caelestia-kde/caelestia/issues/1006)),
-`caelestia-pip` keeps windows whose title matches `Picture(-| )in(-| )[Pp]icture` above others,
-`caelestia-dialogs` forces centered placement on dialogs, and `caelestia-opacity` gives
-normal windows and dialogs an inactive opacity of 95 percent. Specific rules are intentionally
-indexed before catch-all rules because KWin evaluates rules top-to-bottom and resolves attribute
-conflicts using first-match-wins. Opacity is a per-activation-state key, so a window is dimmed only
-while it is not focused, and the dialog rule is the one that can disagree with a placement policy
-chosen in System Settings.
+### 7.7 Kurulum Programının Pencere Kuralları
 
-`caelestia-opacity` is a catch-all: it dims every normal window and dialog nobody has
-focused, including the shell's own toplevels, which are windows too. The launcher runs
-inside the shell, so opening it takes the keyboard from Nexus without anything being
-switched away from, and Nexus dims to 95 percent over the wallpaper behind it: over a
-bright wallpaper the settings window visibly lightens while the launcher is open and
-darkens again when it closes. `caelestia-shell-opacity` matches those windows by
-`wmclass` (`quickshell`, a substring match) and forces the same keys to 100 percent.
-It has to come first in both the file and the index, because the catch-all forces the
-same opacity keys and the first rule that matches a key wins; a copy of it written
-after `caelestia-opacity` never applies.
+Kurulum programı `~/.config/kwinrulesrc` dosyasına öncelik sırasıyla beş grup yazar:
+`caelestia-shell-opacity` kabuğun kendi üst düzey pencerelerini tam opak tutar,
+`caelestia-xwaylandvideobridge`, `xwaylandvideobridge` penceresini saydam, ortalanmamış ve
+pencere değiştiricilerle görev çubuklarının dışında tutar (Fedora gibi dağıtımlarda ortada siyah
+bir kutu çıkması hatasını çözer; bkz. [sorun #1006](https://github.com/caelestia-kde/caelestia/issues/1006)),
+`caelestia-pip` başlığı `Picture(-| )in(-| )[Pp]icture` ile eşleşen pencereleri diğerlerinin üstünde tutar,
+`caelestia-dialogs` iletişim kutularını ortalanmış yerleşime zorlar ve `caelestia-opacity` normal
+pencerelere ve iletişim kutularına yüzde 95 etkin olmayan opaklık verir. KWin kuralları yukarıdan
+aşağıya değerlendirdiği ve öznitelik çakışmalarını ilk eşleşen kazanır ilkesiyle çözdüğü için özel
+kurallar bilerek genel kapsayıcı kurallardan önce dizinlenir. Opaklık etkinlik durumuna göre ayrı
+bir anahtardır; bu yüzden bir pencere yalnızca odaklı değilken karartılır ve Sistem Ayarları’nda
+seçilen bir yerleşim ilkesiyle çelişebilecek olan kural iletişim kutusu kuralıdır.
 
-A group only takes effect if the index names it. `[General] rules=` is the list KWin
-loads its rule groups from, and a group that is present in the file but missing from
-that list is never loaded, and is removed the next time KWin saves the file. The
-installer writes the list with the user's existing rules first, followed by Caelestia's
-rules in priority order, with `count` set to the number of entries, so the user's own
-rules are preserved and keep precedence. The group names and their order are written down
-once, in `scripts/lib/kwin-rules.sh`, which both the installer step and `uninstall.sh`
-read: a second copy is how a group gets written into the file but never evaluated.
+`caelestia-opacity` genel kapsayıcı bir kuraldır: kimsenin odaklamadığı her normal pencereyi ve
+iletişim kutusunu, kabuğun kendi üst düzey pencereleri de dahil (onlar da pencere olduğu için)
+karartır. Başlatıcı kabuğun içinde çalışır; bu yüzden onu açmak, hiçbir şeyden uzaklaşılmadan
+klavyeyi Nexus’tan alır ve Nexus arkasındaki duvar kâğıdının üzerinde yüzde 95’e kararır: parlak
+bir duvar kâğıdında ayarlar penceresi başlatıcı açıkken gözle görülür biçimde açılır ve
+kapandığında yeniden koyulaşır. `caelestia-shell-opacity` bu pencereleri `wmclass` ile
+(`quickshell`, alt dize eşleşmesi) eşleştirir ve aynı anahtarları yüzde 100’e zorlar. Hem dosyada
+hem dizinde önce gelmesi gerekir, çünkü genel kapsayıcı kural aynı opaklık anahtarlarını zorlar ve
+bir anahtarla ilk eşleşen kural kazanır; `caelestia-opacity` kuralından sonra yazılmış bir kopyası
+hiçbir zaman uygulanmaz.
 
-To read a value back:
+Bir grup yalnızca dizin onu adlandırıyorsa etkili olur. `[General] rules=`, KWin’in kural
+gruplarını yüklediği listedir; dosyada bulunan ama bu listede olmayan bir grup hiçbir zaman
+yüklenmez; KWin dosyayı bir sonraki kaydedişinde de silinir. Kurulum programı listeyi önce
+kullanıcının mevcut kuralları, ardından öncelik sırasıyla Caelestia’nın kuralları gelecek ve
+`count` girdi sayısına ayarlanacak şekilde yazar; böylece kullanıcının kendi kuralları korunur ve
+önceliğini sürdürür. Grup adları ve sıraları tek bir yerde, hem kurulum adımının hem de
+`uninstall.sh` betiğinin okuduğu `scripts/lib/kwin-rules.sh` dosyasında yazılıdır: ikinci bir
+kopya, bir grubun dosyaya yazılıp hiç değerlendirilmemesine yol açar.
+
+Bir değeri geri okumak için:
 
 ```bash
 kreadconfig6 --file kwinrulesrc --group caelestia-shell-opacity --key opacityinactive
@@ -1157,12 +1276,11 @@ kreadconfig6 --file kwinrulesrc --group caelestia-xwaylandvideobridge --key opac
 kreadconfig6 --file kwinrulesrc --group General --key rules
 ```
 
-To remove the rules, delete the five `[caelestia-...]` sections out of the file, or
-delete the key that switches each group on. A group that is deleted has to leave the
-index with it, or the list keeps a name whose group is gone and `count` no longer
-matches it. `uninstall.sh` removes the keys, strips the five names out of the list,
-rewrites `count`, and deletes both index keys once no name is left. KWin does not
-watch kwinrulesrc, so the reload is not optional:
+Kuralları kaldırmak için dosyadan beş `[caelestia-...]` bölümünü silin ya da her grubu açan
+anahtarı silin. Silinen bir grubun dizinden de çıkması gerekir; yoksa liste, grubu artık olmayan
+bir adı tutar ve `count` onunla eşleşmez. `uninstall.sh` anahtarları kaldırır, beş adı listeden
+çıkarır, `count` değerini yeniden yazar ve hiç ad kalmayınca iki dizin anahtarını da siler. KWin
+kwinrulesrc dosyasını izlemez, bu yüzden yeniden yükleme isteğe bağlı değildir:
 
 ```bash
 kwriteconfig6 --file kwinrulesrc --group caelestia-shell-opacity \
@@ -1177,90 +1295,87 @@ kwriteconfig6 --file kwinrulesrc --group caelestia-xwaylandvideobridge \
 qdbus6 org.kde.KWin /KWin reconfigure
 ```
 
-Those commands delete each group's `*rule` key, which is the action. The match keys
-are left behind, and a group that matches but carries no action is empty as far as
-KWin is concerned: it discards such a rule once a window it matches has been
-withdrawn, so the residue is harmless.
+Bu komutlar her grubun eylemi olan `*rule` anahtarını siler. Eşleşme anahtarları geride kalır ve
+eşleşen ama hiçbir eylem taşımayan bir grup KWin açısından boştur: KWin, böyle bir kuralı eşleştiği
+bir pencere kapandıktan sonra atar; yani kalıntı zararsızdır.
 
-A window that is already open keeps what a rule forced on it. Opacity and keep-above
-are set on the window itself, so an open window stays dimmed or pinned after the rules
-are gone, until it is closed and reopened or another rule forces the value back. Only
-windows created after the removal start clean.
+Zaten açık olan bir pencere, bir kuralın ona zorladığı değeri korur. Opaklık ve üstte tutma
+pencerenin kendisine ayarlanır; bu yüzden açık bir pencere, kurallar kaldırıldıktan sonra da
+kapatılıp yeniden açılana ya da başka bir kural değeri geri zorlayana kadar karartılmış ya da
+sabitlenmiş kalır. Yalnızca kaldırmadan sonra oluşturulan pencereler temiz başlar.
 
-The installer always applies the rules; `APPLY_WINDOW_RULES=false` is an override
-for running the step by hand (`APPLY_WINDOW_RULES=false bash ./scripts/setup.sh`).
-`WINDOW_OPACITY` changes the percentage the opacity rule writes.
+Kurulum programı kuralları her zaman uygular; `APPLY_WINDOW_RULES=false`, adımı elle çalıştırmak
+için bir geçersiz kılmadır (`APPLY_WINDOW_RULES=false bash ./scripts/setup.sh`).
+`WINDOW_OPACITY`, opaklık kuralının yazdığı yüzdeyi değiştirir.
 
-### 7.8 Quick Share Cannot Receive Files
+<a id="78-quick-share-cannot-receive-files"></a>
 
-Before anything else, both devices have to be on the same network. A nearby device
-finds this machine through an mDNS advertisement Avahi publishes on the local link and
-connects to the address it resolves, so a phone on mobile data, on another Wi-Fi
-network, or on the same SSID behind AP/client isolation never reaches it, and a VPN on
-this machine resolves the name to an address the other device cannot route. Nothing
-here can see the other device's network, so the shell cannot tell those apart from
-something broken on this machine — and discovery over Bluetooth survives the wrong
-network, which is why a device that cannot be reached still appears in the list.
+### 7.8 Quick Share Dosya Alamıyor
 
-Sending works and receiving does not: the other device is visible and asks to send,
-but no incoming-file notification appears and the transfer times out. Two things
-outside the shell have to be true for an incoming connection to arrive, and both fail
-silently from the shell's side — a connection that is never allowed looks exactly like
-a device that never tried.
+Her şeyden önce iki aygıtın da aynı ağda olması gerekir. Yakındaki bir aygıt bu makineyi Avahi’nin
+yerel bağlantıda yayımladığı bir mDNS duyurusu aracılığıyla bulur ve çözdüğü adrese bağlanır; bu
+yüzden mobil veri kullanan, başka bir Wi-Fi ağında olan ya da aynı SSID’de AP/istemci yalıtımı
+arkasında duran bir telefon ona hiç ulaşamaz; bu makinedeki bir VPN de adı, diğer aygıtın
+yönlendiremeyeceği bir adrese çözer. Buradaki hiçbir şey diğer aygıtın ağını göremez; bu yüzden
+kabuk bunları bu makinede bozuk olan bir şeyden ayırt edemez; Bluetooth üzerinden keşif de yanlış
+ağda çalışmaya devam eder; ulaşılamayan bir aygıtın listede yine de görünmesinin nedeni budur.
 
-The first is the Avahi daemon. It carries the mDNS advertisement a nearby device
-resolves this machine through, so without it there is nothing to connect to. The
-second is the firewall. The transfer listener binds a fixed port so that a rule can be
-written for it ahead of time; that port has one definition,
-`shell/scripts/quickshare-port`, which the plugin build bakes into the listener and the
-install step reads to open the same port on the firewall. It reaches the setup helper
-as `--port`. A listener on a random port could only be opened while the shell runs,
-which needs administrator rights on every start.
+Gönderme çalışıyor, alma çalışmıyor: diğer aygıt görünür ve göndermek ister, ama gelen dosya
+bildirimi çıkmaz ve aktarım zaman aşımına uğrar. Gelen bir bağlantının ulaşması için kabuğun
+dışında iki şeyin doğru olması gerekir ve ikisi de kabuğun tarafından sessizce başarısız olur:
+hiç izin verilmeyen bir bağlantı, hiç denemeyen bir aygıtla tıpatıp aynı görünür.
 
-`scripts/06-services.sh` does both during a source install. A package install leaves
-them to the shell, because a package must not enable a system daemon or open a port
-behind the user's back. There, the first time Quick Share is switched on the shell
-checks the system through
-`/usr/lib/caelestia/scripts/quickshare_setup.sh --status`, and if something is missing
-asks through `pkexec` to put it right. The same helper is behind **Quick Share setup**
-on the Quick Share settings page (Nexus → Services → Quick Share), which is the way
-back if the check was declined, if the firewall changed later, or if the report reads
-`SETUP=unknown` because the rule set cannot be read without root. The row says what it
-knows: where the report cannot see the port, it reports that the port could not be
-checked again rather than claiming a success it cannot confirm.
+Birincisi Avahi arka plan hizmetidir. Yakındaki bir aygıtın bu makineyi çözdüğü mDNS duyurusunu
+taşır; o olmadan bağlanılacak bir şey yoktur. İkincisi güvenlik duvarıdır. Aktarım dinleyicisi,
+önceden bir kural yazılabilsin diye sabit bir bağlantı noktasına bağlanır; o bağlantı noktasının
+tek bir tanımı vardır: eklenti derlemesinin dinleyiciye gömdüğü ve kurulum adımının güvenlik
+duvarında aynı bağlantı noktasını açmak için okuduğu `shell/scripts/quickshare-port`. Kurulum
+yardımcısına `--port` olarak ulaşır. Rastgele bir bağlantı noktasındaki dinleyici ancak kabuk
+çalışırken açılabilirdi; bu da her başlangıçta yönetici yetkisi gerektirirdi.
 
-That path is not the copy that ships with the shell. A source install keeps the shell
-in the user's home, and `pkexec` given a file the user can rewrite would run the
-rewrite as root, so `scripts/08-build-shell.sh` installs the two helpers it elevates
-(`quickshare_setup.sh` and `ollama_setup.sh`) into `/usr/lib/caelestia/scripts/` as
-root's own. The shell only ever elevates a copy root owns and nobody else can write,
-and says the helper is missing — with a reinstall as the remedy — when there is none.
-An existing checkout that has not been reinstalled since this changed reads the same
-way: run `update.sh`, or the installer, once.
+`scripts/06-services.sh` kaynaktan kurulum sırasında ikisini de yapar. Paketle kurulum bunları
+kabuğa bırakır, çünkü bir paket kullanıcının haberi olmadan bir sistem hizmetini etkinleştirmemeli
+ya da bir bağlantı noktası açmamalıdır. Orada, Quick Share ilk kez açıldığında kabuk sistemi
+`/usr/lib/caelestia/scripts/quickshare_setup.sh --status` ile denetler ve bir şey eksikse
+düzeltmek için `pkexec` aracılığıyla izin ister. Quick Share ayarlar sayfasındaki (Nexus → Hizmetler
+→ Quick Share) **Quick Share kurulumu** satırının arkasında da aynı yardımcı vardır; denetim
+reddedildiyse, güvenlik duvarı sonradan değiştiyse ya da kural kümesi root olmadan okunamadığı
+için rapor `SETUP=unknown` diyorsa geri dönüş yolu budur. Satır bildiğini söyler: raporun bağlantı
+noktasını göremediği durumda, doğrulayamadığı bir başarıyı iddia etmek yerine bağlantı noktasının
+yeniden denetlenemediğini bildirir.
 
-To see what the machine reports:
+Bu yol, kabukla birlikte gelen kopya değildir. Kaynaktan kurulum kabuğu kullanıcının ev dizininde
+tutar ve `pkexec`’e kullanıcının yeniden yazabileceği bir dosya verilirse yeniden yazılmış hali root
+olarak çalışırdı; bu yüzden `scripts/08-build-shell.sh`, yetki yükselttiği iki yardımcıyı
+(`quickshare_setup.sh` ve `ollama_setup.sh`) root’a ait olarak `/usr/lib/caelestia/scripts/`
+içine kurar. Kabuk yalnızca root’a ait ve başka kimsenin yazamadığı bir kopyanın yetkisini
+yükseltir; böyle bir kopya yoksa yardımcının eksik olduğunu söyler ve çözüm olarak yeniden kurmayı
+önerir. Bu değişiklikten beri yeniden kurulmamış mevcut bir çalışma kopyası da aynı şekilde
+okunur: `update.sh` betiğini ya da kurulum programını bir kez çalıştırın.
+
+Makinenin ne bildirdiğini görmek için:
 
 ```bash
 bash /usr/lib/caelestia/scripts/quickshare_setup.sh --status --port 65000
 ```
 
-The report is four lines. `AVAHI` is `active`, `inactive`, `absent` or `unknown`,
-`FIREWALL` names the manager in charge (`none`, `firewalld` or `ufw`), `PORT` is
-`allowed`, `blocked` or `unknown`, and `SETUP` is `ok`, `needed` or `unknown`. Only
-`needed` is acted on automatically; ufw reports `PORT=unknown` because reading its
-rule set needs root, and guessing there would raise a password prompt for nothing.
+Rapor dört satırdır. `AVAHI` değeri `active`, `inactive`, `absent` ya da `unknown` olur,
+`FIREWALL` sorumlu yöneticiyi adlandırır (`none`, `firewalld` ya da `ufw`), `PORT` değeri
+`allowed`, `blocked` ya da `unknown`, `SETUP` değeri ise `ok`, `needed` ya da `unknown` olur.
+Yalnızca `needed` için otomatik işlem yapılır; ufw `PORT=unknown` bildirir, çünkü kural kümesini
+okumak root gerektirir ve orada tahmin yürütmek boş yere bir parola sorusu çıkarırdı.
 
-To do it by hand, run the helper as root:
+Elle yapmak için yardımcıyı root olarak çalıştırın:
 
 ```bash
 sudo /usr/lib/caelestia/scripts/quickshare_setup.sh --port 65000
 ```
 
-It is idempotent: it enables and starts `avahi-daemon.service` (falling back to
-`avahi-daemon.socket`, which is what Debian uses) and adds the transfer port plus mDNS
-to whichever of firewalld or ufw is running. What it does not touch is a hand-rolled
-`nftables` or `iptables` rule set, which is invisible without root — those have to
-allow inbound TCP 65000 and UDP 5353 themselves. Equivalently, by manager:
+Tekrar tekrar çalıştırılması güvenlidir: `avahi-daemon.service` hizmetini etkinleştirip başlatır
+(olmazsa Debian’ın kullandığı `avahi-daemon.socket` birimine geri döner) ve aktarım bağlantı
+noktasını mDNS ile birlikte firewalld ya da ufw hangisi çalışıyorsa ona ekler. Dokunmadığı şey,
+root olmadan görünmeyen elle hazırlanmış bir `nftables` ya da `iptables` kural kümesidir; bunların
+gelen TCP 65000 ve UDP 5353 trafiğine kendilerinin izin vermesi gerekir. Yöneticiye göre eşdeğeri:
 
 ```bash
 systemctl enable --now avahi-daemon.service                       # the daemon
@@ -1273,102 +1388,119 @@ ufw allow 65000/tcp                                               # ufw
 ufw allow 5353/udp
 ```
 
-Port 65000 rather than anything lower because it sits above Linux's default ephemeral
-range (32768–60999), so the listener never collides with the local port of an outgoing
-connection. If it is taken by something else, Quick Share reports that it could not
-listen and stays off.
+Daha düşük bir bağlantı noktası değil de 65000 seçilmesinin nedeni, Linux’un varsayılan geçici
+bağlantı noktası aralığının (32768–60999) üstünde olmasıdır; böylece dinleyici giden bir
+bağlantının yerel bağlantı noktasıyla hiç çakışmaz. Başka bir şey tarafından kullanılıyorsa Quick
+Share dinleyemediğini bildirir ve kapalı kalır.
 
-Sending: both devices now show a four-digit code, and the sending side will not send
-until you confirm that the two match. The code is derived from the handshake itself, so
-a device that relayed the connection between two others ends up with a different code
-on each end, which is the point of comparing them. Decline the prompt if the code on
-the receiving device is not the one shown here — that is a device in the middle, not the
-one you picked. Nothing leaves the machine before you confirm, and a request left
-unanswered is dropped after two minutes.
+Gönderme: iki aygıt da artık dört haneli bir kod gösterir ve gönderen taraf, ikisinin eşleştiğini
+onaylamadan göndermez. Kod el sıkışmanın kendisinden türetilir; bu yüzden bağlantıyı iki aygıt
+arasında aktaran bir aygıt her iki uçta farklı bir kodla karşılaşır; kodları karşılaştırmanın
+amacı da budur. Alan aygıttaki kod burada gösterilenle aynı değilse isteği reddedin; o, sizin
+seçtiğiniz değil, araya girmiş bir aygıttır. Siz onaylamadan makineden hiçbir şey çıkmaz ve
+yanıtsız bırakılan bir istek iki dakika sonra düşürülür.
 
-### 7.9 Plasma Audio Visualizer
+<a id="79-plasma-audio-visualizer"></a>
 
-- **Not installed:**
-  The desktop visualizer is a Plasma widget from `plasma-audio-visualizer`, not a shell module. Install it first; on Arch it is in the AUR (`yay -S plasma-audio-visualizer`).
-- **Empty config:**
-  The shell drives the widget through presets such as `Double Reverse` and `Single`. Editing the widget in Plasma saves the result as `User Defined`, which the shell reapplies. A fresh install can leave the preset on *User Defined* with nothing shown; pick another preset to bring it back.
-- **Hidden by wallpaper:**
-  The widget draws on the Plasma desktop. When the Quickshell wallpaper layer is on (`background.wallpaperEnabled`), the widget is hidden behind it, hence disabled automatically. In wallpaper settings, change wallpaper engine to skwd/plasma to use it.
-- **Customize:**
-  To use the visualizer without the shell's presets, turn it off in the shell and add the widget from Plasma's widget picker. To keep the shell's preset but change the look, pick Single or Double Reverse here, then edit the widget in Plasma's edit mode (right-click the desktop, *Edit Plasma Widgets*).
+### 7.9 Plasma Ses Görselleştiricisi
+
+- **Kurulu değil:**
+  Masaüstü görselleştiricisi bir kabuk modülü değil, `plasma-audio-visualizer` paketinden gelen bir Plasma bileşenidir. Önce onu kurun; Arch’ta AUR’dadır (`yay -S plasma-audio-visualizer`).
+- **Boş yapılandırma:**
+  Kabuk bileşeni `Double Reverse` ve `Single` gibi ön ayarlarla yönetir. Bileşeni Plasma’da düzenlemek sonucu `User Defined` olarak kaydeder, kabuk da bunu yeniden uygular. Yeni bir kurulum ön ayarı hiçbir şey göstermeyen *User Defined* durumunda bırakabilir; geri getirmek için başka bir ön ayar seçin.
+- **Duvar kâğıdının arkasında kalıyor:**
+  Bileşen Plasma masaüstünde çizilir. Quickshell duvar kâğıdı katmanı açıkken (`background.wallpaperEnabled`) bileşen onun arkasında kalır, bu yüzden otomatik olarak kapatılır. Kullanmak için duvar kâğıdı ayarlarında duvar kâğıdı motorunu skwd/plasma olarak değiştirin.
+- **Özelleştirme:**
+  Görselleştiriciyi kabuğun ön ayarları olmadan kullanmak için kabukta kapatın ve bileşeni Plasma’nın bileşen seçicisinden ekleyin. Kabuğun ön ayarını koruyup görünümü değiştirmek için burada Single ya da Double Reverse seçin, ardından bileşeni Plasma’nın düzenleme kipinde düzenleyin (masaüstüne sağ tıklayın, *Plasma Bileşenlerini Düzenle*).
+
+<a id="710-skwd-wall"></a>
 
 ### 7.10 skwd-wall
 
-`skwd-wall-v2` renders animated and video wallpapers. Without it, the shell falls back to its own wallpaper engine and the skwd-specific settings (tags, filters, effect pipelines) are unavailable. Installation is automatic; if that fails, see [liixini/skwd-wall](https://github.com/liixini/skwd-wall).
+`skwd-wall-v2` hareketli ve video duvar kâğıtlarını işler. O olmadan kabuk kendi duvar kâğıdı motoruna geri döner ve skwd’ye özgü ayarlar (etiketler, süzgeçler, efekt hatları) kullanılamaz. Kurulum otomatiktir; başarısız olursa [liixini/skwd-wall](https://github.com/liixini/skwd-wall) sayfasına bakın.
 
-The shell treats the engine as present when the `skwd-walld` user service is active:
+Kabuk, `skwd-walld` kullanıcı hizmeti etkinken motoru var sayar:
 
 ```bash
 systemctl --user status skwd-walld
 ```
 
-The service can take more than one restart to register after the first install. To run the renderer by hand:
+Hizmetin ilk kurulumdan sonra kaydolması birden fazla yeniden başlatma gerektirebilir. İşleyiciyi elle çalıştırmak için:
 
 ```bash
 skwd-wall-v2
 ```
 
-## 8. Post-Install Issues
+<a id="8-post-install-issues"></a>
 
-### 8.1 Shell Not Visible After Install
+## 8. Kurulum Sonrası Sorunlar
 
-The shell only runs at **next login**. After the summary screen, the installer asks: *"Would you like to log out now? (y/N)"*
+<a id="81-shell-not-visible-after-install"></a>
 
-If you chose not to log out:
-1. Log out manually (`Super+Ctrl+Q` or KDE menu → Leave → Log Out)
-2. Log back in
-3. If the shell still doesn't appear, run: `caelestia shell -d`
+### 8.1 Kurulumdan Sonra Kabuk Görünmüyor
 
-### 8.2 Installer Exited Prematurely (Marker Check)
+Kabuk yalnızca **bir sonraki oturum açılışında** çalışır. Özet ekranından sonra kurulum programı şunu sorar: *"Would you like to log out now? (y/N)"*
 
-The outer `setup.sh` wrapper checks if `[installer] done (success)` appears in stderr:
+Oturumu kapatmamayı seçtiyseniz:
+1. Oturumu elle kapatın (`Super+Ctrl+Q` ya da KDE menüsü → Çık → Oturumu Kapat)
+2. Yeniden oturum açın
+3. Kabuk yine görünmüyorsa şunu çalıştırın: `caelestia shell -d`
 
-| Condition | Warning |
+<a id="82-installer-exited-prematurely-marker-check"></a>
+
+### 8.2 Kurulum Programı Erken Çıktı (İşaretçi Denetimi)
+
+Dıştaki `setup.sh` sarmalayıcısı stderr içinde `[installer] done (success)` satırının görünüp görünmediğini denetler:
+
+| Koşul | Uyarı |
 |---|---|
-| Exit 0 but elapsed < 3 seconds without marker | **"INSTALLER EXITED PREMATURELY"** |
-| Exit 0 but elapsed > 3 seconds without marker | **"INSTALLER EXITED UNEXPECTEDLY"** |
+| Çıkış kodu 0 ama işaretçi olmadan geçen süre < 3 saniye | **"INSTALLER EXITED PREMATURELY"** |
+| Çıkış kodu 0 ama işaretçi olmadan geçen süre > 3 saniye | **"INSTALLER EXITED UNEXPECTEDLY"** |
 
-### 8.3 CONFIRM_ARG Behavior
+<a id="83-confirm_arg-behavior"></a>
 
-The configuration menu sets `CONFIRM_ARG` as `true`/`false`. The installer converts it per-script context:
-- Some scripts use `-n "$CONFIRM_ARG"` (non-empty = auto-confirm)
-- The installer writes an `[installer] done (success)` marker line to its stderr log, and `setup.sh` greps that log for it to decide whether the install succeeded (see `scripts/setup.sh`).
+### 8.3 CONFIRM_ARG Davranışı
 
-### 8.4 Stale Lock Files
+Yapılandırma menüsü `CONFIRM_ARG` değerini `true`/`false` olarak ayarlar. Kurulum programı bunu betik bağlamına göre dönüştürür:
+- Bazı betikler `-n "$CONFIRM_ARG"` kullanır (boş değil = otomatik onay)
+- Kurulum programı stderr günlüğüne bir `[installer] done (success)` işaretçi satırı yazar ve `setup.sh`, kurulumun başarılı olup olmadığına karar vermek için günlükte bu satırı arar (bkz. `scripts/setup.sh`).
 
-If the script is killed with **SIGKILL** (not SIGTERM), lock files may persist:
+<a id="84-stale-lock-files"></a>
 
-| Lock File | Script |
+### 8.4 Eskimiş Kilit Dosyaları
+
+Betik **SIGKILL** ile (SIGTERM ile değil) öldürülürse kilit dosyaları kalabilir:
+
+| Kilit Dosyası | Betik |
 |---|---|
 | `${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/caelestia-$UID/setup.lock` | `setup.sh` |
 | `${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/caelestia-$UID/update.lock` | `update.sh` |
 
-**Always use Ctrl+C (SIGINT)** which is handled gracefully. Remove stale locks:
+**Her zaman düzgün işlenen Ctrl+C (SIGINT) kullanın.** Eskimiş kilitleri kaldırın:
 ```bash
 rm -f "${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/caelestia-$UID/setup.lock"
 rm -f "${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/caelestia-$UID/update.lock"
 ```
 
-### 8.5 Update.sh Fails
+<a id="85-updatesh-fails"></a>
 
-| Symptom | Cause |
+### 8.5 Update.sh Başarısız Oluyor
+
+| Belirti | Neden |
 |---|---|
-| `git pull` fails | Uncommitted changes exist. The updater auto-stashes, but conflicts may remain. |
-| Submodule update fails | Network issue or GitHub down. Retry later. |
-| CMake configure fails | New dependencies added since last install. Check error output. |
+| `git pull` başarısız | İşlenmemiş değişiklikler var. Güncelleyici bunları otomatik olarak saklar (stash), ama çakışmalar kalabilir. |
+| Alt modül güncellemesi başarısız | Ağ sorunu ya da GitHub çökmüş. Daha sonra yeniden deneyin. |
+| CMake yapılandırması başarısız | Son kurulumdan beri yeni bağımlılıklar eklendi. Hata çıktısına bakın. |
 
-### 8.6 Installer Stops After a System Upgrade
+<a id="86-installer-stops-after-a-system-upgrade"></a>
 
-`00a-system-update.sh` upgrades the system first, and later steps compile and load the Caelestia
-KWin plugin into the session that is **already running**. If the upgrade replaced `kwin`,
-`plasma-workspace`, `libplasma`, `qt6-base` or `qt6-declarative`, the live session still holds the
-old libraries in memory while the on-disk headers are new, so the installer stops and names the
-packages that moved:
+### 8.6 Kurulum Programı Bir Sistem Yükseltmesinden Sonra Duruyor
+
+`00a-system-update.sh` önce sistemi yükseltir, sonraki adımlar ise Caelestia KWin eklentisini
+derleyip **zaten çalışan** oturuma yükler. Yükseltme `kwin`, `plasma-workspace`, `libplasma`,
+`qt6-base` ya da `qt6-declarative` paketlerini değiştirdiyse çalışan oturum bellekte hâlâ eski
+kitaplıkları tutarken diskteki başlık dosyaları yenidir; bu yüzden kurulum programı durur ve
+değişen paketleri adlandırır:
 
 ```
 [ERR]   The upgrade replaced packages the running session still has loaded in memory:
@@ -1376,58 +1508,62 @@ packages that moved:
 [ERR]   now kwin 6.4.1-1
 ```
 
-This is the partial-upgrade state Arch documents as "do not keep using the session", not a broken
-install. Log out and back in (or reboot) and run the installer again: the upgrade is already
-applied, so nothing is downloaded twice and the remaining steps run against a session that matches
-the files on disk.
+Bu, bozuk bir kurulum değil, Arch’ın "oturumu kullanmaya devam etmeyin" diye belgelediği kısmi
+yükseltme durumudur. Oturumu kapatıp yeniden açın (ya da yeniden başlatın) ve kurulum programını
+yeniden çalıştırın: yükseltme zaten uygulanmıştır, bu yüzden hiçbir şey iki kez indirilmez ve kalan
+adımlar diskteki dosyalarla uyumlu bir oturumda çalışır.
 
-Choosing **ignore** at the prompt continues anyway. The plugin build may then fail with Wayland or
-ABI errors that look unrelated to the upgrade.
+Soruda **ignore** seçmek yine de devam eder. Bu durumda eklenti derlemesi, yükseltmeyle ilgisizmiş
+gibi görünen Wayland ya da ABI hatalarıyla başarısız olabilir.
 
-### 8.7 Checksums on Downloaded Artifacts
+<a id="87-checksums-on-downloaded-artifacts"></a>
 
-Three artifacts the installer fetches are checked against the `.sha256` published beside them. A
-mismatch always means the file is not used. What happens when a release publishes no checksum at
-all depends on what the artifact is for:
+### 8.7 İndirilen Yapıtlarda Sağlama Toplamları
 
-| Artifact | No published checksum | On mismatch |
+Kurulum programının getirdiği üç yapıt, yanlarında yayımlanan `.sha256` dosyasıyla denetlenir.
+Uyuşmazlık her zaman dosyanın kullanılmadığı anlamına gelir. Bir sürüm hiç sağlama toplamı
+yayımlamadığında ne olacağı, yapıtın ne için olduğuna bağlıdır:
+
+| Yapıt | Yayımlanmış sağlama toplamı yok | Uyuşmazlıkta |
 |---|---|---|
-| Prebuilt shell tarball (`08-build-shell.sh`, extracted over `$HOME`) | Warns and extracts | Builds the shell locally instead |
-| Prebuilt installer binary (executed straight away) | Compiles the installer locally instead | Same |
-| Prebuilt CAVA SDK (unpacked into `/usr` as root) | Warns and unpacks | Not unpacked; `libcava` comes from the repositories instead |
+| Önceden derlenmiş kabuk arşivi (`08-build-shell.sh`, `$HOME` üzerine açılır) | Uyarır ve açar | Bunun yerine kabuğu yerelde derler |
+| Önceden derlenmiş kurulum programı ikili dosyası (hemen çalıştırılır) | Bunun yerine kurulum programını yerelde derler | Aynı |
+| Önceden derlenmiş CAVA SDK (root olarak `/usr` içine açılır) | Uyarır ve açar | Açılmaz; `libcava` bunun yerine depolardan gelir |
 
-Messages to expect:
+Beklenecek iletiler:
 
-| Message | Meaning |
+| İleti | Anlamı |
 |---|---|
-| `Prebuilt shell artifacts match the published checksum.` | Normal: the prebuilt archive is installed. |
-| `No published checksum for ... - extracting without verification.` | The release predates checksums. The install continues. |
-| `No published checksum for the prebuilt installer - compiling locally.` | The release predates checksums. The installer is built from source instead. |
-| `No published checksum for ... - unpacking without verification.` | The CAVA release publishes no checksums. The SDK is unpacked anyway. |
-| `No prebuilt shell artifacts published for <tag> (Qt <abi>) - falling back to a local build.` | The release carries no archive for this Qt feature version. The step builds locally instead. |
-| `Checksum mismatch for ...` | The download was truncated or tampered with. That artifact is not used. |
+| `Prebuilt shell artifacts match the published checksum.` | Normal: önceden derlenmiş arşiv kurulur. |
+| `No published checksum for ... - extracting without verification.` | Sürüm, sağlama toplamlarından öncedir. Kurulum devam eder. |
+| `No published checksum for the prebuilt installer - compiling locally.` | Sürüm, sağlama toplamlarından öncedir. Kurulum programı bunun yerine kaynaktan derlenir. |
+| `No published checksum for ... - unpacking without verification.` | CAVA sürümü sağlama toplamı yayımlamaz. SDK yine de açılır. |
+| `No prebuilt shell artifacts published for <tag> (Qt <abi>) - falling back to a local build.` | Sürümde bu Qt özellik sürümü için arşiv yok. Adım bunun yerine yerelde derler. |
+| `Checksum mismatch for ...` | İndirme yarım kaldı ya da kurcalandı. O yapıt kullanılmaz. |
 
-A mismatch is not fatal for any of the three: each one has somewhere else to get what it needs,
-and none of them is used in a damaged state.
+Uyuşmazlık üçü için de ölümcül değildir: her birinin ihtiyacını alabileceği başka bir yer vardır ve
+hiçbiri bozuk halde kullanılmaz.
 
-The CAVA SDK is the one artifact that still installs without verification. Its releases come from
-a separate repository that publishes no checksums, and refusing them would only move the same work
-to the `libcava` package. Publishing an `<asset>.sha256` in that repository turns verification on
-with no change here.
+CAVA SDK, hâlâ doğrulama olmadan kurulan tek yapıttır. Sürümleri sağlama toplamı yayımlamayan ayrı
+bir depodan gelir ve onları reddetmek aynı işi yalnızca `libcava` paketine kaydırırdı. O depoda bir
+`<asset>.sha256` yayımlamak, burada hiçbir değişiklik gerektirmeden doğrulamayı açar.
 
-The archive is also only used for the revision it was built from: `main` sitting on its remote
-tip, or a checkout that is exactly the released tag (an update pinned to a version). A branch, a
-stale `main`, or a checkout carrying commits of its own builds locally, because the archive would
-replace that tree with the release's. `main` that has moved on since its last release cannot be
-told apart from that release, so it is installed as the release its `version.env` names.
+Arşiv ayrıca yalnızca derlendiği revizyon için kullanılır: uzak ucunda duran `main` ya da tam olarak
+yayımlanmış etikette olan bir çalışma kopyası (bir sürüme sabitlenmiş güncelleme). Bir dal, eskimiş
+bir `main` ya da kendi işlemelerini taşıyan bir çalışma kopyası yerelde derlenir, çünkü arşiv o
+ağacı sürümün ağacıyla değiştirirdi. Son sürümünden beri ilerlemiş bir `main` o sürümden ayırt
+edilemez; bu yüzden `version.env` dosyasının adlandırdığı sürüm olarak kurulur.
 
-## 9. Uninstall Issues
+<a id="9-uninstall-issues"></a>
 
-### 9.1 Uninstalling from the Shell
+## 9. Kaldırma Sorunları
 
-Settings > About > Uninstall Caelestia opens the uninstaller in a terminal, where it
-asks for confirmation of its own. The button finds the script by looking where a
-checkout is expected, in this order:
+<a id="91-uninstalling-from-the-shell"></a>
+
+### 9.1 Kabuktan Kaldırma
+
+Ayarlar > Hakkında > Caelestia’yı Kaldır, kaldırma programını bir uçbirimde açar; program orada
+kendi onayını ister. Düğme betiği, bir çalışma kopyasının beklendiği yerlerde şu sırayla arar:
 
 1. `$CAELESTIA_DIR/uninstall.sh`
 2. `~/caelestia-kde/uninstall.sh`
@@ -1435,96 +1571,119 @@ checkout is expected, in this order:
 4. `~/.config/caelestia-update/repo/uninstall.sh`
 5. `~/.cache/caelestia-update-repo/uninstall.sh`
 
-The third is the checkout the running shell was installed from, recorded by the
-installer. It is what makes a clone that is not named `~/caelestia-kde` - a manual
-`git clone` anywhere else - still uninstallable from here; reinstall or update once
-for an install that predates that recording. It is tried after `~/caelestia-kde`
-because that is where an install's backups live, and the uninstaller restores from
-its own checkout's `backups/`.
+Üçüncüsü, çalışan kabuğun kurulduğu ve kurulum programının kaydettiği çalışma kopyasıdır.
+`~/caelestia-kde` adını taşımayan bir klonun (başka bir yere elle yapılmış bir `git clone`)
+buradan yine de kaldırılabilmesini sağlayan budur; bu kayıttan önceki bir kurulum için bir kez
+yeniden kurun ya da güncelleyin. `~/caelestia-kde` konumundan sonra denenir, çünkü bir kurulumun
+yedekleri oradadır ve kaldırma programı kendi çalışma kopyasının `backups/` dizininden geri yükler.
 
-A packaged install has no script, so the row names the command that removes it instead
-(`sudo pacman -Rns caelestia-kde`, or the `dnf`/`apt-get` equivalent).
+Paketle kurulumda betik yoktur; bu yüzden satır bunun yerine onu kaldıran komutu gösterir
+(`sudo pacman -Rns caelestia-kde` ya da `dnf`/`apt-get` karşılığı).
 
-### 9.2 No Backups Available
+<a id="92-no-backups-available"></a>
 
-Backups are stored in `$BUNDLE_DIR/backups/YYYYMMDD_HHMMSS/`. If you moved or deleted the repository, backups are gone.
+### 9.2 Kullanılabilir Yedek Yok
 
-### 9.3 konsave Restore Fails
+Yedekler `$BUNDLE_DIR/backups/YYYYMMDD_HHMMSS/` içinde saklanır. Depoyu taşıdıysanız ya da sildiyseniz yedekler de gitmiştir.
 
-If the `.knsv` archive is corrupted or konsave can't be installed:
-- Falls back to manual restore of individual config files
-- If `python3 -m venv` fails (missing `python3-venv`), theme data can't be restored
+<a id="93-konsave-restore-fails"></a>
 
-**Expected warning when restoring a Caelestia backup:**
+### 9.3 konsave Geri Yüklemesi Başarısız
+
+`.knsv` arşivi bozuksa ya da konsave kurulamıyorsa:
+- Tek tek yapılandırma dosyalarının elle geri yüklenmesine geri dönülür
+- `python3 -m venv` başarısız olursa (`python3-venv` eksikse) tema verileri geri yüklenemez
+
+**Bir Caelestia yedeğini geri yüklerken beklenen uyarı:**
 > *"The selected backup contains Caelestia configurations. Restoring this backup will NOT revert to a clean KDE desktop!"*
 
-### 9.4 Shell RC Files Not Cleaned
+<a id="94-shell-rc-files-not-cleaned"></a>
 
-The uninstaller uses state files (`shellrc/bashrc.state`, etc.) to determine whether to restore or remove shell config files. If these are missing (older installer version), a fallback `sed` cleanup removes `QML2_IMPORT_PATH` and `CAELESTIA_LIB_DIR` lines.
+### 9.4 Kabuk RC Dosyaları Temizlenmiyor
 
-### 9.5 The Login Shell Is Not Changed Back
+Kaldırma programı, kabuk yapılandırma dosyalarını geri mi yükleyeceğine yoksa kaldıracak mı olduğuna karar vermek için durum dosyaları (`shellrc/bashrc.state` vb.) kullanır. Bunlar eksikse (eski kurulum programı sürümü), yedek bir `sed` temizliği `QML2_IMPORT_PATH` ve `CAELESTIA_LIB_DIR` satırlarını kaldırır.
 
-The installer only changes the login shell to `fish` when it can record the previous one in `backups/YYYYMMDD_HHMMSS/previous_shell.txt`. The uninstaller only reverses that with the same file. With no backup there is no record that the shell was ever changed, so it is left exactly as it is and the run reports:
+<a id="95-the-login-shell-is-not-changed-back"></a>
+
+### 9.5 Oturum Açma Kabuğu Geri Değiştirilmiyor
+
+Kurulum programı oturum açma kabuğunu yalnızca öncekini `backups/YYYYMMDD_HHMMSS/previous_shell.txt` içine kaydedebildiğinde `fish` olarak değiştirir. Kaldırma programı da bunu yalnızca aynı dosyayla geri alır. Yedek yoksa kabuğun hiç değiştirildiğine dair bir kayıt da yoktur; bu yüzden kabuk olduğu gibi bırakılır ve çalıştırma şunu bildirir:
 
 > *"No shell backup was recorded, so the login shell (/usr/bin/fish) is left as it is."*
 
-### 9.6 Package Removal Leaves Dependencies
+<a id="96-package-removal-leaves-dependencies"></a>
 
-Package removal is optional. It uses `yay -Rns` / `dnf remove` which does NOT remove:
-- Dependencies pulled in automatically (unless `-s` handles them)
-- Packages installed outside the defined lists
-- `base-devel` or build tools that existed before install
+### 9.6 Paket Kaldırma Bağımlılıkları Bırakıyor
 
-### 9.6 Legacy Input Group Membership
+Paket kaldırma isteğe bağlıdır. `yay -Rns` / `dnf remove` kullanır ve bunlar şunları kaldırmaz:
+- Otomatik olarak çekilen bağımlılıklar (`-s` onları ele almadıkça)
+- Tanımlı listelerin dışında kurulmuş paketler
+- Kurulumdan önce var olan `base-devel` ya da derleme araçları
 
-Installs from before the `/dev/uinput` rule moved to `TAG+="uaccess"` added the
-user to the `input` group. The installer removes that membership when it finds the
-old `/etc/udev/rules.d/80-uinput.rules`, and the uninstaller runs
-`sudo gpasswd -d $USER input`. Either way it takes effect on next login.
+<a id="96-legacy-input-group-membership"></a>
 
-### 9.7 What the Uninstaller Keeps
+### 9.6 Eskiden Kalma input Grubu Üyeliği
 
-The uninstaller removes the install and its last traces, but keeps what is the
-user's own:
+`/dev/uinput` kuralı `TAG+="uaccess"` yöntemine geçmeden önceki kurulumlar kullanıcıyı `input`
+grubuna ekliyordu. Kurulum programı eski `/etc/udev/rules.d/80-uinput.rules` dosyasını bulduğunda
+bu üyeliği kaldırır, kaldırma programı da `sudo gpasswd -d $USER input` çalıştırır. Her iki durumda
+da değişiklik bir sonraki oturum açılışında geçerli olur.
 
-- `~/.config/caelestia/shell.json`, `keybinds.json` and `cli.json` - the shell's
-  settings, so a reinstall keeps them. `stolen-shortcuts.json` and
-  `stolen-screen-edges.json` are removed: they are crash recovery that only the
-  running shell can act on, and with the shell gone they would strand the KDE
-  shortcuts it took.
-- `~/.config/caelestia-update/` and `~/.cache/caelestia-update-repo` - the updater's
-  checkout and cache. Remove them yourself with the command in [10.1](#101-fixing-caelestia-updater-recommended).
+<a id="97-what-the-uninstaller-keeps"></a>
 
-## 10. Update Issues
+### 9.7 Kaldırma Programının Bıraktıkları
 
-### 10.1 Fixing caelestia updater (Recommended)
+Kaldırma programı kurulumu ve son izlerini kaldırır, ama kullanıcının kendisine ait olanları
+bırakır:
 
-By deleting the build cache and the update checker cache:
+- `~/.config/caelestia/shell.json`, `keybinds.json` ve `cli.json`: kabuğun ayarları; böylece
+  yeniden kurulum onları korur. `stolen-shortcuts.json` ve `stolen-screen-edges.json` kaldırılır:
+  bunlar yalnızca çalışan kabuğun işleyebileceği çökme kurtarma verileridir ve kabuk gidince
+  aldığı KDE kısayollarını ortada bırakırlar.
+- `~/.config/caelestia-update/` ve `~/.cache/caelestia-update-repo`: güncelleyicinin çalışma
+  kopyası ve önbelleği. Bunları [10.1](#101-fixing-caelestia-updater-recommended) içindeki komutla
+  kendiniz kaldırın.
+
+<a id="10-update-issues"></a>
+
+## 10. Güncelleme Sorunları
+
+<a id="101-fixing-caelestia-updater-recommended"></a>
+
+### 10.1 caelestia Güncelleyicisini Onarma (Önerilen)
+
+Derleme önbelleğini ve güncelleme denetleyicisinin önbelleğini silerek:
 
 ```bash
 rm -rf ~/.config/caelestia-update/repo ~/.cache/caelestia-update-repo
 ```
 
-**Note:** This will have the updater clone the repo again which takes time according to your internet speed. Hence, the logs might seem stuck or tell you to restart the process, but just wait for it to finish.
+**Not:** Bu, güncelleyicinin depoyu yeniden klonlamasına yol açar; bu da internet hızınıza bağlı olarak zaman alır. Bu yüzden günlükler takılmış gibi görünebilir ya da işlemi yeniden başlatmanızı söyleyebilir; yalnızca bitmesini bekleyin.
 
-### 10.2 Using update.sh
+<a id="102-using-updatesh"></a>
 
-You can simply run `bash update.sh` in the cloned repo folder (~/caelestia-kde) to update to latest version.
+### 10.2 update.sh Kullanma
 
-### 10.3 Install latest version from repo
+En son sürüme güncellemek için klonlanmış depo klasöründe (~/caelestia-kde) `bash update.sh` komutunu çalıştırmanız yeterlidir.
 
-Run the following command to simply install the latest shell using installer.
+<a id="103-install-latest-version-from-repo"></a>
+
+### 10.3 En Son Sürümü Depodan Kurma
+
+En son kabuğu kurulum programıyla kurmak için şu komutu çalıştırın.
 ```bash
 curl -fsSL https://raw.githubusercontent.com/caelestia-kde/caelestia/main/install.sh | sh
 ```
 
-- If it gives an error due to already present `~/caelestia-kde` directory in your pc, then remove that directory first and then run the above command. **Make sure to copy the `backups/` folder somewhere and then put it back here after installation completes.**
+- Bilgisayarınızda zaten var olan `~/caelestia-kde` dizini yüzünden hata verirse önce o dizini kaldırın, ardından yukarıdaki komutu çalıştırın. **`backups/` klasörünü bir yere kopyaladığınızdan ve kurulum bittikten sonra buraya geri koyduğunuzdan emin olun.**
 
-### 10.4 The Updates page says it could not check
+<a id="104-the-updates-page-says-it-could-not-check"></a>
 
-The check reports a failure instead of "You're up to date" when it cannot get
-an answer, and leaves the last successful result untouched. The status line
-under the notice names the reason and says when the check last succeeded:
+### 10.4 Güncellemeler sayfası denetleyemediğini söylüyor
+
+Denetim bir yanıt alamadığında "Güncelsiniz" yerine bir hata bildirir ve son başarılı sonuca
+dokunmaz. Bildirimin altındaki durum satırı nedeni adlandırır ve denetimin en son ne zaman
+başarılı olduğunu söyler:
 
 ```bash
 # Is GitHub reachable at all?
@@ -1534,20 +1693,26 @@ git ls-remote --exit-code --heads https://github.com/caelestia-kde/caelestia.git
 git -C ~/.cache/caelestia-update-repo log --oneline -1 main
 ```
 
-A stale or broken clone is repaired by deleting it, as in
-[10.1](#101-fixing-caelestia-updater-recommended). The check runs again the next
-time the page is opened, or immediately with **Try again**.
+Eskimiş ya da bozuk bir klon, [10.1](#101-fixing-caelestia-updater-recommended) içindeki gibi
+silinerek onarılır. Denetim, sayfa bir sonraki açılışta ya da **Yeniden dene** ile hemen yeniden
+çalışır.
 
-### 10.5 Update checking is off
+<a id="105-update-checking-is-off"></a>
 
-With periodic checking off, the taskbar indicator stays hidden and the page
-answers a manual **Check** only. **Turn on** in the Updates page restores both,
-and the same switch lives under Panels → Taskbar → Update indicator, which opens
-the page for you when checking is off.
+### 10.5 Güncelleme denetimi kapalı
 
-## 11. Diagnostic Commands Reference
+Düzenli denetim kapalıyken görev çubuğu göstergesi gizli kalır ve sayfa yalnızca elle yapılan bir
+**Denetle** isteğini yanıtlar. Güncellemeler sayfasındaki **Aç** ikisini de geri getirir; aynı
+anahtar Paneller → Görev çubuğu → Güncelleme göstergesi altında da bulunur ve denetim kapalıyken
+sayfayı sizin için açar.
 
-### System State Checks
+<a id="11-diagnostic-commands-reference"></a>
+
+## 11. Tanılama Komutları Başvurusu
+
+<a id="system-state-checks"></a>
+
+### Sistem Durumu Denetimleri
 
 ```bash
 # KWin reconfigure
@@ -1563,7 +1728,9 @@ kwriteconfig6 --file kwinrc --group Plugins --key list
 qml6 -p ~/.config/quickshell/caelestia/shell.qml 2>&1 | head -30
 ```
 
-### Caelestia-Specific Diagnostics
+<a id="caelestia-specific-diagnostics"></a>
+
+### Caelestia’ya Özgü Tanılama
 
 ```bash
 # Check if the shell binary was built
@@ -1585,7 +1752,9 @@ cat /tmp/caelestia_build.log 2>/dev/null | tail -60
 cat /tmp/caelestia_installer_err.log 2>/dev/null
 ```
 
-### Network Diagnostics
+<a id="network-diagnostics"></a>
+
+### Ağ Tanılaması
 
 ```bash
 # Test submodule availability
@@ -1595,7 +1764,9 @@ git ls-remote https://github.com/caelestia-kde/caelestia.git HEAD
 curl -sI https://aur.archlinux.org/rpc/?v=5\&type=info\&arg[]=quickshell-git | head -5
 ```
 
-### KDE Cache Refresh
+<a id="kde-cache-refresh"></a>
+
+### KDE Önbelleğini Yenileme
 
 ```bash
 # Rebuild desktop file cache
@@ -1608,18 +1779,20 @@ update-desktop-database ~/.local/share/applications/
 systemctl --user restart plasma-plasmashell
 ```
 
-## Quick Reference: Common Fixes
+<a id="quick-reference-common-fixes"></a>
 
-| Problem | Quick Fix |
+## Hızlı Başvuru: Yaygın Çözümler
+
+| Sorun | Hızlı Çözüm |
 |---|---|
-| Shell won't start | `quickshell -d -n -p ~/.config/quickshell/caelestia/shell.qml` |
-| Lock screen not active | `kwriteconfig6 --file plasmashellrc --group "Shell" --key "ShellPackage" "caelestia.desktop"` |
-| Stale lock file | `rm -f "${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/caelestia-$UID/setup.lock"` |
-| Missing QML module | `export QML2_IMPORT_PATH="$HOME/.local/lib/qt6/qml"` |
-| No window thumbnails | `kbuildsycoca6 --noincremental && qdbus6 org.kde.KWin /KWin reconfigure` |
-| Git submodule error | `git submodule update --init --recursive src/dots` |
-| Colors not updating | Run `caelestia scheme set -n dynamic`, and check that `plasma-apply-colorscheme --list-schemes` names Matugen |
-| Installer compiles but flashes/exits | Check `/tmp/caelestia_installer_err.log` |
-| Recording not working | Verify `gpu-screen-recorder` is installed |
-| Screenshot not working | Verify `spectacle` is installed |
-| Krita/Inkscape crashes on copy/paste | `systemctl --user stop cliphist.service` stops the crash; update Caelestia so `wl-clip-persist` runs with the `--all-mime-type-regex` filter (see 3.9) |
+| Kabuk başlamıyor | `quickshell -d -n -p ~/.config/quickshell/caelestia/shell.qml` |
+| Kilit ekranı etkin değil | `kwriteconfig6 --file plasmashellrc --group "Shell" --key "ShellPackage" "caelestia.desktop"` |
+| Eskimiş kilit dosyası | `rm -f "${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/caelestia-$UID/setup.lock"` |
+| Eksik QML modülü | `export QML2_IMPORT_PATH="$HOME/.local/lib/qt6/qml"` |
+| Pencere küçük resimleri yok | `kbuildsycoca6 --noincremental && qdbus6 org.kde.KWin /KWin reconfigure` |
+| Git alt modülü hatası | `git submodule update --init --recursive src/dots` |
+| Renkler güncellenmiyor | `caelestia scheme set -n dynamic` komutunu çalıştırın ve `plasma-apply-colorscheme --list-schemes` çıktısında Matugen adının geçtiğini denetleyin |
+| Kurulum programı derleniyor ama yanıp sönüp çıkıyor | `/tmp/caelestia_installer_err.log` dosyasına bakın |
+| Kayıt çalışmıyor | `gpu-screen-recorder` paketinin kurulu olduğunu doğrulayın |
+| Ekran görüntüsü çalışmıyor | `spectacle` paketinin kurulu olduğunu doğrulayın |
+| Krita/Inkscape kopyala/yapıştırda çöküyor | `systemctl --user stop cliphist.service` çökmeyi durdurur; `wl-clip-persist` aracının `--all-mime-type-regex` süzgeciyle çalışması için Caelestia’yı güncelleyin (bkz. 3.9) |

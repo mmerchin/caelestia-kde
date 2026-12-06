@@ -1,26 +1,26 @@
-Thanks for contributing! A few quick things help reviewers give you faster feedback.
+Katkınız için teşekkürler! Birkaç küçük ayrıntı, inceleyenlerin size daha hızlı dönmesini sağlar.
 
-## What does this change?
+## Bu değişiklik ne yapıyor?
 
-<!-- A sentence or two about what this PR does. -->
+<!-- Bu PR'ın ne yaptığını bir iki cümleyle anlatın. -->
 
-## Screenshots (if UI change)
+## Ekran görüntüleri (arayüz değişiyorsa)
 
-<!-- Drag and drop images here. -->
+<!-- Görselleri buraya sürükleyip bırakın. -->
 
-## How did you test it?
+## Nasıl test ettiniz?
 
-<!-- e.g. "Ran setup.sh on a fresh CachyOS install", "Tested the launcher with 50+ apps", etc. -->
+<!-- Ör. "setup.sh'yi temiz bir CachyOS kurulumunda çalıştırdım", "Başlatıcıyı 50'den fazla uygulamayla denedim" vb. -->
 
-## Type
+## Tür
 
-- [ ] Bug fix
-- [ ] New feature
-- [ ] Config / theme
-- [ ] Docs
-- [ ] Refactor
-- [ ] Other
+- [ ] Hata düzeltmesi
+- [ ] Yeni özellik
+- [ ] Yapılandırma / tema
+- [ ] Belgeler
+- [ ] Yeniden düzenleme
+- [ ] Diğer
 
-## Notes for reviewers
+## İnceleyenler için notlar
 
-<!-- Anything tricky, trade-offs you made, or context that helps review. Delete if empty. -->
+<!-- Dikkat isteyen noktalar, yaptığınız ödünleşimler ya da incelemeye yardımcı olacak bağlam. Boşsa silin. -->

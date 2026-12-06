@@ -53,11 +53,11 @@ install_darkly_gtk_theme() {
         git -C "$tmpdir" fetch --depth 1 origin "$DARKLY_GTK_COMMIT" &&
         git -C "$tmpdir" checkout -q FETCH_HEAD; then
         (cd "$tmpdir" || exit 1; ./install.sh -l) || {
-            err "Failed to install Darkly GTK theme."
+            err "Darkly GTK teması kurulamadı."
             status=1
         }
     else
-        err "Failed to clone Darkly GTK theme."
+        err "Darkly GTK teması klonlanamadı."
         status=1
     fi
 

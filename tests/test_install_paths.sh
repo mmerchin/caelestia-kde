@@ -151,7 +151,7 @@ test_a_package_with_no_version_helper_reports_unknown() {
     status=$?
 
     assert_status 0 "$status" "a package with no version helper should still answer"
-    assert_eq "caelestia unknown" "$out" "and report unknown rather than fail"
+    assert_eq "caelestia bilinmiyor" "$out" "and report unknown rather than fail"
 }
 
 test_a_package_does_not_run_a_checkout_it_was_not_pointed_at() {

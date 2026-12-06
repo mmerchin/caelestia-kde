@@ -80,12 +80,12 @@ darkly_deb_asset_url() {
 gsr_set_kms_capability() {
     local binary="$1"
     if ! caelestia_sudo setcap cap_sys_admin+ep "$binary" 2>/dev/null; then
-        warn "Could not grant $binary the capability that skips the password prompt."
+        warn "$binary için parola istemini atlayan yetenek verilemedi."
     fi
     return 0
 }
 
-info "Installing Debian packages..."
+info "Debian paketleri kuruluyor..."
 
 INSTALL_FISH="${INSTALL_FISH:-true}"
 INSTALL_PAPIRUS="${INSTALL_PAPIRUS:-true}"
@@ -203,13 +203,13 @@ case "$PACKAGE_GROUP" in
             FALLBACK_TARGETS=("quickshell" "starship" "libcava" "app2unit" "gpu-screen-recorder" "cliphist" "wl-clip-persist" "satty" "adw-gtk3" "uv" "konsave" "matugen" "skwd-wall" "plasma-audio-visualizer") ;;
 esac
 
-info "Installing packages (group: $PACKAGE_GROUP)..."
+info "Paketler kuruluyor (grup: $PACKAGE_GROUP)..."
 
 if [[ "$PACKAGE_GROUP" == "all" || "$PACKAGE_GROUP" == "shell" ]]; then
     if [[ "$INSTALL_FISH" == "true" ]]; then
         PACKAGES+=(fish)
     else
-        info "Skipping Fish installation by user choice."
+        info "Kullanıcı tercihiyle Fish kurulumu atlanıyor."
     fi
 fi
 
@@ -217,7 +217,7 @@ if [[ "$PACKAGE_GROUP" == "all" || "$PACKAGE_GROUP" == "themes" ]]; then
     if [[ "$INSTALL_PAPIRUS" == "true" ]]; then
         PACKAGES+=(papirus-icon-theme)
     else
-        info "Skipping Papirus icon theme installation by user choice."
+        info "Kullanıcı tercihiyle Papirus simge teması kurulumu atlanıyor."
     fi
 fi
 
@@ -237,22 +237,22 @@ done
 mapfile -t MISSING_PKGS < <(filter_missing "${BATCH_PKGS[@]}")
 
 if (( ${#MISSING_PKGS[@]} > 0 )); then
-    info "Updating apt package index..."
+    info "apt paket dizini güncelleniyor..."
     caelestia_sudo apt-get update || true
-    info "Batch installing missing Debian packages: ${MISSING_PKGS[*]}"
+    info "Eksik Debian paketleri toplu kuruluyor: ${MISSING_PKGS[*]}"
     if ! caelestia_sudo apt-get install -y --no-install-recommends "${MISSING_PKGS[@]}"; then
-        info "Batch install had failures. Retrying standard packages individually..."
+        info "Toplu kurulumda hatalar oldu. Standart paketler tek tek yeniden deneniyor..."
         for pkg in "${MISSING_PKGS[@]}"; do
             if ! package_present "$pkg"; then
                 caelestia_sudo apt-get install -y --no-install-recommends "$pkg" || {
-                    err "apt failed to install $pkg"
+                    err "apt $pkg paketini kuramadı"
                     FAILED_PKGS+=("$pkg")
                 }
             fi
         done
     fi
 else
-    info "All standard Debian packages already installed."
+    info "Tüm standart Debian paketleri zaten kurulu."
 fi
 
 for pkg in "${FALLBACK_TARGETS[@]}"; do
@@ -270,27 +270,27 @@ for pkg in "${FALLBACK_TARGETS[@]}"; do
         continue
     fi
 
-    info "apt failed or package missing for $pkg. Attempting manual fallback..."
+    info "apt başarısız oldu ya da $pkg paketi yok. Elle kurulum yedeği deneniyor..."
     case "$pkg" in
         quickshell)
-            info "Attempting to install quickshell from PPA..."
+            info "quickshell PPA üzerinden kurulmaya çalışılıyor..."
             caelestia_sudo apt-get install -y software-properties-common || true
             caelestia_sudo add-apt-repository -y ppa:avengemedia/danklinux || true
             caelestia_sudo apt-get update || true
-            caelestia_sudo apt-get install -y quickshell || { err "Failed to install quickshell from PPA."; FAILED_PKGS+=("$pkg"); }
+            caelestia_sudo apt-get install -y quickshell || { err "quickshell PPA üzerinden kurulamadı."; FAILED_PKGS+=("$pkg"); }
             ;;
         libcava)
             if cava_sdk_installed || install_cava_sdk debian; then
-                info "CAVA SDK ready."
+                info "CAVA SDK hazır."
             else
-                info "Attempting to install cava from PPA..."
+                info "cava PPA üzerinden kurulmaya çalışılıyor..."
                 caelestia_sudo apt-get install -y software-properties-common || true
                 caelestia_sudo add-apt-repository -y ppa:hsheth2/ppa || true
                 caelestia_sudo apt-get update || true
                 if caelestia_sudo apt-get install -y cava; then
-                    info "cava installed via PPA."
+                    info "cava PPA üzerinden kuruldu."
                 else
-                    err "Failed to install libcava SDK / cava."
+                    err "libcava SDK / cava kurulamadı."
                     FAILED_PKGS+=("$pkg")
                 fi
             fi
@@ -300,16 +300,16 @@ for pkg in "${FALLBACK_TARGETS[@]}"; do
             caelestia_sudo apt-get install -y make scdoc || true
             if git clone --depth 1 --branch "$APP2UNIT_REF" https://github.com/Vladimir-csp/app2unit "$tmpdir"; then
                 if [[ "$(git -C "$tmpdir" rev-parse HEAD)" != "$APP2UNIT_COMMIT" ]]; then
-                    err "$pkg: $APP2UNIT_REF no longer points at $APP2UNIT_COMMIT; refusing to build it."
+                    err "$pkg: $APP2UNIT_REF artık $APP2UNIT_COMMIT işlemesini göstermiyor; derleme reddediliyor."
                     FAILED_PKGS+=("$pkg")
                 else
                     (
                         cd "$tmpdir" || exit 1
                         install_staged_tree / make install || install_staged_tree / make install-bin
-                    ) || { err "Manual build for $pkg failed."; FAILED_PKGS+=("$pkg"); }
+                    ) || { err "$pkg için elle derleme başarısız oldu."; FAILED_PKGS+=("$pkg"); }
                 fi
             else
-                err "Failed to clone $pkg."
+                err "$pkg klonlanamadı."
                 FAILED_PKGS+=("$pkg")
             fi
             rm -rf "$tmpdir"
@@ -317,10 +317,10 @@ for pkg in "${FALLBACK_TARGETS[@]}"; do
         gpu-screen-recorder)
             tmpdir="$(mktemp -d)"
             caelestia_sudo apt-get install -y build-essential git ffmpeg meson libxi-dev libdrm-dev libavcodec-dev libavformat-dev libx11-dev libxcomposite-dev libxdamage-dev libxrender-dev libxrandr-dev libpulse-dev libva-dev libcap-dev libdbus-1-dev libpipewire-0.3-dev libavfilter-dev libvulkan-dev || true
-            info "Building gpu-screen-recorder $GPU_SCREEN_RECORDER_REF from repo.dec05eba.com (pinned ref)."
+            info "gpu-screen-recorder $GPU_SCREEN_RECORDER_REF repo.dec05eba.com üzerinden derleniyor (sabitlenmiş başvuru)."
             if git clone --depth 1 --branch "$GPU_SCREEN_RECORDER_REF" https://repo.dec05eba.com/gpu-screen-recorder "$tmpdir"; then
                 if [[ "$(git -C "$tmpdir" rev-parse HEAD)" != "$GPU_SCREEN_RECORDER_COMMIT" ]]; then
-                    err "$pkg: $GPU_SCREEN_RECORDER_REF no longer points at $GPU_SCREEN_RECORDER_COMMIT; refusing to build it."
+                    err "$pkg: $GPU_SCREEN_RECORDER_REF artık $GPU_SCREEN_RECORDER_COMMIT işlemesini göstermiyor; derleme reddediliyor."
                     FAILED_PKGS+=("$pkg")
                 else
                     (
@@ -329,10 +329,10 @@ for pkg in "${FALLBACK_TARGETS[@]}"; do
                             ninja -C build &&
                             install_staged_tree / meson install -C build &&
                             gsr_set_kms_capability /usr/bin/gsr-kms-server
-                    ) || { err "Manual build for $pkg failed."; FAILED_PKGS+=("$pkg"); }
+                    ) || { err "$pkg için elle derleme başarısız oldu."; FAILED_PKGS+=("$pkg"); }
                 fi
             else
-                err "Failed to clone $pkg."
+                err "$pkg klonlanamadı."
                 FAILED_PKGS+=("$pkg")
             fi
             rm -rf "$tmpdir"
@@ -340,21 +340,21 @@ for pkg in "${FALLBACK_TARGETS[@]}"; do
         starship)
             _installer="$(mktemp)"
             if fetch_asset https://starship.rs/install.sh "$_installer" 2>/dev/null; then
-                info "starship installer SHA-256: $(file_sha256 "$_installer")"
+                info "starship kurulum betiği SHA-256: $(file_sha256 "$_installer")"
                 if sh -s -- -y < "$_installer"; then
-                    info "starship installed successfully."
+                    info "starship başarıyla kuruldu."
                 else
-                    err "Failed to install starship; install it yourself with the script from https://starship.rs/install.sh and re-run the installer."
+                    err "starship kurulamadı; https://starship.rs/install.sh betiğiyle kendiniz kurup kurulumu yeniden çalıştırın."
                     FAILED_PKGS+=("$pkg")
                 fi
             else
-                err "Could not download the starship installer; install it yourself from https://starship.rs/install.sh and re-run the installer."
+                err "starship kurulum betiği indirilemedi; https://starship.rs/install.sh üzerinden kendiniz kurup kurulumu yeniden çalıştırın."
                 FAILED_PKGS+=("$pkg")
             fi
             rm -f "$_installer"
             ;;
         cliphist)
-            info "Downloading cliphist binary from GitHub releases..."
+            info "cliphist programı GitHub sürümlerinden indiriliyor..."
             ARCH="$(uname -m)"
             case "$ARCH" in
                 x86_64)    CARCH="linux-amd64" ;;
@@ -373,26 +373,26 @@ for pkg in "${FALLBACK_TARGETS[@]}"; do
                 # pinned release published.
                 if fetch_verified_asset "$CLIPHIST_URL" "$tmpbin" "$_cliphist_digest" install; then
                     caelestia_sudo install -m 755 "$tmpbin" /usr/local/bin/cliphist
-                    info "cliphist installed successfully to /usr/local/bin."
+                    info "cliphist /usr/local/bin konumuna başarıyla kuruldu."
                 else
                     FAILED_PKGS+=("$pkg")
                 fi
                 rm -f "$tmpbin"
             else
-                err "Could not resolve cliphist release URL."
+                err "cliphist sürüm adresi çözümlenemedi."
                 FAILED_PKGS+=("$pkg")
             fi
             ;;
         wl-clip-persist)
             caelestia_sudo apt-get install -y build-essential curl git libwayland-dev || true
             if ! command -v cargo >/dev/null 2>&1 || [ "$(rustc --version 2>/dev/null | awk '{print $2}' | cut -d. -f2 || echo 0)" -lt 85 ]; then
-                info "Modern Rust toolchain (>= 1.85) required. Installing via rustup..."
+                info "Güncel Rust araç zinciri (>= 1.85) gerekli. rustup ile kuruluyor..."
                 _installer="$(mktemp)"
                 if fetch_asset https://sh.rustup.rs "$_installer" --proto '=https' --tlsv1.2 2>/dev/null; then
-                    info "rustup installer SHA-256: $(file_sha256 "$_installer")"
+                    info "rustup kurulum betiği SHA-256: $(file_sha256 "$_installer")"
                     sh -s -- -y --default-toolchain stable --profile minimal < "$_installer" || true
                 else
-                    warn "Could not download the rustup installer; install Rust yourself from https://rustup.rs and re-run the installer."
+                    warn "rustup kurulum betiği indirilemedi; Rust’ı https://rustup.rs üzerinden kendiniz kurup kurulumu yeniden çalıştırın."
                 fi
                 rm -f "$_installer"
                 export PATH="$HOME/.cargo/bin:$PATH"
@@ -401,7 +401,7 @@ for pkg in "${FALLBACK_TARGETS[@]}"; do
                 tmpdir="$(mktemp -d)"
                 if git clone --depth 1 --branch "$WL_CLIP_PERSIST_REF" https://github.com/Linus789/wl-clip-persist "$tmpdir"; then
                     if [[ "$(git -C "$tmpdir" rev-parse HEAD)" != "$WL_CLIP_PERSIST_COMMIT" ]]; then
-                        err "$pkg: $WL_CLIP_PERSIST_REF no longer points at $WL_CLIP_PERSIST_COMMIT; refusing to build it."
+                        err "$pkg: $WL_CLIP_PERSIST_REF artık $WL_CLIP_PERSIST_COMMIT işlemesini göstermiyor; derleme reddediliyor."
                         FAILED_PKGS+=("$pkg")
                     else
                         (
@@ -411,15 +411,15 @@ for pkg in "${FALLBACK_TARGETS[@]}"; do
                             # symlink to wherever it points; only a file cargo wrote is
                             # promoted.
                             privileged_copy_file target/release/wl-clip-persist /usr/local/bin/wl-clip-persist 0755
-                        ) || { err "cargo build $pkg failed."; FAILED_PKGS+=("$pkg"); }
+                        ) || { err "cargo build $pkg başarısız oldu."; FAILED_PKGS+=("$pkg"); }
                     fi
                 else
-                    err "Failed to clone $pkg."
+                    err "$pkg klonlanamadı."
                     FAILED_PKGS+=("$pkg")
                 fi
                 rm -rf "$tmpdir"
             else
-                err "Cargo not available to build $pkg."
+                err "$pkg derlemek için Cargo yok."
                 FAILED_PKGS+=("$pkg")
             fi
             ;;
@@ -427,10 +427,10 @@ for pkg in "${FALLBACK_TARGETS[@]}"; do
             if ! command -v cargo-binstall >/dev/null 2>&1; then
                 _installer="$(mktemp)"
                 if fetch_asset https://raw.githubusercontent.com/cargo-bins/cargo-binstall/main/install-from-binstall-release.sh "$_installer" --proto '=https' --tlsv1.2 2>/dev/null; then
-                    info "cargo-binstall installer SHA-256: $(file_sha256 "$_installer")"
+                    info "cargo-binstall kurulum betiği SHA-256: $(file_sha256 "$_installer")"
                     bash < "$_installer" || true
                 else
-                    warn "Could not download the cargo-binstall installer; install it yourself from https://github.com/cargo-bins/cargo-binstall and re-run the installer."
+                    warn "cargo-binstall kurulum betiği indirilemedi; https://github.com/cargo-bins/cargo-binstall üzerinden kendiniz kurup kurulumu yeniden çalıştırın."
                 fi
                 rm -f "$_installer"
                 export PATH="$PATH:$HOME/.cargo/bin"
@@ -447,27 +447,27 @@ for pkg in "${FALLBACK_TARGETS[@]}"; do
                 # unpacks the archive: elevating it would run a file this user can rewrite
                 # as root, so a failed install is reported instead of escalated.
                 cargo-binstall -y satty || {
-                    err "cargo-binstall could not install $pkg; install it yourself with 'cargo-binstall -y $pkg' and re-run the installer."
+                    err "cargo-binstall $pkg paketini kuramadı; 'cargo-binstall -y $pkg' ile kendiniz kurup kurulumu yeniden çalıştırın."
                     FAILED_PKGS+=("$pkg")
                 }
             else
-                err "cargo-binstall not available to install $pkg."
+                err "$pkg kurmak için cargo-binstall yok."
                 FAILED_PKGS+=("$pkg")
             fi
             ;;
         uv)
             _installer="$(mktemp)"
             if fetch_asset https://astral.sh/uv/install.sh "$_installer" 2>/dev/null; then
-                info "uv installer SHA-256: $(file_sha256 "$_installer")"
+                info "uv kurulum betiği SHA-256: $(file_sha256 "$_installer")"
                 if sh < "$_installer"; then
-                    info "uv installed successfully."
+                    info "uv başarıyla kuruldu."
                     export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
                 else
-                    err "Failed to install uv; install it yourself with the script from https://astral.sh/uv/install.sh and re-run the installer."
+                    err "uv kurulamadı; https://astral.sh/uv/install.sh betiğiyle kendiniz kurup kurulumu yeniden çalıştırın."
                     FAILED_PKGS+=("$pkg")
                 fi
             else
-                err "Could not download the uv installer; install it yourself from https://astral.sh/uv/install.sh and re-run the installer."
+                err "uv kurulum betiği indirilemedi; https://astral.sh/uv/install.sh üzerinden kendiniz kurup kurulumu yeniden çalıştırın."
                 FAILED_PKGS+=("$pkg")
             fi
             rm -f "$_installer"
@@ -475,20 +475,20 @@ for pkg in "${FALLBACK_TARGETS[@]}"; do
         konsave)
             export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
             if command -v uv >/dev/null 2>&1; then
-                uv tool install konsave || { err "uv tool install $pkg failed."; FAILED_PKGS+=("$pkg"); }
+                uv tool install konsave || { err "uv tool install $pkg başarısız oldu."; FAILED_PKGS+=("$pkg"); }
             else
-                err "uv is required to install $pkg, but it is not available."
+                err "$pkg kurmak için uv gerekli, ama yok."
                 FAILED_PKGS+=("$pkg")
             fi
             ;;
         adw-gtk3)
             tmpdir="$(mktemp -d)"
-            info "Downloading adw-gtk3 theme..."
+            info "adw-gtk3 teması indiriliyor..."
             if curl -sL "https://github.com/lassekongo83/adw-gtk3/releases/download/v5.3/adw-gtk3v5.3.tar.xz" | tar -xJ -C "$tmpdir"; then
                 mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/themes"
-                cp -r "$tmpdir/adw-gtk3" "$tmpdir/adw-gtk3-dark" "${XDG_DATA_HOME:-$HOME/.local/share}/themes/" || { err "Failed to install adw-gtk3"; FAILED_PKGS+=("$pkg"); }
+                cp -r "$tmpdir/adw-gtk3" "$tmpdir/adw-gtk3-dark" "${XDG_DATA_HOME:-$HOME/.local/share}/themes/" || { err "adw-gtk3 kurulamadı"; FAILED_PKGS+=("$pkg"); }
             else
-                err "Failed to download adw-gtk3 theme."
+                err "adw-gtk3 teması indirilemedi."
                 FAILED_PKGS+=("$pkg")
             fi
             rm -rf "$tmpdir"
@@ -510,7 +510,7 @@ done
 
 if [[ "$PACKAGE_GROUP" == "all" || "$PACKAGE_GROUP" == "themes" ]]; then
 
-info "Downloading and installing required custom fonts (parallel)..."
+info "Gerekli özel yazı tipleri indirilip kuruluyor (paralel)..."
 font_dir="$(user_font_dir)"
 mkdir -p "$font_dir"
 # Every archive goes into a directory only this user can name: a predictable name in /tmp
@@ -542,36 +542,36 @@ wait "$_pid_jb" || _jb_status=$?
 wait "$_pid_ru" || _ru_status=$?
 
 if [[ "$_ms_status" -ne 0 ]]; then
-    err "Failed to download Material Symbols font."
-    FAILED_PKGS+=("Material Symbols font")
+    err "Material Symbols yazı tipi indirilemedi."
+    FAILED_PKGS+=("Material Symbols yazı tipi")
 elif ! install_checked_font "$font_tmp/MaterialSymbolsRounded.ttf" MaterialSymbolsRounded.ttf; then
-    FAILED_PKGS+=("Material Symbols font")
+    FAILED_PKGS+=("Material Symbols yazı tipi")
 fi
 
 if [[ "$_ru_status" -ne 0 ]]; then
-    err "Failed to download Rubik font."
-    FAILED_PKGS+=("Rubik font")
+    err "Rubik yazı tipi indirilemedi."
+    FAILED_PKGS+=("Rubik yazı tipi")
 elif ! install_checked_font "$font_tmp/Rubik-VariableFont_wght.ttf" Rubik-VariableFont_wght.ttf; then
-    FAILED_PKGS+=("Rubik font")
+    FAILED_PKGS+=("Rubik yazı tipi")
 fi
 
 if [[ "$_cc_status" -ne 0 ]]; then
-    err "Failed to download CascadiaCode font."
-    FAILED_PKGS+=("CascadiaCode font")
+    err "CascadiaCode yazı tipi indirilemedi."
+    FAILED_PKGS+=("CascadiaCode yazı tipi")
 elif ! nerd_font_archive_matches "$font_tmp/CascadiaCode.zip" "$CASCADIA_CODE_SHA256" "CascadiaCode.zip"; then
-    FAILED_PKGS+=("CascadiaCode font")
+    FAILED_PKGS+=("CascadiaCode yazı tipi")
 elif ! unzip -qo "$font_tmp/CascadiaCode.zip" -d "$font_dir" 2>/dev/null; then
-    err "Failed to extract CascadiaCode font."
-    FAILED_PKGS+=("CascadiaCode font")
+    err "CascadiaCode yazı tipi açılamadı."
+    FAILED_PKGS+=("CascadiaCode yazı tipi")
 fi
 
 if [[ "$_jb_status" -ne 0 ]]; then
-    err "Failed to download JetBrains Mono Nerd Font."
+    err "JetBrains Mono Nerd Font indirilemedi."
     FAILED_PKGS+=("JetBrains Mono Nerd Font")
 elif ! nerd_font_archive_matches "$font_tmp/JetBrainsMono.zip" "$JETBRAINS_MONO_SHA256" "JetBrainsMono.zip"; then
     FAILED_PKGS+=("JetBrains Mono Nerd Font")
 elif ! unzip -qo "$font_tmp/JetBrainsMono.zip" -d "$font_dir" 2>/dev/null; then
-    err "Failed to extract JetBrains Mono Nerd Font."
+    err "JetBrains Mono Nerd Font açılamadı."
     FAILED_PKGS+=("JetBrains Mono Nerd Font")
 fi
 rm -rf "$font_tmp"
@@ -580,9 +580,9 @@ fc-cache -f
 
 # SDDM runs as its own user and never reads the user's font directory, so the
 # fonts above are mirrored system-wide.
-mirror_login_fonts || FAILED_PKGS+=("Login screen fonts")
+mirror_login_fonts || FAILED_PKGS+=("Giriş ekranı yazı tipleri")
 
-info "Installing Darkly KDE Theme from prebuilt package..."
+info "Darkly KDE teması hazır paketten kuruluyor..."
 if [[ "$INSTALL_DARKLY" == "true" ]]; then
     if ! command -v darkly >/dev/null 2>&1 && ! package_present darkly; then
         # apt runs a package's maintainer scripts as root, so the bytes are only handed over
@@ -590,11 +590,11 @@ if [[ "$INSTALL_DARKLY" == "true" ]]; then
         _darkly_dir="$(mktemp -d)" || _darkly_dir=""
         if [[ -n "$_darkly_dir" ]] && fetch_darkly_package darkly_deb_asset_url deb "$_darkly_dir"; then
             if ! caelestia_sudo apt-get install -y "$_darkly_dir/darkly.deb" && ! caelestia_sudo dpkg -i "$_darkly_dir/darkly.deb"; then
-                err "Failed to install Darkly .deb."
+                err "Darkly .deb paketi kurulamadı."
                 FAILED_PKGS+=("darkly")
             fi
         else
-            err "No usable prebuilt Darkly .deb for this distro."
+            err "Bu dağıtım için kullanılabilir hazır Darkly .deb paketi yok."
             FAILED_PKGS+=("darkly")
         fi
         if [[ -n "$_darkly_dir" ]]; then
@@ -603,12 +603,12 @@ if [[ "$INSTALL_DARKLY" == "true" ]]; then
     fi
 
     if ! darkly_gtk_installed; then
-        info "Installing Darkly GTK theme..."
+        info "Darkly GTK teması kuruluyor..."
         caelestia_sudo apt-get install -y sassc || true
         install_darkly_gtk_theme || FAILED_PKGS+=("darkly-gtk")
     fi
 else
-    info "Skipping Darkly package installation by user choice."
+    info "Kullanıcı tercihiyle Darkly paket kurulumu atlanıyor."
 fi
 
 if [[ "$INSTALL_PLASMYR" == "true" ]]; then
@@ -617,7 +617,7 @@ if [[ "$INSTALL_PLASMYR" == "true" ]]; then
     install_if_missing npm || true
     install_plasmyr || FAILED_PKGS+=("plasmyr")
 else
-    info "Skipping Plasmyr installation by user choice."
+    info "Kullanıcı tercihiyle Plasmyr kurulumu atlanıyor."
 fi
 
 fi
@@ -648,11 +648,11 @@ fi
 
 if [ ${#FAILED_PKGS[@]} -ne 0 ]; then
     mkdir -p "${XDG_CACHE_HOME:-$HOME/.cache}/caelestia-kde"
-    err "The following packages could not be installed:"
+    err "Şu paketler kurulamadı:"
     for pkg in "${FAILED_PKGS[@]}"; do
         err "  - $pkg"
         echo "$pkg" >> "${XDG_CACHE_HOME:-$HOME/.cache}/caelestia-kde/failed_packages.txt"
     done
 fi
 
-info "Debian package installation complete."
+info "Debian paket kurulumu tamamlandı."

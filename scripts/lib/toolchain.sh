@@ -90,7 +90,7 @@ install_cava_sdk() {
     # The archive is unpacked as root and tar takes the mode and the owner from it, so
     # the entries themselves have to be safe when there is no published hash to check.
     if ! archive_entries_are_safe "$archive"; then
-        warn "Refusing to unpack $url: the archive has setuid, setgid or escaping entries."
+        warn "$url açılmayacak: arşivde setuid, setgid ya da dışarı taşan girdiler var."
         rm -f "$archive"
         return 1
     fi

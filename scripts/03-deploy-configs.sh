@@ -5,7 +5,7 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib/install-kind.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/log.sh"
 
-BUNDLE_DIR="${BUNDLE_DIR:?BUNDLE_DIR not set}"
+BUNDLE_DIR="${BUNDLE_DIR:?BUNDLE_DIR ayarlı değil}"
 SRC_DIR="$BUNDLE_DIR/src"
 DOTS_DIR="$SRC_DIR/dots"
 FISH_DIR="$SRC_DIR/dots-extra"
@@ -41,7 +41,7 @@ fi
 
 echo
 echo ""
-info "Deploying configuration files"
+info "Yapılandırma dosyaları dağıtılıyor"
 echo ""
 
 mkdir -p "$BACKUP_DIR"
@@ -49,15 +49,15 @@ mkdir -p "$DEPLOYED_DIR"
 
 if [[ ! -d "$DOTS_DIR" ]] || [[ -z "$(ls -A "$DOTS_DIR" 2>/dev/null)" ]]; then
     if install_is_packaged; then
-        die "Missing dotfiles in $DOTS_DIR. The package should have installed them; reinstall it."
+        die "$DOTS_DIR içinde yapılandırma dosyaları eksik. Paketin bunları kurmuş olması gerekirdi; paketi yeniden kurun."
     fi
-    die "Missing src/dots content. Run: bash \"$BUNDLE_DIR/scripts/02a-submodules.sh\""
+    die "src/dots içeriği eksik. Şunu çalıştırın: bash \"$BUNDLE_DIR/scripts/02a-submodules.sh\""
 fi
 
-info "Recording previous login shell..."
+info "Önceki oturum açma kabuğu kaydediliyor..."
 getent passwd "$(id -un)" | cut -d: -f7 > "$BACKUP_DIR/previous_shell.txt"
 
-info "Backing up pre-install configs..."
+info "Kurulum öncesi yapılandırmalar yedekleniyor..."
 mkdir -p "$BACKUP_DIR/shellrc" "$BACKUP_DIR/.config" "$BACKUP_DIR/local"
 
 for cfg in btop fastfetch fish foot kitty micro thunar; do
@@ -127,8 +127,8 @@ deploy_config() {
         fi
 
         if [[ -n "$expected" && "$current" != "$expected" ]]; then
-            skip "Preserving locally modified config: $config"
-            echo "           Backup: $BACKUP_DIR/.config/$config"
+            skip "Yerelde değiştirilmiş yapılandırma korunuyor: $config"
+            echo "           Yedek: $BACKUP_DIR/.config/$config"
             return
         fi
     fi
@@ -136,10 +136,10 @@ deploy_config() {
     rm -rf "$target"
     cp -a "$source" "$target"
     config_checksum "$target" > "$stamp"
-    echo "    Deployed: $config"
+    echo "    Dağıtıldı: $config"
 }
 
-info "Deploying Caelestia configs..."
+info "Caelestia yapılandırmaları dağıtılıyor..."
 for config in btop foot kitty micro; do
     deploy_config "$config" "$DOTS_DIR/$config"
 done
@@ -152,22 +152,22 @@ if [[ "${INSTALL_THUNAR:-false}" == "true" ]]; then
         for file in thunar-volman.xml uca.xml; do
             if [[ -f "$thunar_source/$file" ]]; then
                 cp "$thunar_source/$file" "$thunar_target/$file"
-                echo "    Deployed: thunar/$file"
+                echo "    Dağıtıldı: thunar/$file"
             else
-                warn "Missing optional Thunar file: thunar/$file"
+                warn "İsteğe bağlı Thunar dosyası eksik: thunar/$file"
             fi
         done
     else
-        warn "Thunar integration files unavailable in src/dots/thunar"
+        warn "src/dots/thunar içinde Thunar tümleşim dosyaları yok"
     fi
 else
-    skip "Thunar integration files disabled by user choice"
+    skip "Thunar tümleşim dosyaları kullanıcı tercihiyle kapalı"
 fi
 
-info "Deploying extra configs..."
+info "Ek yapılandırmalar dağıtılıyor..."
 for config in fish fastfetch; do
     if [[ "$config" == "fish" && "${INSTALL_FISH:-true}" != "true" ]]; then
-        skip "fish config deployment disabled by user choice"
+        skip "fish yapılandırmasının dağıtımı kullanıcı tercihiyle kapalı"
         continue
     fi
 
@@ -190,21 +190,21 @@ if [[ -f "$DOTS_DIR/starship.toml" ]]; then
             starship_expected="$(<"$starship_stamp")"
         fi
         if [[ -n "$starship_expected" && "$starship_current" != "$starship_expected" ]]; then
-            skip "Preserving locally modified config: starship.toml"
-            echo "           Backup: $BACKUP_DIR/.config/starship.toml"
+            skip "Yerelde değiştirilmiş yapılandırma korunuyor: starship.toml"
+            echo "           Yedek: $BACKUP_DIR/.config/starship.toml"
         else
             cp "$DOTS_DIR/starship.toml" "$starship_target"
             config_checksum "$starship_target" > "$starship_stamp"
-            echo "    Deployed: starship.toml"
+            echo "    Dağıtıldı: starship.toml"
         fi
     else
         cp "$DOTS_DIR/starship.toml" "$starship_target"
         config_checksum "$starship_target" > "$starship_stamp"
-        echo "    Deployed: starship.toml"
+        echo "    Dağıtıldı: starship.toml"
     fi
 fi
 
-info "Deploying bridge files (bin, applications, systemd, kwin script)..."
+info "Köprü dosyaları dağıtılıyor (bin, uygulamalar, systemd, KWin betiği)..."
 mkdir -p \
     "$HOME/.local/bin" \
     "$HOME/.local/share/applications" \
@@ -220,6 +220,6 @@ if [[ -d "$SRC_DIR/bin" ]]; then
 fi
 
 update-desktop-database "$HOME/.local/share/applications/" 2>/dev/null || true
-ok "Bridge files deployed."
+ok "Köprü dosyaları dağıtıldı."
 
-ok "Config deployment complete."
+ok "Yapılandırma dağıtımı tamamlandı."

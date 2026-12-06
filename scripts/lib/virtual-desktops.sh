@@ -4,7 +4,7 @@ CAELESTIA_VIRTUAL_DESKTOPS_SOURCED=1
 
 ensure_five_virtual_desktops() {
     if [[ "${CAELESTIA_FRESH_INSTALL:-0}" != "1" ]]; then
-        skip "Not an install - leaving the virtual desktops alone."
+        skip "Bu bir kurulum değil - sanal masaüstlerine dokunulmuyor."
         return 0
     fi
 
@@ -12,17 +12,17 @@ ensure_five_virtual_desktops() {
     number="$(kreadconfig6 --file kwinrc --group "Desktops" --key "Number" 2>/dev/null || true)"
 
     if [[ -n "$number" && "$number" != "1" ]]; then
-        skip "Keeping the existing $number virtual desktops."
+        skip "Mevcut $number sanal masaüstü korunuyor."
         return 0
     fi
 
-    info "Configuring 5 virtual desktops..."
+    info "5 sanal masaüstü yapılandırılıyor..."
     kwriteconfig6 --file kwinrc --group "Desktops" --key "Number" "5"
     kwriteconfig6 --file kwinrc --group "Desktops" --key "Rows" "1"
     for i in $(seq 1 5); do
         kwriteconfig6 --file kwinrc --group "Desktops" --key "Name_$i" "Desktop $i"
     done
-    ok "5 virtual desktops configured."
+    ok "5 sanal masaüstü yapılandırıldı."
 }
 
 fi

@@ -26,13 +26,13 @@ if [ ! -t 0 ]; then
     elif [ -c /dev/tty ]; then
         exec 0<>/dev/tty
     else
-        echo "  [ERR]   stdin is not a terminal and no TTY is available." >&2
-        echo "  [INFO]  Please run the installer directly: bash install.sh" >&2
+        echo "  [ERR]   stdin bir terminal değil ve kullanılabilir bir TTY yok." >&2
+        echo "  [INFO]  Lütfen kurulum programını doğrudan çalıştırın: bash install.sh" >&2
         exit 1
     fi
 fi
 
-REPO="${CAELESTIA_REPO:-https://github.com/caelestia-kde/caelestia.git}"
+REPO="${CAELESTIA_REPO:-https://github.com/mmerchin/caelestia-kde.git}"
 BRANCH="${CAELESTIA_BRANCH:-main}"
 if [ -z "${CAELESTIA_DIR:-}" ]; then
     if [ -d "$HOME/caelestia/.git" ] || [ ! -d "$HOME/caelestia-kde/.git" ]; then
@@ -45,7 +45,7 @@ else
 fi
 
 if ! command -v git >/dev/null 2>&1; then
-    echo "  [ERR]   git is required but not installed." >&2
+    echo "  [ERR]   git gerekli ancak kurulu değil." >&2
     exit 1
 fi
 
@@ -61,13 +61,13 @@ if [ -f "$SCRIPT_DIR/scripts/setup.sh" ]; then
 fi
 
 if [ -d "$DEST/.git" ]; then
-    echo "  [INFO]  Updating existing checkout at $DEST"
+    echo "  [INFO]  $DEST konumundaki mevcut kopya güncelleniyor"
     git -C "$DEST" pull --ff-only --recurse-submodules
 elif [ -e "$DEST" ]; then
-    echo "  [ERR]   $DEST already exists and is not a git checkout; aborting." >&2
+    echo "  [ERR]   $DEST zaten var ve bir git kopyası değil; işlem durduruldu." >&2
     exit 1
 else
-    echo "  [INFO]  Cloning $REPO ($BRANCH) into $DEST"
+    echo "  [INFO]  $REPO ($BRANCH) deposu $DEST konumuna klonlanıyor"
     git clone -b "$BRANCH" --single-branch --depth 1 --recurse-submodules "$REPO" "$DEST"
 fi
 

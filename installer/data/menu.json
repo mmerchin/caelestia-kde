@@ -3,121 +3,125 @@
     {
       "id": "menu_packages",
       "type": "submenu",
-      "title": "Packages",
-      "help": "Packages installed from your distribution's repositories and the AUR.",
+      "title": "Paketler",
+      "help": "Dağıtımınızın depolarından ve AUR’dan kurulan paketler.",
       "items": [
         {
           "id": "INSTALL_FISH",
           "type": "boolean",
-          "title": "Fish shell",
-          "help": "Fish, with the Caelestia configuration.",
+          "title": "Fish kabuğu",
+          "help": "Caelestia yapılandırmasıyla birlikte Fish.",
           "default": true
         },
         {
           "id": "INSTALL_PAPIRUS",
           "type": "boolean",
-          "title": "Papirus icon theme",
-          "help": "The Papirus icon set.",
+          "title": "Papirus simge teması",
+          "help": "Papirus simge seti.",
           "default": true
         },
         {
           "id": "INSTALL_DARKLY",
           "type": "boolean",
-          "title": "Darkly theme package",
-          "help": "The Darkly Plasma and Qt theme packages.",
+          "title": "Darkly tema paketi",
+          "help": "Darkly Plasma ve Qt tema paketleri.",
           "default": true
         },
         {
           "id": "INSTALL_PLASMYR",
           "type": "boolean",
-          "title": "Plasmyr tiling suite",
-          "help": "Plasmyr tiling, window decoration and settings app, built from source (Arch: plasmyr-git package; elsewhere the tiling script only).",
+          "title": "Plasmyr döşeme paketi",
+          "help": "Plasmyr döşemesi, pencere dekorasyonu ve ayarlar uygulaması; kaynaktan derlenir (Arch: plasmyr-git paketi; diğer dağıtımlarda yalnızca döşeme betiği).",
           "default": true
         },
         {
           "id": "INSTALL_KVANTUM",
           "type": "boolean",
-          "title": "Kvantum theme engine",
-          "help": "Kvantum, the Qt style engine the Caelestia look is built on.",
+          "title": "Kvantum tema motoru",
+          "help": "Caelestia görünümünün üzerine kurulduğu Qt stil motoru Kvantum.",
           "default": true
         },
         {
           "id": "INSTALL_THUNAR",
           "type": "boolean",
-          "title": "Thunar integration files",
-          "help": "Config files for the Thunar file manager.",
+          "title": "Thunar tümleştirme dosyaları",
+          "help": "Thunar dosya yöneticisi için yapılandırma dosyaları.",
           "default": false
         },
         {
           "id": "action_back",
           "type": "action",
-          "title": "Back"
+          "title": "Geri"
         }
       ]
     },
     {
       "id": "menu_appearance",
       "type": "submenu",
-      "title": "Appearance",
-      "help": "Desktop look and feel, applied during configuration.",
+      "title": "Görünüm",
+      "help": "Yapılandırma sırasında uygulanan masaüstü görünümü ve hissi.",
       "items": [
         {
           "id": "APPLY_DARKLY",
           "type": "boolean",
-          "title": "Apply Darkly theme",
-          "help": "Set the style, window decorations, and borders to Darkly.",
+          "title": "Darkly temasını uygula",
+          "help": "Stili, pencere dekorasyonlarını ve kenarlıkları Darkly yapar.",
           "default": true
         },
         {
           "id": "APPLY_FONTS",
           "type": "boolean",
-          "title": "Custom fonts",
-          "help": "Apply Rubik and JetBrains Mono Nerd Font across the system.",
+          "title": "Özel yazı tipleri",
+          "help": "Rubik ve JetBrains Mono Nerd Font’u sistem genelinde uygular.",
           "default": true
         },
         {
           "id": "APPLY_LOCKSCREEN",
           "type": "boolean",
-          "title": "Custom lockscreen",
-          "help": "Install the Caelestia lock screen greeter for KDE Plasma.",
+          "title": "Özel kilit ekranı",
+          "help": "KDE Plasma için Caelestia kilit ekranını kurar.",
           "default": true
         },
         {
           "id": "INSTALL_SDDM",
           "type": "boolean",
-          "title": "SDDM greeter theme",
-          "help": "Material You themed login screen with wallpaper and color sync.",
+          "title": "SDDM giriş ekranı teması",
+          "help": "Duvar kâğıdı ve renk eşitlemeli, Material You temalı giriş ekranı.",
           "default": true
         },
         {
           "id": "SDDM_THEME_VARIANT",
           "type": "select",
-          "title": "SDDM theme variant",
-          "help": "Full: clock, system info, quotes, avatar, blur effects. Mini: centered login card, clean and minimal.",
+          "title": "SDDM tema çeşidi",
+          "help": "Tam: saat, sistem bilgisi, alıntılar, avatar, bulanıklık efektleri. Mini: ortalanmış, sade ve minimal giriş kartı.",
           "default": "full",
           "options": [
             "full",
             "mini"
-          ]
+          ],
+          "option_labels": {
+            "full": "Tam",
+            "mini": "Mini"
+          }
         },
         {
           "id": "action_back",
           "type": "action",
-          "title": "Back"
+          "title": "Geri"
         }
       ]
     },
     {
       "id": "menu_shell",
       "type": "submenu",
-      "title": "Shell",
-      "help": "The login shell, set during finalization.",
+      "title": "Kabuk",
+      "help": "Son işlemler sırasında ayarlanan oturum açma kabuğu.",
       "items": [
         {
           "id": "DEFAULT_SHELL",
           "type": "select",
-          "title": "Default shell",
-          "help": "The login shell Caelestia sets up.",
+          "title": "Varsayılan kabuk",
+          "help": "Caelestia’nın ayarladığı oturum açma kabuğu.",
           "default": "fish",
           "options": [
             "bash",
@@ -128,97 +132,97 @@
         {
           "id": "action_back",
           "type": "action",
-          "title": "Back"
+          "title": "Geri"
         }
       ]
     },
     {
       "id": "menu_apps",
       "type": "submenu",
-      "title": "Applications",
-      "help": "Theming for third-party apps. Only applies to the ones you turn on.",
+      "title": "Uygulamalar",
+      "help": "Üçüncü taraf uygulamalar için temalar. Yalnızca açtıklarınıza uygulanır.",
       "items": [
         {
           "id": "INSTALL_VSCODE",
           "type": "boolean",
           "title": "VSCode / VSCodium",
-          "help": "Settings, keybindings, and the Caelestia theme.",
+          "help": "Ayarlar, kısayollar ve Caelestia teması.",
           "default": false
         },
         {
           "id": "INSTALL_ZED",
           "type": "boolean",
           "title": "Zed",
-          "help": "Zed keymap and settings.",
+          "help": "Zed kısayol haritası ve ayarları.",
           "default": false
         },
         {
           "id": "INSTALL_SPICETIFY",
           "type": "boolean",
           "title": "Spicetify",
-          "help": "Spotify theming through Spicetify.",
+          "help": "Spicetify ile Spotify teması.",
           "default": false
         },
         {
           "id": "INSTALL_DISCORD",
           "type": "boolean",
           "title": "Discord / Equibop",
-          "help": "The Caelestia look for Discord or Equibop.",
+          "help": "Discord ya da Equibop için Caelestia görünümü.",
           "default": false
         },
         {
           "id": "INSTALL_TODOIST",
           "type": "boolean",
           "title": "Todoist",
-          "help": "The Todoist AppImage.",
+          "help": "Todoist AppImage’ı.",
           "default": false
         },
         {
           "id": "INSTALL_FIREFOX_THEME",
           "type": "boolean",
-          "title": "Firefox theming",
-          "help": "userChrome.css and user.js theming for Firefox.",
+          "title": "Firefox teması",
+          "help": "Firefox için userChrome.css ve user.js teması.",
           "default": false
         },
         {
           "id": "action_back",
           "type": "action",
-          "title": "Back"
+          "title": "Geri"
         }
       ]
     },
     {
       "id": "menu_behavior",
       "type": "submenu",
-      "title": "Installer options",
-      "help": "How the installer runs.",
+      "title": "Kurulum seçenekleri",
+      "help": "Kurulumun nasıl çalışacağı.",
       "items": [
         {
           "id": "REMOVE_CACHE",
           "type": "boolean",
-          "title": "Remove build cache after install",
-          "help": "Clear the Caelestia build cache when installation finishes.",
+          "title": "Kurulumdan sonra derleme önbelleğini sil",
+          "help": "Kurulum bitince Caelestia derleme önbelleğini temizler.",
           "default": false
         },
         {
           "id": "SKIP_SYSTEM_UPDATE",
           "type": "boolean",
-          "title": "Skip the full system update",
-          "help": "Skip the full system update (pacman -Syu / dnf upgrade / apt upgrade).",
+          "title": "Tam sistem güncellemesini atla",
+          "help": "Tam sistem güncellemesini (pacman -Syu / dnf upgrade / apt upgrade) atlar.",
           "default": false
         },
         {
           "id": "action_back",
           "type": "action",
-          "title": "Back"
+          "title": "Geri"
         }
       ]
     },
     {
       "id": "action_review",
       "type": "action",
-      "title": "Review installation",
-      "help": "See every step, grouped by phase, before anything runs."
+      "title": "Kurulumu gözden geçir",
+      "help": "Hiçbir şey çalışmadan önce bütün adımları aşamalara göre gruplanmış olarak görün."
     }
   ]
 }
