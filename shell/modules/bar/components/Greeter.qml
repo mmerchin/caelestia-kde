@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
+import Caelestia
 import Caelestia.Config
 import qs.components
 import qs.services
@@ -22,6 +23,9 @@ Item {
     readonly property int textSize: Math.round(effectiveThickness * 0.32)
 
     readonly property string windowTitle: {
+        // The engine retranslates only plain qsTr bindings, so this one follows the
+        // catalogue itself; the bar is built before the shell loads it.
+        void Translations.activeLanguage;
         const username = Quickshell.env("USER") || qsTr("User");
         const formattedUser = username.charAt(0).toUpperCase() + username.slice(1);
 

@@ -86,10 +86,11 @@ class BarGreeter : public settings::ObjectNode {
     CONFIG_PROPERTY(int, eveningStart, 17)
     CONFIG_PROPERTY(int, nightStart, 20)
 
-    CONFIG_PROPERTY(QString, morningText, u"Good Morning"_s)
-    CONFIG_PROPERTY(QString, afternoonText, u"Good Afternoon"_s)
-    CONFIG_PROPERTY(QString, eveningText, u"Good Evening"_s)
-    CONFIG_PROPERTY(QString, nightText, u"Good Night"_s)
+    // Empty: the greeter falls back to its translated default text.
+    CONFIG_PROPERTY(QString, morningText, u""_s)
+    CONFIG_PROPERTY(QString, afternoonText, u""_s)
+    CONFIG_PROPERTY(QString, eveningText, u""_s)
+    CONFIG_PROPERTY(QString, nightText, u""_s)
 
     CONFIG_PROPERTY(QString, slideshowText, u""_s)
     CONFIG_PROPERTY(QString, slideshowIcon, u"waving_hand"_s)
