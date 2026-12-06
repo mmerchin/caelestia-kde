@@ -184,7 +184,10 @@ Variants {
             z: 4096
         }
         WlrLayershell.exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.layer: WlrLayer.Bottom
+        // Background, not Bottom: KWin puts Bottom surfaces in the same layer as keep-below
+        // windows (Plasmyr keeps tiled windows there), so a restart would stack this
+        // full-screen surface over them and take their clicks and focus.
+        WlrLayershell.layer: WlrLayer.Background
         WlrLayershell.keyboardFocus: (!Config.background.disableQuickshellDesktop && desktopIcons.renameActive) ? WlrKeyboardFocus.Exclusive : (!Config.background.disableQuickshellDesktop && desktopIcons.visible) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     }
 }
