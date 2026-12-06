@@ -86,8 +86,8 @@ qml_module(caelestia-services
         nightcolorbridge.hpp
         globalshortcut.cpp
         globalshortcut.hpp
-        krohnkiteconfig.cpp
-        krohnkiteconfig.hpp
+        plasmyrconfig.cpp
+        plasmyrconfig.hpp
         launcherentry.cpp
         launcherentry.hpp
         windowscreencast.cpp

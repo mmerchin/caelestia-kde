@@ -1045,7 +1045,7 @@ class DocsReferenceTests(unittest.TestCase):
             )
 
 
-class KrohnkiteIgnoreClassTests(unittest.TestCase):
+class PlasmyrIgnoreClassTests(unittest.TestCase):
     """The C++ fallback and the startup task must name the same window classes.
 
     Nexus renders DEFAULT_IGNORE_CLASS when kwinrc has no ignoreClass key and writes it
@@ -1054,7 +1054,7 @@ class KrohnkiteIgnoreClassTests(unittest.TestCase):
     """
 
     def test_default_ignore_class_matches_the_startup_task(self) -> None:
-        cpp_path = ROOT / "shell" / "plugin" / "src" / "Caelestia" / "Services" / "krohnkiteconfig.cpp"
+        cpp_path = ROOT / "shell" / "plugin" / "src" / "Caelestia" / "Services" / "plasmyrconfig.cpp"
         cpp = cpp_path.read_text(encoding="utf-8")
         literal = re.search(r"DEFAULT_IGNORE_CLASS\s*=\s*QStringLiteral\((.*?)\);", cpp, re.DOTALL)
         self.assertIsNotNone(literal, "DEFAULT_IGNORE_CLASS should be built from a QStringLiteral")
@@ -1063,7 +1063,7 @@ class KrohnkiteIgnoreClassTests(unittest.TestCase):
         for chunk in re.findall(r'"([^"]*)"', literal.group(1)):
             cpp_classes.extend(entry for entry in chunk.split(",") if entry)
 
-        script_path = ROOT / "shell" / "services" / "startuptasks" / "02-krohnkite-setup.sh"
+        script_path = ROOT / "shell" / "services" / "startuptasks" / "02-plasmyr-setup.sh"
         script = script_path.read_text(encoding="utf-8")
         block = re.search(r"IGNORE_CLASSES=\((.*?)\n\)", script, re.DOTALL)
         self.assertIsNotNone(block, "the startup task should declare IGNORE_CLASSES")
@@ -1072,7 +1072,7 @@ class KrohnkiteIgnoreClassTests(unittest.TestCase):
         self.assertEqual(
             cpp_classes,
             script_classes,
-            "DEFAULT_IGNORE_CLASS in krohnkiteconfig.cpp and IGNORE_CLASSES in 02-krohnkite-setup.sh have drifted",
+            "DEFAULT_IGNORE_CLASS in plasmyrconfig.cpp and IGNORE_CLASSES in 02-plasmyr-setup.sh have drifted",
         )
 
 

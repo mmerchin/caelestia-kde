@@ -29,11 +29,11 @@ KeybindsModel::KeybindsModel(QObject* parent)
 
     QJsonObject defaults = caelestia::config::defaultKeybinds();
     m_defaults = defaults;
-    bool krohnkiteEnabled = caelestia::config::ConfigSingleton::instance()->general()->krohnkiteEnabled();
+    bool plasmyrEnabled = caelestia::config::ConfigSingleton::instance()->general()->plasmyrEnabled();
 
     m_keybinds.reserve(defaults.size());
     for (auto it = defaults.begin(); it != defaults.end(); ++it) {
-        if (it.key().startsWith(QStringLiteral("krohnkite")) && !krohnkiteEnabled) {
+        if (it.key().startsWith(QStringLiteral("plasmyr")) && !plasmyrEnabled) {
             continue;
         }
         if (!it.value().toString().isEmpty()) {
@@ -46,11 +46,23 @@ KeybindsModel::KeybindsModel(QObject* parent)
         if (doc.isObject()) {
             QJsonObject obj = doc.object();
             for (auto it = obj.begin(); it != obj.end(); ++it) {
-                if (it.key().startsWith(QStringLiteral("krohnkite")) && !krohnkiteEnabled) {
+                QString name = it.key();
+                // The tiling shortcuts were named after Krohnkite before Plasmyr replaced it.
+                // An override saved under the old name moves to the new one once, unless the
+                // file already holds the new name, and the file is rewritten without it.
+                if (name.startsWith(QStringLiteral("krohnkite"))) {
+                    shouldSave = true;
+                    name = QStringLiteral("plasmyr") + name.mid(9);
+                    if (name == QStringLiteral("plasmyrTreeColumnLayout"))
+                        name = QStringLiteral("plasmyrThreeColumnLayout");
+                    if (obj.contains(name))
+                        continue;
+                }
+                if (name.startsWith(QStringLiteral("plasmyr")) && !plasmyrEnabled) {
                     continue;
                 }
                 if (it.value().isString()) {
-                    m_keybinds.insert(it.key(), it.value().toString());
+                    m_keybinds.insert(name, it.value().toString());
                 }
             }
         }

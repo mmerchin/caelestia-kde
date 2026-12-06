@@ -24,7 +24,7 @@ Item {
 
             TASKS=(
                 "01-magic-lamp"
-                "02-krohnkite-setup"
+                "02-plasmyr-setup"
                 "03-wallpaper-fill"
                 "04-stale-font-families"
                 "05-matugen"

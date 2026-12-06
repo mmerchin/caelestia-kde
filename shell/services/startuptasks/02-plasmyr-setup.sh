@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
-# Window classes Krohnkite leaves untiled. Krohnkite compares an entry against the
-# window class and the resource name exactly, ignoring case, so an app that can
+# Window classes Plasmyr leaves untiled. Plasmyr, like the Krohnkite it forks, compares
+# an entry against the window class and the resource name exactly, ignoring case, so an app that can
 # report either the bare name or the reverse-DNS class gets both spellings. The
 # entries from org.pulseaudio.pavucontrol on are the dialog and settings classes
 # upstream Hyprland floats. The order is upstream's and is kept: a run only ever
@@ -36,7 +36,7 @@ IGNORE_CLASSES=(
     swappy
 )
 
-# Membership is an exact comparison of one comma-separated entry, the way Krohnkite
+# Membership is an exact comparison of one comma-separated entry, the way Plasmyr
 # compares a class. A substring or word-boundary match is looser than that: it would
 # count my-wev-app as wev, and it would let org.quickshell stand in for the bare
 # quickshell the list needs.
@@ -55,39 +55,73 @@ has_ignore_class() {
 # The default, and any list the user already customized, gain only the entries they
 # are missing. The comparison is exact, so a list holding org.quickshell still gains
 # the bare quickshell. The write stays unconditional so a shell start re-asserts it.
-IGNORE_CLASS=$(kreadconfig6 --file kwinrc --group Script-krohnkite --key ignoreClass 2>/dev/null)
+GROUP=Script-plasmyr
+UNSET="__caelestia_unset__"
+
+# Plasmyr users already keep their own settings in this group, so nothing here overwrites a
+# key that is set: a missing key gains Caelestia's default and every other key is left as
+# it is.
+read_key() {
+    kreadconfig6 --file kwinrc --group "$GROUP" --key "$1" --default "$UNSET" 2>/dev/null || printf '%s\n' "$UNSET"
+}
+
+CHANGED=false
+
+write_default() {
+    if [[ "$(read_key "$1")" == "$UNSET" ]]; then
+        kwriteconfig6 --file kwinrc --group "$GROUP" --key "$1" "$2"
+        CHANGED=true
+    fi
+}
+
+# The default, and any list the user already customized, gain only the entries they are
+# missing. The comparison is exact, so a list holding org.quickshell still gains the bare
+# quickshell.
+IGNORE_CLASS="$(read_key ignoreClass)"
+[[ "$IGNORE_CLASS" == "$UNSET" ]] && IGNORE_CLASS=""
 NEW_IGNORE="$IGNORE_CLASS"
 for class in "${IGNORE_CLASSES[@]}"; do
     if ! has_ignore_class "$NEW_IGNORE" "$class"; then
         NEW_IGNORE="${NEW_IGNORE:+$NEW_IGNORE,}$class"
     fi
 done
-kwriteconfig6 --file kwinrc --group Script-krohnkite --key ignoreClass "$NEW_IGNORE"
+if [[ "$NEW_IGNORE" != "$IGNORE_CLASS" ]]; then
+    kwriteconfig6 --file kwinrc --group "$GROUP" --key ignoreClass "$NEW_IGNORE"
+    CHANGED=true
+fi
 
-# Set default tiling gaps for Krohnkite
-kwriteconfig6 --file kwinrc --group Script-krohnkite --key screenGapBetween 10
-kwriteconfig6 --file kwinrc --group Script-krohnkite --key screenGapBottom 4
-kwriteconfig6 --file kwinrc --group Script-krohnkite --key screenGapLeft 4
-kwriteconfig6 --file kwinrc --group Script-krohnkite --key screenGapRight 4
-kwriteconfig6 --file kwinrc --group Script-krohnkite --key screenGapTop 4
+# Default tiling gaps, for the edges nobody has set.
+write_default screenGapBetween 10
+write_default screenGapBottom 4
+write_default screenGapLeft 4
+write_default screenGapRight 4
+write_default screenGapTop 4
 
-# Set binary as the tiling method and disable others to avoid interference
-kwriteconfig6 --file kwinrc --group Script-krohnkite --key binaryTreeLayoutOrder 1
-kwriteconfig6 --file kwinrc --group Script-krohnkite --key cascadeLayoutOrder 0
-kwriteconfig6 --file kwinrc --group Script-krohnkite --key columnsLayoutOrder 0
-kwriteconfig6 --file kwinrc --group Script-krohnkite --key monocleLayoutOrder 0
-kwriteconfig6 --file kwinrc --group Script-krohnkite --key quarterLayoutOrder 0
-kwriteconfig6 --file kwinrc --group Script-krohnkite --key spiralLayoutOrder 0
-kwriteconfig6 --file kwinrc --group Script-krohnkite --key spreadLayoutOrder 0
-kwriteconfig6 --file kwinrc --group Script-krohnkite --key stackedLayoutOrder 0
-kwriteconfig6 --file kwinrc --group Script-krohnkite --key stairLayoutOrder 0
-kwriteconfig6 --file kwinrc --group Script-krohnkite --key threeColumnLayoutOrder 0
-kwriteconfig6 --file kwinrc --group Script-krohnkite --key tileLayoutOrder 0
-kwriteconfig6 --file kwinrc --group Script-krohnkite --key floatingLayoutOrder 2
+# Binary tree first and floating second, the rest off - but only for a user who has never
+# chosen layouts: a single layout key of their own means the whole set is theirs.
+LAYOUTS=(tile monocle threeColumn spiral quarter stacked columns spread floating stair binaryTree cascade scrolling)
+layouts_untouched=true
+for layout in "${LAYOUTS[@]}"; do
+    if [[ "$(read_key "${layout}LayoutEnabled")" != "$UNSET" || "$(read_key "${layout}LayoutOrder")" != "$UNSET" ]]; then
+        layouts_untouched=false
+        break
+    fi
+done
+if [[ "$layouts_untouched" == "true" ]]; then
+    for layout in "${LAYOUTS[@]}"; do
+        case "$layout" in
+            binaryTree|floating) write_default "${layout}LayoutEnabled" true ;;
+            *) write_default "${layout}LayoutEnabled" false ;;
+        esac
+    done
+    write_default binaryTreeLayoutOrder 1
+    write_default floatingLayoutOrder 2
+fi
 
-
-
-echo "StartupTasks: Updated Krohnkite exceptions, configured layouts and shortcuts"
+echo "StartupTasks: Filled in missing Plasmyr exceptions, gaps and layouts"
 
 # Return 1 to indicate KWin reconfigure is needed
-exit 1
+if [[ "$CHANGED" == "true" ]]; then
+    exit 1
+fi
+exit 0

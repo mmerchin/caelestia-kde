@@ -1,4 +1,4 @@
-#include "krohnkiteconfig.hpp"
+#include "plasmyrconfig.hpp"
 
 #include <KConfigGroup>
 #include <KSharedConfig>
@@ -9,8 +9,8 @@
 
 namespace caelestia::services {
 
-/// kwinrc group the Krohnkite KWin script keeps its settings in.
-static const QString KROHNKITE_GROUP = QStringLiteral("Script-krohnkite");
+/// kwinrc group the Plasmyr KWin script keeps its settings in.
+static const QString PLASMYR_GROUP = QStringLiteral("Script-plasmyr");
 
 static const QString DEFAULT_IGNORE_CLASS =
     QStringLiteral("krunner,yakuake,spectacle,kded5,xwaylandvideobridge,plasmashell,ksplashqml,org.kde.plasmashell,"
@@ -18,25 +18,25 @@ static const QString DEFAULT_IGNORE_CLASS =
                    "com.saivert.pwvucontrol,yad,yad-icon-browser,system-config-printer,nwg-look,org.gnome.Settings,"
                    "org.gnome.FileRoller,file-roller,blueman-manager,guifetch,wev,zenity,feh,imv,swappy");
 
-KrohnkiteConfig::KrohnkiteConfig(QObject* parent)
+PlasmyrConfig::PlasmyrConfig(QObject* parent)
     : QObject(parent) {
     refresh();
 }
 
-KrohnkiteConfig::~KrohnkiteConfig() = default;
+PlasmyrConfig::~PlasmyrConfig() = default;
 
-void KrohnkiteConfig::setKWinConfig(const QString& key, const QString& value) {
+void PlasmyrConfig::setKWinConfig(const QString& key, const QString& value) {
     QMap<QString, QString> values;
     values.insert(key, value);
     setKWinConfig(values);
 }
 
-void KrohnkiteConfig::setKWinConfig(const QMap<QString, QString>& values) {
+void PlasmyrConfig::setKWinConfig(const QMap<QString, QString>& values) {
     // kwinrc is read and written in-process. Forking kreadconfig6/kwriteconfig6
     // blocks the QML thread for the lifetime of every child, and toggling one
     // layout checkbox used to write all twelve order keys one process at a time.
     auto config = KSharedConfig::openConfig(QStringLiteral("kwinrc"), KConfig::NoGlobals);
-    KConfigGroup group = config->group(KROHNKITE_GROUP);
+    KConfigGroup group = config->group(PLASMYR_GROUP);
     for (auto it = values.cbegin(); it != values.cend(); ++it) {
         group.writeEntry(it.key(), it.value());
     }
@@ -44,47 +44,50 @@ void KrohnkiteConfig::setKWinConfig(const QMap<QString, QString>& values) {
     apply();
 }
 
-// Table of all layout keys paired with their default order position.
-// -1 = disabled by default; 1..N = enabled at that position (no duplicates).
+// Every layout Plasmyr knows, as the stem of its <stem>Enabled / <stem>Order keys, paired
+// with whether Plasmyr enables it when the key is missing. Plasmyr keeps a layout's place in
+// the cycle (<stem>Order) apart from whether it takes part in it (<stem>Enabled), so a toggle
+// here writes only the Enabled key and the user's order survives it.
 struct LayoutDefault {
-    const char* key;
-    int defaultOrder;
+    const char* stem;
+    bool enabledByDefault;
 };
 
 static const std::initializer_list<LayoutDefault>& allLayoutDefaults() {
     static const std::initializer_list<LayoutDefault> table = {
-        { "binaryTreeLayoutOrder", 1 },
-        { "floatingLayoutOrder", 2 },
-        { "tileLayoutOrder", 3 },
-        { "monocleLayoutOrder", 4 },
-        { "quarterLayoutOrder", 5 },
-        { "threeColumnLayoutOrder", 6 },
-        { "spreadLayoutOrder", 7 },
-        { "stackedLayoutOrder", 8 },
-        { "stairLayoutOrder", 9 },
-        { "spiralLayoutOrder", -1 },
-        { "columnsLayoutOrder", -1 },
-        { "cascadeLayoutOrder", -1 },
+        { "tileLayout", true },
+        { "monocleLayout", true },
+        { "threeColumnLayout", true },
+        { "spiralLayout", true },
+        { "quarterLayout", true },
+        { "stackedLayout", true },
+        { "columnsLayout", true },
+        { "spreadLayout", true },
+        { "floatingLayout", true },
+        { "stairLayout", true },
+        { "binaryTreeLayout", true },
+        { "cascadeLayout", true },
+        { "scrollingLayout", false },
     };
     return table;
 }
 
-struct KrohnkiteSettings {
+struct PlasmyrSettings {
     int screenGapBetween = 10;
     int screenGapBottom = 4;
     int screenGapLeft = 4;
     int screenGapRight = 4;
     int screenGapTop = 4;
     QString ignoreClass = DEFAULT_IGNORE_CLASS;
-    QMap<QString, int> layoutOrders;
+    QHash<QString, bool> layoutsEnabled;
 };
 
-static KrohnkiteSettings readSettings() {
+static PlasmyrSettings readSettings() {
     auto config = KSharedConfig::openConfig(QStringLiteral("kwinrc"), KConfig::NoGlobals);
     config->reparseConfiguration();
-    KConfigGroup group = config->group(KROHNKITE_GROUP);
+    KConfigGroup group = config->group(PLASMYR_GROUP);
 
-    KrohnkiteSettings settings;
+    PlasmyrSettings settings;
     settings.screenGapBetween = group.readEntry(QStringLiteral("screenGapBetween"), settings.screenGapBetween);
     settings.screenGapBottom = group.readEntry(QStringLiteral("screenGapBottom"), settings.screenGapBottom);
     settings.screenGapLeft = group.readEntry(QStringLiteral("screenGapLeft"), settings.screenGapLeft);
@@ -93,46 +96,18 @@ static KrohnkiteSettings readSettings() {
     settings.ignoreClass = group.readEntry(QStringLiteral("ignoreClass"), settings.ignoreClass);
 
     for (const auto& entry : allLayoutDefaults()) {
-        const QString key = QString::fromLatin1(entry.key);
-        const int order = group.readEntry(key, entry.defaultOrder);
-        settings.layoutOrders.insert(key, order >= 1 ? order : -1);
+        const QString stem = QString::fromLatin1(entry.stem);
+        settings.layoutsEnabled.insert(stem, group.readEntry(stem + QStringLiteral("Enabled"), entry.enabledByDefault));
     }
     return settings;
 }
 
-void KrohnkiteConfig::setLayoutEnabled(const QString& key, bool enabled) {
-    QMap<QString, int> orders = readSettings().layoutOrders;
-
-    if (enabled) {
-        if (orders[key] >= 1)
-            return;
-        for (auto it = orders.begin(); it != orders.end(); ++it) {
-            if (it.value() >= 1) {
-                it.value() += 1;
-            }
-        }
-        orders[key] = 1;
-    } else {
-        int removedOrder = orders[key];
-        if (removedOrder < 1)
-            return;
-        orders[key] = -1;
-        for (auto it = orders.begin(); it != orders.end(); ++it) {
-            if (it.value() > removedOrder) {
-                it.value() -= 1;
-            }
-        }
-    }
-
-    QMap<QString, QString> values;
-    for (auto it = orders.cbegin(); it != orders.cend(); ++it) {
-        values.insert(it.key(), QString::number(it.value()));
-    }
-    setKWinConfig(values);
+void PlasmyrConfig::setLayoutEnabled(const QString& stem, bool enabled) {
+    setKWinConfig(stem + QStringLiteral("Enabled"), enabled ? QStringLiteral("true") : QStringLiteral("false"));
 }
 
-void KrohnkiteConfig::refresh() {
-    const KrohnkiteSettings settings = readSettings();
+void PlasmyrConfig::refresh() {
+    const PlasmyrSettings settings = readSettings();
 
     m_screenGapBetween = settings.screenGapBetween;
     m_screenGapBottom = settings.screenGapBottom;
@@ -145,32 +120,33 @@ void KrohnkiteConfig::refresh() {
     emit ignoreClassChanged();
 
     const QHash<QString, bool*> layoutFlags{
-        { QStringLiteral("binaryTreeLayoutOrder"), &m_binaryTreeLayoutEnabled },
-        { QStringLiteral("cascadeLayoutOrder"), &m_cascadeLayoutEnabled },
-        { QStringLiteral("columnsLayoutOrder"), &m_columnsLayoutEnabled },
-        { QStringLiteral("floatingLayoutOrder"), &m_floatingLayoutEnabled },
-        { QStringLiteral("monocleLayoutOrder"), &m_monocleLayoutEnabled },
-        { QStringLiteral("quarterLayoutOrder"), &m_quarterLayoutEnabled },
-        { QStringLiteral("spiralLayoutOrder"), &m_spiralLayoutEnabled },
-        { QStringLiteral("spreadLayoutOrder"), &m_spreadLayoutEnabled },
-        { QStringLiteral("stackedLayoutOrder"), &m_stackedLayoutEnabled },
-        { QStringLiteral("stairLayoutOrder"), &m_stairLayoutEnabled },
-        { QStringLiteral("threeColumnLayoutOrder"), &m_threeColumnLayoutEnabled },
-        { QStringLiteral("tileLayoutOrder"), &m_tileLayoutEnabled },
+        { QStringLiteral("binaryTreeLayout"), &m_binaryTreeLayoutEnabled },
+        { QStringLiteral("cascadeLayout"), &m_cascadeLayoutEnabled },
+        { QStringLiteral("columnsLayout"), &m_columnsLayoutEnabled },
+        { QStringLiteral("floatingLayout"), &m_floatingLayoutEnabled },
+        { QStringLiteral("monocleLayout"), &m_monocleLayoutEnabled },
+        { QStringLiteral("quarterLayout"), &m_quarterLayoutEnabled },
+        { QStringLiteral("scrollingLayout"), &m_scrollingLayoutEnabled },
+        { QStringLiteral("spiralLayout"), &m_spiralLayoutEnabled },
+        { QStringLiteral("spreadLayout"), &m_spreadLayoutEnabled },
+        { QStringLiteral("stackedLayout"), &m_stackedLayoutEnabled },
+        { QStringLiteral("stairLayout"), &m_stairLayoutEnabled },
+        { QStringLiteral("threeColumnLayout"), &m_threeColumnLayoutEnabled },
+        { QStringLiteral("tileLayout"), &m_tileLayoutEnabled },
     };
     for (auto it = layoutFlags.cbegin(); it != layoutFlags.cend(); ++it) {
-        *it.value() = settings.layoutOrders.value(it.key()) >= 1;
+        *it.value() = settings.layoutsEnabled.value(it.key());
     }
     emit layoutsChanged();
 }
 
-void KrohnkiteConfig::apply() {
+void PlasmyrConfig::apply() {
     QDBusMessage msg = QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"), QStringLiteral("/KWin"),
         QStringLiteral("org.kde.KWin"), QStringLiteral("reconfigure"));
     QDBusConnection::sessionBus().call(msg, QDBus::NoBlock);
 }
 
-void KrohnkiteConfig::setScreenGapBetween(int gap) {
+void PlasmyrConfig::setScreenGapBetween(int gap) {
     if (m_screenGapBetween != gap) {
         m_screenGapBetween = gap;
         setKWinConfig(QStringLiteral("screenGapBetween"), QString::number(gap));
@@ -178,7 +154,7 @@ void KrohnkiteConfig::setScreenGapBetween(int gap) {
     }
 }
 
-void KrohnkiteConfig::setScreenGapBottom(int gap) {
+void PlasmyrConfig::setScreenGapBottom(int gap) {
     if (m_screenGapBottom != gap) {
         m_screenGapBottom = gap;
         setKWinConfig(QStringLiteral("screenGapBottom"), QString::number(gap));
@@ -186,7 +162,7 @@ void KrohnkiteConfig::setScreenGapBottom(int gap) {
     }
 }
 
-void KrohnkiteConfig::setScreenGapLeft(int gap) {
+void PlasmyrConfig::setScreenGapLeft(int gap) {
     if (m_screenGapLeft != gap) {
         m_screenGapLeft = gap;
         setKWinConfig(QStringLiteral("screenGapLeft"), QString::number(gap));
@@ -194,7 +170,7 @@ void KrohnkiteConfig::setScreenGapLeft(int gap) {
     }
 }
 
-void KrohnkiteConfig::setScreenGapRight(int gap) {
+void PlasmyrConfig::setScreenGapRight(int gap) {
     if (m_screenGapRight != gap) {
         m_screenGapRight = gap;
         setKWinConfig(QStringLiteral("screenGapRight"), QString::number(gap));
@@ -202,7 +178,7 @@ void KrohnkiteConfig::setScreenGapRight(int gap) {
     }
 }
 
-void KrohnkiteConfig::setScreenGapTop(int gap) {
+void PlasmyrConfig::setScreenGapTop(int gap) {
     if (m_screenGapTop != gap) {
         m_screenGapTop = gap;
         setKWinConfig(QStringLiteral("screenGapTop"), QString::number(gap));
@@ -210,7 +186,7 @@ void KrohnkiteConfig::setScreenGapTop(int gap) {
     }
 }
 
-void KrohnkiteConfig::setIgnoreClass(const QString& classes) {
+void PlasmyrConfig::setIgnoreClass(const QString& classes) {
     if (m_ignoreClass != classes) {
         m_ignoreClass = classes;
         setKWinConfig(QStringLiteral("ignoreClass"), classes);
@@ -218,98 +194,106 @@ void KrohnkiteConfig::setIgnoreClass(const QString& classes) {
     }
 }
 
-void KrohnkiteConfig::setBinaryTreeLayoutEnabled(bool enabled) {
+void PlasmyrConfig::setBinaryTreeLayoutEnabled(bool enabled) {
     if (m_binaryTreeLayoutEnabled != enabled) {
         m_binaryTreeLayoutEnabled = enabled;
-        setLayoutEnabled(QStringLiteral("binaryTreeLayoutOrder"), enabled);
+        setLayoutEnabled(QStringLiteral("binaryTreeLayout"), enabled);
         emit layoutsChanged();
     }
 }
 
-void KrohnkiteConfig::setCascadeLayoutEnabled(bool enabled) {
+void PlasmyrConfig::setCascadeLayoutEnabled(bool enabled) {
     if (m_cascadeLayoutEnabled != enabled) {
         m_cascadeLayoutEnabled = enabled;
-        setLayoutEnabled(QStringLiteral("cascadeLayoutOrder"), enabled);
+        setLayoutEnabled(QStringLiteral("cascadeLayout"), enabled);
         emit layoutsChanged();
     }
 }
 
-void KrohnkiteConfig::setColumnsLayoutEnabled(bool enabled) {
+void PlasmyrConfig::setColumnsLayoutEnabled(bool enabled) {
     if (m_columnsLayoutEnabled != enabled) {
         m_columnsLayoutEnabled = enabled;
-        setLayoutEnabled(QStringLiteral("columnsLayoutOrder"), enabled);
+        setLayoutEnabled(QStringLiteral("columnsLayout"), enabled);
         emit layoutsChanged();
     }
 }
 
-void KrohnkiteConfig::setFloatingLayoutEnabled(bool enabled) {
+void PlasmyrConfig::setFloatingLayoutEnabled(bool enabled) {
     if (m_floatingLayoutEnabled != enabled) {
         m_floatingLayoutEnabled = enabled;
-        setLayoutEnabled(QStringLiteral("floatingLayoutOrder"), enabled);
+        setLayoutEnabled(QStringLiteral("floatingLayout"), enabled);
         emit layoutsChanged();
     }
 }
 
-void KrohnkiteConfig::setMonocleLayoutEnabled(bool enabled) {
+void PlasmyrConfig::setMonocleLayoutEnabled(bool enabled) {
     if (m_monocleLayoutEnabled != enabled) {
         m_monocleLayoutEnabled = enabled;
-        setLayoutEnabled(QStringLiteral("monocleLayoutOrder"), enabled);
+        setLayoutEnabled(QStringLiteral("monocleLayout"), enabled);
         emit layoutsChanged();
     }
 }
 
-void KrohnkiteConfig::setQuarterLayoutEnabled(bool enabled) {
+void PlasmyrConfig::setQuarterLayoutEnabled(bool enabled) {
     if (m_quarterLayoutEnabled != enabled) {
         m_quarterLayoutEnabled = enabled;
-        setLayoutEnabled(QStringLiteral("quarterLayoutOrder"), enabled);
+        setLayoutEnabled(QStringLiteral("quarterLayout"), enabled);
         emit layoutsChanged();
     }
 }
 
-void KrohnkiteConfig::setSpiralLayoutEnabled(bool enabled) {
+void PlasmyrConfig::setScrollingLayoutEnabled(bool enabled) {
+    if (m_scrollingLayoutEnabled != enabled) {
+        m_scrollingLayoutEnabled = enabled;
+        setLayoutEnabled(QStringLiteral("scrollingLayout"), enabled);
+        emit layoutsChanged();
+    }
+}
+
+void PlasmyrConfig::setSpiralLayoutEnabled(bool enabled) {
     if (m_spiralLayoutEnabled != enabled) {
         m_spiralLayoutEnabled = enabled;
-        setLayoutEnabled(QStringLiteral("spiralLayoutOrder"), enabled);
+        setLayoutEnabled(QStringLiteral("spiralLayout"), enabled);
         emit layoutsChanged();
     }
 }
 
-void KrohnkiteConfig::setSpreadLayoutEnabled(bool enabled) {
+void PlasmyrConfig::setSpreadLayoutEnabled(bool enabled) {
     if (m_spreadLayoutEnabled != enabled) {
         m_spreadLayoutEnabled = enabled;
-        setLayoutEnabled(QStringLiteral("spreadLayoutOrder"), enabled);
+        setLayoutEnabled(QStringLiteral("spreadLayout"), enabled);
         emit layoutsChanged();
     }
 }
 
-void KrohnkiteConfig::setStackedLayoutEnabled(bool enabled) {
+void PlasmyrConfig::setStackedLayoutEnabled(bool enabled) {
     if (m_stackedLayoutEnabled != enabled) {
         m_stackedLayoutEnabled = enabled;
-        setLayoutEnabled(QStringLiteral("stackedLayoutOrder"), enabled);
+        setLayoutEnabled(QStringLiteral("stackedLayout"), enabled);
         emit layoutsChanged();
     }
 }
 
-void KrohnkiteConfig::setStairLayoutEnabled(bool enabled) {
+void PlasmyrConfig::setStairLayoutEnabled(bool enabled) {
     if (m_stairLayoutEnabled != enabled) {
         m_stairLayoutEnabled = enabled;
-        setLayoutEnabled(QStringLiteral("stairLayoutOrder"), enabled);
+        setLayoutEnabled(QStringLiteral("stairLayout"), enabled);
         emit layoutsChanged();
     }
 }
 
-void KrohnkiteConfig::setThreeColumnLayoutEnabled(bool enabled) {
+void PlasmyrConfig::setThreeColumnLayoutEnabled(bool enabled) {
     if (m_threeColumnLayoutEnabled != enabled) {
         m_threeColumnLayoutEnabled = enabled;
-        setLayoutEnabled(QStringLiteral("threeColumnLayoutOrder"), enabled);
+        setLayoutEnabled(QStringLiteral("threeColumnLayout"), enabled);
         emit layoutsChanged();
     }
 }
 
-void KrohnkiteConfig::setTileLayoutEnabled(bool enabled) {
+void PlasmyrConfig::setTileLayoutEnabled(bool enabled) {
     if (m_tileLayoutEnabled != enabled) {
         m_tileLayoutEnabled = enabled;
-        setLayoutEnabled(QStringLiteral("tileLayoutOrder"), enabled);
+        setLayoutEnabled(QStringLiteral("tileLayout"), enabled);
         emit layoutsChanged();
     }
 }

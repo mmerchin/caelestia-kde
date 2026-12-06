@@ -16,9 +16,9 @@ Scope {
     property bool launcherInterrupted
     readonly property bool hasFullscreen: Kwin.hasFullscreen()
 
-    // `action` ids are the krohnkite
+    // `action` ids are the Plasmyr
     // kwinscript's own registrations (verified against its contents/ui/shortcuts.qml):
-    // keep their exact casing (e.g. "KrohnkitegrowWidth") or KWin will invoke actions
+    // keep their exact casing (e.g. "PlasmyrgrowWidth", "PlasmyrTreeColumnLayout") or KWin will invoke actions
     // it never registered. `key` is the default binding ("" = unbound), overridden by
     // the user's keybinds.json.
     //
@@ -28,43 +28,66 @@ Scope {
     // delegates, and KGlobalAccel deactivates the actions whose replacements already
     // registered - the keybinds stay dead until the shell restarts. The delegate
     // translates the extracted source text instead; QT_TR_NOOP() below is not a typo.
-    readonly property var krohnkiteShortcuts: [
-        { name: "krohnkiteFocusUp", description: QT_TR_NOOP("Focus the window above"), action: "KrohnkiteFocusUp", key: "Meta+Up" },
-        { name: "krohnkiteFocusDown", description: QT_TR_NOOP("Focus the window below"), action: "KrohnkiteFocusDown", key: "Meta+Down" },
-        { name: "krohnkiteFocusLeft", description: QT_TR_NOOP("Focus the window to the left"), action: "KrohnkiteFocusLeft", key: "Meta+Left" },
-        { name: "krohnkiteFocusRight", description: QT_TR_NOOP("Focus the window to the right"), action: "KrohnkiteFocusRight", key: "Meta+Right" },
-        { name: "krohnkiteShiftUp", description: QT_TR_NOOP("Move window up"), action: "KrohnkiteShiftUp", key: "Meta+Shift+Up" },
-        { name: "krohnkiteShiftDown", description: QT_TR_NOOP("Move window down"), action: "KrohnkiteShiftDown", key: "Meta+Shift+Down" },
-        { name: "krohnkiteShiftLeft", description: QT_TR_NOOP("Move window left"), action: "KrohnkiteShiftLeft", key: "Meta+Shift+Left" },
-        { name: "krohnkiteShiftRight", description: QT_TR_NOOP("Move window right"), action: "KrohnkiteShiftRight", key: "Meta+Shift+Right" },
-        { name: "krohnkiteCloseWindow", description: QT_TR_NOOP("Close current window"), action: "Window Close", key: "Meta+Q" },
-        { name: "krohnkiteFocusNext", description: QT_TR_NOOP("Focus next window"), action: "KrohnkiteFocusNext", key: "" },
-        { name: "krohnkiteFocusPrev", description: QT_TR_NOOP("Focus previous window"), action: "KrohnkiteFocusPrev", key: "" },
-        { name: "krohnkiteSetMaster", description: QT_TR_NOOP("Set active window as Master"), action: "KrohnkiteSetMaster", key: "" },
-        { name: "krohnkiteNextLayout", description: QT_TR_NOOP("Switch to next layout"), action: "KrohnkiteNextLayout", key: "" },
-        { name: "krohnkitePreviousLayout", description: QT_TR_NOOP("Switch to previous layout"), action: "KrohnkitePreviousLayout", key: "" },
-        { name: "krohnkiteBTreeLayout", description: QT_TR_NOOP("Switch to BTree layout"), action: "KrohnkiteBTreeLayout", key: "" },
-        { name: "krohnkiteMonocleLayout", description: QT_TR_NOOP("Switch to Monocle layout"), action: "KrohnkiteMonocleLayout", key: "" },
-        { name: "krohnkiteFloatingLayout", description: QT_TR_NOOP("Switch to Floating layout"), action: "KrohnkiteFloatingLayout", key: "" },
-        { name: "krohnkiteQuarterLayout", description: QT_TR_NOOP("Switch to Quarter layout"), action: "KrohnkiteQuarterLayout", key: "" },
-        { name: "krohnkiteSpreadLayout", description: QT_TR_NOOP("Switch to Spread layout"), action: "KrohnkiteSpreadLayout", key: "" },
-        { name: "krohnkiteStackedLayout", description: QT_TR_NOOP("Switch to Stacked layout"), action: "KrohnkiteStackedLayout", key: "" },
-        { name: "krohnkiteStairLayout", description: QT_TR_NOOP("Switch to Stair layout"), action: "KrohnkiteStairLayout", key: "" },
-        { name: "krohnkiteColumnsLayout", description: QT_TR_NOOP("Switch to Columns layout"), action: "KrohnkiteColumnsLayout", key: "" },
-        { name: "krohnkiteTreeColumnLayout", description: QT_TR_NOOP("Switch to Three Column layout"), action: "KrohnkiteThreeColumnLayout", key: "" },
-        { name: "krohnkiteSpiralLayout", description: QT_TR_NOOP("Switch to Spiral layout"), action: "KrohnkiteSpiralLayout", key: "" },
-        { name: "krohnkiteTileLayout", description: QT_TR_NOOP("Switch to Tile layout"), action: "KrohnkiteTileLayout", key: "" },
-        { name: "krohnkiteGrowHeight", description: QT_TR_NOOP("Increase window height"), action: "KrohnkiteGrowHeight", key: "" },
-        { name: "krohnkiteShrinkHeight", description: QT_TR_NOOP("Decrease window height"), action: "KrohnkiteShrinkHeight", key: "" },
-        { name: "krohnkiteGrowWidth", description: QT_TR_NOOP("Increase window width"), action: "KrohnkitegrowWidth", key: "" },
-        { name: "krohnkiteShrinkWidth", description: QT_TR_NOOP("Decrease window width"), action: "KrohnkiteShrinkWidth", key: "" },
-        { name: "krohnkiteIncreaseMaster", description: QT_TR_NOOP("Increase master area size"), action: "KrohnkiteIncrease", key: "" },
-        { name: "krohnkiteDecreaseMaster", description: QT_TR_NOOP("Decrease master area size"), action: "KrohnkiteDecrease", key: "" },
-        { name: "krohnkiteToggleFloat", description: QT_TR_NOOP("Toggle floating state"), action: "KrohnkiteToggleFloat", key: "" },
-        { name: "krohnkiteFloatAll", description: QT_TR_NOOP("Toggle floating state for all"), action: "KrohnkiteFloatAll", key: "" },
-        { name: "krohnkiteRotate", description: QT_TR_NOOP("Rotate the window layout"), action: "KrohnkiteRotate", key: "" },
-        { name: "krohnkiteRotatePart", description: QT_TR_NOOP("Rotate windows within a part"), action: "KrohnkiteRotatePart", key: "" },
-        { name: "krohnkiteToggleDock", description: QT_TR_NOOP("Toggle dock support"), action: "KrohnkitetoggleDock", key: "" },
+    readonly property var plasmyrShortcuts: [
+        { name: "plasmyrFocusUp", description: QT_TR_NOOP("Focus the window above"), action: "PlasmyrFocusUp", key: "Meta+Up" },
+        { name: "plasmyrFocusDown", description: QT_TR_NOOP("Focus the window below"), action: "PlasmyrFocusDown", key: "Meta+Down" },
+        { name: "plasmyrFocusLeft", description: QT_TR_NOOP("Focus the window to the left"), action: "PlasmyrFocusLeft", key: "Meta+Left" },
+        { name: "plasmyrFocusRight", description: QT_TR_NOOP("Focus the window to the right"), action: "PlasmyrFocusRight", key: "Meta+Right" },
+        { name: "plasmyrShiftUp", description: QT_TR_NOOP("Move window up"), action: "PlasmyrShiftUp", key: "Meta+Shift+Up" },
+        { name: "plasmyrShiftDown", description: QT_TR_NOOP("Move window down"), action: "PlasmyrShiftDown", key: "Meta+Shift+Down" },
+        { name: "plasmyrShiftLeft", description: QT_TR_NOOP("Move window left"), action: "PlasmyrShiftLeft", key: "Meta+Shift+Left" },
+        { name: "plasmyrShiftRight", description: QT_TR_NOOP("Move window right"), action: "PlasmyrShiftRight", key: "Meta+Shift+Right" },
+        { name: "plasmyrCloseWindow", description: QT_TR_NOOP("Close current window"), action: "Window Close", key: "Meta+Q" },
+        { name: "plasmyrFocusNext", description: QT_TR_NOOP("Focus next window"), action: "PlasmyrFocusNext", key: "" },
+        { name: "plasmyrFocusPrev", description: QT_TR_NOOP("Focus previous window"), action: "PlasmyrFocusPrev", key: "" },
+        { name: "plasmyrSetMaster", description: QT_TR_NOOP("Set active window as Master"), action: "PlasmyrSetMaster", key: "" },
+        { name: "plasmyrNextLayout", description: QT_TR_NOOP("Switch to next layout"), action: "PlasmyrNextLayout", key: "" },
+        { name: "plasmyrPreviousLayout", description: QT_TR_NOOP("Switch to previous layout"), action: "PlasmyrPreviousLayout", key: "" },
+        { name: "plasmyrLayoutChooser", description: QT_TR_NOOP("Open the layout chooser"), action: "PlasmyrLayoutChooser", key: "" },
+        { name: "plasmyrBTreeLayout", description: QT_TR_NOOP("Switch to BTree layout"), action: "PlasmyrBTreeLayout", key: "" },
+        { name: "plasmyrMonocleLayout", description: QT_TR_NOOP("Switch to Monocle layout"), action: "PlasmyrMonocleLayout", key: "" },
+        { name: "plasmyrFloatingLayout", description: QT_TR_NOOP("Switch to Floating layout"), action: "PlasmyrFloatingLayout", key: "" },
+        { name: "plasmyrQuarterLayout", description: QT_TR_NOOP("Switch to Quarter layout"), action: "PlasmyrQuarterLayout", key: "" },
+        { name: "plasmyrSpreadLayout", description: QT_TR_NOOP("Switch to Spread layout"), action: "PlasmyrSpreadLayout", key: "" },
+        { name: "plasmyrStackedLayout", description: QT_TR_NOOP("Switch to Stacked layout"), action: "PlasmyrStackedLayout", key: "" },
+        { name: "plasmyrStairLayout", description: QT_TR_NOOP("Switch to Stair layout"), action: "PlasmyrStairLayout", key: "" },
+        { name: "plasmyrColumnsLayout", description: QT_TR_NOOP("Switch to Columns layout"), action: "PlasmyrColumnsLayout", key: "" },
+        { name: "plasmyrThreeColumnLayout", description: QT_TR_NOOP("Switch to Three Column layout"), action: "PlasmyrTreeColumnLayout", key: "" },
+        { name: "plasmyrSpiralLayout", description: QT_TR_NOOP("Switch to Spiral layout"), action: "PlasmyrSpiralLayout", key: "" },
+        { name: "plasmyrTileLayout", description: QT_TR_NOOP("Switch to Tile layout"), action: "PlasmyrTileLayout", key: "" },
+        { name: "plasmyrCascadeLayout", description: QT_TR_NOOP("Switch to Cascade layout"), action: "PlasmyrCascadeLayout", key: "" },
+        { name: "plasmyrScrollingLayout", description: QT_TR_NOOP("Switch to Scrolling layout"), action: "PlasmyrScrollingLayout", key: "" },
+        { name: "plasmyrGrowHeight", description: QT_TR_NOOP("Increase window height"), action: "PlasmyrGrowHeight", key: "" },
+        { name: "plasmyrShrinkHeight", description: QT_TR_NOOP("Decrease window height"), action: "PlasmyrShrinkHeight", key: "" },
+        { name: "plasmyrGrowWidth", description: QT_TR_NOOP("Increase window width"), action: "PlasmyrgrowWidth", key: "" },
+        { name: "plasmyrShrinkWidth", description: QT_TR_NOOP("Decrease window width"), action: "PlasmyrShrinkWidth", key: "" },
+        { name: "plasmyrIncreaseMaster", description: QT_TR_NOOP("Increase master area size"), action: "PlasmyrIncrease", key: "" },
+        { name: "plasmyrDecreaseMaster", description: QT_TR_NOOP("Decrease master area size"), action: "PlasmyrDecrease", key: "" },
+        { name: "plasmyrToggleFloat", description: QT_TR_NOOP("Toggle floating state"), action: "PlasmyrToggleFloat", key: "" },
+        { name: "plasmyrFloatAll", description: QT_TR_NOOP("Toggle floating state for all"), action: "PlasmyrFloatAll", key: "" },
+        { name: "plasmyrToggleFill", description: QT_TR_NOOP("Toggle fill for the active window"), action: "PlasmyrToggleFill", key: "" },
+        { name: "plasmyrRotate", description: QT_TR_NOOP("Rotate the window layout"), action: "PlasmyrRotate", key: "" },
+        { name: "plasmyrRotatePart", description: QT_TR_NOOP("Rotate windows within a part"), action: "PlasmyrRotatePart", key: "" },
+        { name: "plasmyrToggleDock", description: QT_TR_NOOP("Toggle dock support"), action: "PlasmyrtoggleDock", key: "" },
+        { name: "plasmyrSwapSplit", description: QT_TR_NOOP("Swap the two sides of the split"), action: "PlasmyrSwapSplit", key: "" },
+        { name: "plasmyrTogglePseudotile", description: QT_TR_NOOP("Toggle pseudotiling for the active window"), action: "PlasmyrTogglePseudotile", key: "" },
+        { name: "plasmyrMoveToRoot", description: QT_TR_NOOP("Move the active window to the root split"), action: "PlasmyrMoveToRoot", key: "" },
+        { name: "plasmyrIncreaseSplitRatio", description: QT_TR_NOOP("Increase the split ratio"), action: "PlasmyrIncreaseSplitRatio", key: "" },
+        { name: "plasmyrDecreaseSplitRatio", description: QT_TR_NOOP("Decrease the split ratio"), action: "PlasmyrDecreaseSplitRatio", key: "" },
+        { name: "plasmyrPreselectLeft", description: QT_TR_NOOP("Open the next window to the left"), action: "PlasmyrPreselectLeft", key: "" },
+        { name: "plasmyrPreselectRight", description: QT_TR_NOOP("Open the next window to the right"), action: "PlasmyrPreselectRight", key: "" },
+        { name: "plasmyrPreselectUp", description: QT_TR_NOOP("Open the next window above"), action: "PlasmyrPreselectUp", key: "" },
+        { name: "plasmyrPreselectDown", description: QT_TR_NOOP("Open the next window below"), action: "PlasmyrPreselectDown", key: "" },
+        { name: "plasmyrPreselectClear", description: QT_TR_NOOP("Clear the split preselection"), action: "PlasmyrPreselectClear", key: "" },
+        { name: "plasmyrScrollingCenterColumn", description: QT_TR_NOOP("Center the active column"), action: "PlasmyrScrollingCenterColumn", key: "" },
+        { name: "plasmyrScrollingFitActive", description: QT_TR_NOOP("Fit the active column to the screen"), action: "PlasmyrScrollingFitActive", key: "" },
+        { name: "plasmyrScrollingFitVisible", description: QT_TR_NOOP("Fit the visible columns to the screen"), action: "PlasmyrScrollingFitVisible", key: "" },
+        { name: "plasmyrScrollingFitAll", description: QT_TR_NOOP("Fit all columns to the screen"), action: "PlasmyrScrollingFitAll", key: "" },
+        { name: "plasmyrScrollingPromote", description: QT_TR_NOOP("Promote the active window to its own column"), action: "PlasmyrScrollingPromote", key: "" },
+        { name: "plasmyrScrollingConsumeOrExpelLeft", description: QT_TR_NOOP("Move the window into or out of the left column"), action: "PlasmyrScrollingConsumeOrExpelLeft", key: "" },
+        { name: "plasmyrScrollingConsumeOrExpelRight", description: QT_TR_NOOP("Move the window into or out of the right column"), action: "PlasmyrScrollingConsumeOrExpelRight", key: "" },
+        { name: "plasmyrScrollingSwapColumnLeft", description: QT_TR_NOOP("Swap the active column with the one on the left"), action: "PlasmyrScrollingSwapColumnLeft", key: "" },
+        { name: "plasmyrScrollingSwapColumnRight", description: QT_TR_NOOP("Swap the active column with the one on the right"), action: "PlasmyrScrollingSwapColumnRight", key: "" }
     ]
 
     Component.onCompleted: {
@@ -509,7 +532,7 @@ Scope {
         target: "launcher"
     }
     Instantiator {
-        model: root.krohnkiteShortcuts
+        model: root.plasmyrShortcuts
 
         // qmllint disable unresolved-type
         delegate: CustomShortcut {
@@ -518,9 +541,9 @@ Scope {
 
             name: modelData.name
             description: qsTr(modelData.description)
-            key: Config.general.krohnkiteEnabled ? modelData.key : ""
+            key: Config.general.plasmyrEnabled ? modelData.key : ""
             onPressed: {
-                if (Config.general.krohnkiteEnabled)
+                if (Config.general.plasmyrEnabled)
                     Quickshell.execDetached(["qdbus6", "org.kde.kglobalaccel", "/component/kwin", "org.kde.kglobalaccel.Component.invokeShortcut", modelData.action]);
             }
         }

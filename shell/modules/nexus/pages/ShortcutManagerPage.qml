@@ -43,7 +43,7 @@ PageBase {
 
         const shellRegex = /^(nexus.*|launcher|dashboard|showall|screenshot|googleLens|screenRecording|lock|session|sidebar|aiAssistant|utilities|emoji|clipboard|windowSwitcher.*|wallpaper.*|skwd-wall.*|keybinds|whatsnew)$/
         const workspaceRegex = /^workspace.*$/
-        const tilingRegex = /^krohnkite.*$/
+        const tilingRegex = /^plasmyr.*$/
 
         for (let i = 0; i < all.length; i++) {
             let item = all[i]
@@ -231,12 +231,12 @@ PageBase {
 
         SectionHeader {
             first: root.shellShortcuts.length === 0 && root.appShortcuts.length === 0 && root.workspaceShortcuts.length === 0
-            text: qsTr("Window Tiling (Krohnkite)")
-            visible: Config.general.krohnkiteEnabled && root.tilingShortcuts.length > 0
+            text: qsTr("Window Tiling (Plasmyr)")
+            visible: Config.general.plasmyrEnabled && root.tilingShortcuts.length > 0
         }
 
         Repeater {
-            model: Config.general.krohnkiteEnabled ? root.tilingShortcuts : []
+            model: Config.general.plasmyrEnabled ? root.tilingShortcuts : []
             delegate: ShortcutRow {
                 required property var modelData
                 required property int index

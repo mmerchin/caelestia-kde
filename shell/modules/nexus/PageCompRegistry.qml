@@ -186,13 +186,13 @@ QtObject {
             }
 
             Page {
-                key: "krohnkite"
+                key: "plasmyr"
                 label: qsTr("Window Tiling")
                 icon: "view_quilt"
-                status: Config.general.krohnkiteEnabled ? qsTr("Enabled (Krohnkite)") : qsTr("Disabled")
-                description: qsTr("Automatic window tiling, Krohnkite layout rules, and floating exceptions")
-                keywords: ["krohnkite", "tiling", "layouts", "floating", "windows"]
-                component: Component { KrohnkitePage {} }
+                status: Config.general.plasmyrEnabled ? qsTr("Enabled (Plasmyr)") : qsTr("Disabled")
+                description: qsTr("Automatic window tiling, Plasmyr layout rules, and floating exceptions")
+                keywords: ["plasmyr", "krohnkite", "tiling", "layouts", "floating", "windows"]
+                component: Component { PlasmyrPage {} }
             }
         },
 

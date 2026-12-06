@@ -10,33 +10,57 @@ import Caelestia.Services
 import qs.components
 import qs.components.controls
 import qs.services
+import qs.utils
 import qs.modules.nexus.common
 
 PageBase {
     id: root
 
-    readonly property string setupScript: Quickshell.shellPath("scripts/krohnkite_setup.sh")
+    readonly property string setupScript: Quickshell.shellPath("scripts/plasmyr_setup.sh")
     property bool updateAvailable: false
     property bool updating: false
     property string latestVersion: ""
 
     property list<MenuItem> layoutItems: [
-        MenuItem { text: qsTr("BTree"); visible: KrohnkiteConfig.binaryTreeLayoutEnabled },
-        MenuItem { text: qsTr("Monocle"); visible: KrohnkiteConfig.monocleLayoutEnabled },
-        MenuItem { text: qsTr("Floating"); visible: KrohnkiteConfig.floatingLayoutEnabled },
-        MenuItem { text: qsTr("Quarter"); visible: KrohnkiteConfig.quarterLayoutEnabled },
-        MenuItem { text: qsTr("Spread"); visible: KrohnkiteConfig.spreadLayoutEnabled },
-        MenuItem { text: qsTr("Stacked"); visible: KrohnkiteConfig.stackedLayoutEnabled },
-        MenuItem { text: qsTr("Stair"); visible: KrohnkiteConfig.stairLayoutEnabled },
-        MenuItem { text: qsTr("Columns"); visible: KrohnkiteConfig.columnsLayoutEnabled },
-        MenuItem { text: qsTr("Three Column"); visible: KrohnkiteConfig.threeColumnLayoutEnabled },
-        MenuItem { text: qsTr("Spiral"); visible: KrohnkiteConfig.spiralLayoutEnabled },
-        MenuItem { text: qsTr("Tile"); visible: KrohnkiteConfig.tileLayoutEnabled }
+        MenuItem { text: qsTr("BTree"); visible: PlasmyrConfig.binaryTreeLayoutEnabled },
+        MenuItem { text: qsTr("Monocle"); visible: PlasmyrConfig.monocleLayoutEnabled },
+        MenuItem { text: qsTr("Floating"); visible: PlasmyrConfig.floatingLayoutEnabled },
+        MenuItem { text: qsTr("Quarter"); visible: PlasmyrConfig.quarterLayoutEnabled },
+        MenuItem { text: qsTr("Spread"); visible: PlasmyrConfig.spreadLayoutEnabled },
+        MenuItem { text: qsTr("Stacked"); visible: PlasmyrConfig.stackedLayoutEnabled },
+        MenuItem { text: qsTr("Stair"); visible: PlasmyrConfig.stairLayoutEnabled },
+        MenuItem { text: qsTr("Columns"); visible: PlasmyrConfig.columnsLayoutEnabled },
+        MenuItem { text: qsTr("Three Column"); visible: PlasmyrConfig.threeColumnLayoutEnabled },
+        MenuItem { text: qsTr("Spiral"); visible: PlasmyrConfig.spiralLayoutEnabled },
+        MenuItem { text: qsTr("Tile"); visible: PlasmyrConfig.tileLayoutEnabled },
+        MenuItem { text: qsTr("Cascade"); visible: PlasmyrConfig.cascadeLayoutEnabled },
+        MenuItem { text: qsTr("Scrolling"); visible: PlasmyrConfig.scrollingLayoutEnabled }
     ]
     property list<string> layoutValues: [
         "BTree", "Monocle", "Floating", "Quarter", "Spread",
-        "Stacked", "Stair", "Columns", "ThreeColumn", "Spiral", "Tile"
+        "Stacked", "Stair", "Columns", "ThreeColumn", "Spiral", "Tile",
+        "Cascade", "Scrolling"
     ]
+    // The KWin shortcut each layout is selected with. Plasmyr registers the three-column
+    // layout as "PlasmyrTreeColumnLayout", so the id is spelled out rather than built.
+    readonly property var layoutActions: ({
+            "BTree": "PlasmyrBTreeLayout",
+            "Monocle": "PlasmyrMonocleLayout",
+            "Floating": "PlasmyrFloatingLayout",
+            "Quarter": "PlasmyrQuarterLayout",
+            "Spread": "PlasmyrSpreadLayout",
+            "Stacked": "PlasmyrStackedLayout",
+            "Stair": "PlasmyrStairLayout",
+            "Columns": "PlasmyrColumnsLayout",
+            "ThreeColumn": "PlasmyrTreeColumnLayout",
+            "Spiral": "PlasmyrSpiralLayout",
+            "Tile": "PlasmyrTileLayout",
+            "Cascade": "PlasmyrCascadeLayout",
+            "Scrolling": "PlasmyrScrollingLayout"
+        })
+    // Plasmyr's own settings app covers everything this page does not: the other layout
+    // options, the window decoration and the effects.
+    readonly property DesktopEntry settingsApp: DesktopEntries.applications.values.find(e => e.id === "org.plasmyr.settings") ?? null
 
     function checkForUpdates(): void {
         if (!checkProc.running)
@@ -56,7 +80,7 @@ PageBase {
     headerActions: [
         IconTextButton {
             visible: root.updateAvailable
-            text: root.updating ? qsTr("Updating...") : (root.latestVersion !== "" ? qsTr("Update Krohnkite (v%1)").arg(root.latestVersion) : qsTr("Update Krohnkite"))
+            text: root.updating ? qsTr("Updating...") : (root.latestVersion !== "" ? qsTr("Update Plasmyr (%1)").arg(root.latestVersion) : qsTr("Update Plasmyr"))
             icon: "update"
             type: TextButton.Filled
             enabled: !root.updating
@@ -129,10 +153,10 @@ PageBase {
             Layout.fillWidth: true
             first: true
             text: qsTr("Window Tiling")
-            subtext: qsTr("Automatically tile windows using Krohnkite")
-            checked: Config.general.krohnkiteEnabled
+            subtext: qsTr("Automatically tile windows using Plasmyr")
+            checked: Config.general.plasmyrEnabled
             onToggled: {
-                GlobalConfig.general.krohnkiteEnabled = checked;
+                GlobalConfig.general.plasmyrEnabled = checked;
                 GlobalConfig.save();
                 if (checked) {
                     installProc.running = true;
@@ -147,16 +171,16 @@ PageBase {
             subtext: qsTr("Triggers the KWin shortcut to switch layout")
             menuItems: root.layoutItems
             active: {
-                let idx = root.layoutValues.indexOf(Config.general.krohnkiteLastLayout);
+                let idx = root.layoutValues.indexOf(Config.general.plasmyrLastLayout);
                 return idx >= 0 ? root.layoutItems[idx] : null;
             }
             fallbackText: qsTr("Select Layout...")
             fallbackIcon: "dashboard"
             onSelected: item => {
                 let layoutName = root.layoutValues[root.layoutItems.indexOf(item)];
-                GlobalConfig.general.krohnkiteLastLayout = layoutName;
+                GlobalConfig.general.plasmyrLastLayout = layoutName;
                 GlobalConfig.save();
-                Quickshell.execDetached(["qdbus6", "org.kde.kglobalaccel", "/component/kwin", "org.kde.kglobalaccel.Component.invokeShortcut", "Krohnkite" + layoutName + "Layout"]);
+                Quickshell.execDetached(["qdbus6", "org.kde.kglobalaccel", "/component/kwin", "org.kde.kglobalaccel.Component.invokeShortcut", root.layoutActions[layoutName]]);
             }
         }
 
@@ -187,14 +211,14 @@ PageBase {
             }
         }
 
-        KrohnkitePreview {
+        PlasmyrPreview {
             Layout.fillWidth: true
-            layout: Config.general.krohnkiteLastLayout
-            gapBetween: KrohnkiteConfig.screenGapBetween
-            gapTop: KrohnkiteConfig.screenGapTop
-            gapBottom: KrohnkiteConfig.screenGapBottom
-            gapLeft: KrohnkiteConfig.screenGapLeft
-            gapRight: KrohnkiteConfig.screenGapRight
+            layout: Config.general.plasmyrLastLayout
+            gapBetween: PlasmyrConfig.screenGapBetween
+            gapTop: PlasmyrConfig.screenGapTop
+            gapBottom: PlasmyrConfig.screenGapBottom
+            gapLeft: PlasmyrConfig.screenGapLeft
+            gapRight: PlasmyrConfig.screenGapRight
         }
 
         RowLayout {
@@ -213,11 +237,11 @@ PageBase {
                 type: IconButton.Text
                 Layout.alignment: Qt.AlignBottom
                 onClicked: {
-                    KrohnkiteConfig.screenGapBetween = 4
-                    KrohnkiteConfig.screenGapTop = 4
-                    KrohnkiteConfig.screenGapBottom = 4
-                    KrohnkiteConfig.screenGapLeft = 4
-                    KrohnkiteConfig.screenGapRight = 4
+                    PlasmyrConfig.screenGapBetween = 4
+                    PlasmyrConfig.screenGapTop = 4
+                    PlasmyrConfig.screenGapBottom = 4
+                    PlasmyrConfig.screenGapLeft = 4
+                    PlasmyrConfig.screenGapRight = 4
                 }
             }
         }
@@ -228,8 +252,8 @@ PageBase {
             subtext: qsTr("Space between tiled windows")
             from: 0
             to: 80
-            value: KrohnkiteConfig.screenGapBetween
-            onMoved: v => KrohnkiteConfig.screenGapBetween = v
+            value: PlasmyrConfig.screenGapBetween
+            onMoved: v => PlasmyrConfig.screenGapBetween = v
         }
 
         StepperRow {
@@ -237,8 +261,8 @@ PageBase {
             subtext: qsTr("Distance from the top screen edge")
             from: 0
             to: 80
-            value: KrohnkiteConfig.screenGapTop
-            onMoved: v => KrohnkiteConfig.screenGapTop = v
+            value: PlasmyrConfig.screenGapTop
+            onMoved: v => PlasmyrConfig.screenGapTop = v
         }
 
         StepperRow {
@@ -246,8 +270,8 @@ PageBase {
             subtext: qsTr("Distance from the bottom screen edge")
             from: 0
             to: 80
-            value: KrohnkiteConfig.screenGapBottom
-            onMoved: v => KrohnkiteConfig.screenGapBottom = v
+            value: PlasmyrConfig.screenGapBottom
+            onMoved: v => PlasmyrConfig.screenGapBottom = v
         }
 
         StepperRow {
@@ -255,8 +279,8 @@ PageBase {
             subtext: qsTr("Distance from the left screen edge")
             from: 0
             to: 80
-            value: KrohnkiteConfig.screenGapLeft
-            onMoved: v => KrohnkiteConfig.screenGapLeft = v
+            value: PlasmyrConfig.screenGapLeft
+            onMoved: v => PlasmyrConfig.screenGapLeft = v
         }
 
         StepperRow {
@@ -265,8 +289,8 @@ PageBase {
             subtext: qsTr("Distance from the right screen edge")
             from: 0
             to: 80
-            value: KrohnkiteConfig.screenGapRight
-            onMoved: v => KrohnkiteConfig.screenGapRight = v
+            value: PlasmyrConfig.screenGapRight
+            onMoved: v => PlasmyrConfig.screenGapRight = v
         }
 
         SectionHeader {
@@ -323,8 +347,8 @@ PageBase {
                         verticalAlignment: TextInput.AlignVCenter
                         color: Colours.palette.m3onSurface
                         placeholderText: "krunner,yakuake,spectacle..."
-                        text: KrohnkiteConfig.ignoreClass
-                        onAccepted: KrohnkiteConfig.ignoreClass = text
+                        text: PlasmyrConfig.ignoreClass
+                        onAccepted: PlasmyrConfig.ignoreClass = text
                     }
                 }
             }
@@ -339,86 +363,112 @@ PageBase {
             first: true
             text: qsTr("Binary Tree")
             subtext: qsTr("Splits the screen in half recursively")
-            checked: KrohnkiteConfig.binaryTreeLayoutEnabled
-            onToggled: KrohnkiteConfig.binaryTreeLayoutEnabled = checked
+            checked: PlasmyrConfig.binaryTreeLayoutEnabled
+            onToggled: PlasmyrConfig.binaryTreeLayoutEnabled = checked
         }
 
         ToggleRow {
             text: qsTr("Floating")
             subtext: qsTr("Windows are placed freely, without tiling")
-            checked: KrohnkiteConfig.floatingLayoutEnabled
-            onToggled: KrohnkiteConfig.floatingLayoutEnabled = checked
+            checked: PlasmyrConfig.floatingLayoutEnabled
+            onToggled: PlasmyrConfig.floatingLayoutEnabled = checked
         }
 
         ToggleRow {
             text: qsTr("Monocle")
             subtext: qsTr("Displays one window maximized at a time")
-            checked: KrohnkiteConfig.monocleLayoutEnabled
-            onToggled: KrohnkiteConfig.monocleLayoutEnabled = checked
+            checked: PlasmyrConfig.monocleLayoutEnabled
+            onToggled: PlasmyrConfig.monocleLayoutEnabled = checked
         }
 
         ToggleRow {
             text: qsTr("Quarter")
             subtext: qsTr("Tiles windows into four equal quarters")
-            checked: KrohnkiteConfig.quarterLayoutEnabled
-            onToggled: KrohnkiteConfig.quarterLayoutEnabled = checked
+            checked: PlasmyrConfig.quarterLayoutEnabled
+            onToggled: PlasmyrConfig.quarterLayoutEnabled = checked
         }
 
         ToggleRow {
             text: qsTr("Spiral")
             subtext: qsTr("Tiles windows in an inward-spiraling pattern")
-            checked: KrohnkiteConfig.spiralLayoutEnabled
-            onToggled: KrohnkiteConfig.spiralLayoutEnabled = checked
+            checked: PlasmyrConfig.spiralLayoutEnabled
+            onToggled: PlasmyrConfig.spiralLayoutEnabled = checked
         }
 
         ToggleRow {
             text: qsTr("Spread")
             subtext: qsTr("Evenly spreads all windows across the screen")
-            checked: KrohnkiteConfig.spreadLayoutEnabled
-            onToggled: KrohnkiteConfig.spreadLayoutEnabled = checked
+            checked: PlasmyrConfig.spreadLayoutEnabled
+            onToggled: PlasmyrConfig.spreadLayoutEnabled = checked
         }
 
         ToggleRow {
             text: qsTr("Stacked")
             subtext: qsTr("One main window with the rest stacked below or beside")
-            checked: KrohnkiteConfig.stackedLayoutEnabled
-            onToggled: KrohnkiteConfig.stackedLayoutEnabled = checked
+            checked: PlasmyrConfig.stackedLayoutEnabled
+            onToggled: PlasmyrConfig.stackedLayoutEnabled = checked
         }
 
         ToggleRow {
             text: qsTr("Stair")
             subtext: qsTr("Tiles windows descending like a staircase")
-            checked: KrohnkiteConfig.stairLayoutEnabled
-            onToggled: KrohnkiteConfig.stairLayoutEnabled = checked
+            checked: PlasmyrConfig.stairLayoutEnabled
+            onToggled: PlasmyrConfig.stairLayoutEnabled = checked
         }
 
         ToggleRow {
             text: qsTr("Three Column")
             subtext: qsTr("Splits the screen into three vertical columns")
-            checked: KrohnkiteConfig.threeColumnLayoutEnabled
-            onToggled: KrohnkiteConfig.threeColumnLayoutEnabled = checked
+            checked: PlasmyrConfig.threeColumnLayoutEnabled
+            onToggled: PlasmyrConfig.threeColumnLayoutEnabled = checked
         }
 
         ToggleRow {
             text: qsTr("Tile")
             subtext: qsTr("Standard master and stack tiling layout")
-            checked: KrohnkiteConfig.tileLayoutEnabled
-            onToggled: KrohnkiteConfig.tileLayoutEnabled = checked
+            checked: PlasmyrConfig.tileLayoutEnabled
+            onToggled: PlasmyrConfig.tileLayoutEnabled = checked
         }
 
         ToggleRow {
             text: qsTr("Cascade")
             subtext: qsTr("Windows overlap sequentially like a waterfall")
-            checked: KrohnkiteConfig.cascadeLayoutEnabled
-            onToggled: KrohnkiteConfig.cascadeLayoutEnabled = checked
+            checked: PlasmyrConfig.cascadeLayoutEnabled
+            onToggled: PlasmyrConfig.cascadeLayoutEnabled = checked
+        }
+
+        ToggleRow {
+            text: qsTr("Columns")
+            subtext: qsTr("Splits the screen into equal vertical columns")
+            checked: PlasmyrConfig.columnsLayoutEnabled
+            onToggled: PlasmyrConfig.columnsLayoutEnabled = checked
         }
 
         ToggleRow {
             last: true
-            text: qsTr("Columns")
-            subtext: qsTr("Splits the screen into equal vertical columns")
-            checked: KrohnkiteConfig.columnsLayoutEnabled
-            onToggled: KrohnkiteConfig.columnsLayoutEnabled = checked
+            text: qsTr("Scrolling")
+            subtext: qsTr("Windows sit in columns on a strip that scrolls sideways")
+            checked: PlasmyrConfig.scrollingLayoutEnabled
+            onToggled: PlasmyrConfig.scrollingLayoutEnabled = checked
+        }
+
+        SectionHeader {
+            Layout.topMargin: Tokens.spacing.medium
+            text: qsTr("More Settings")
+        }
+
+        RowButton {
+            first: true
+            last: true
+            icon: "tune"
+            trailingIcon: "open_in_new"
+            text: qsTr("Plasmyr Settings")
+            subtext: root.settingsApp !== null ? qsTr("Open the Plasmyr settings app for every other tiling, decoration and effect option") : qsTr("The Plasmyr settings app is not installed")
+            disabled: root.settingsApp === null
+            onClicked: {
+                if (root.settingsApp)
+                    Launch.launchEntry(root.settingsApp);
+            }
         }
     }
 }

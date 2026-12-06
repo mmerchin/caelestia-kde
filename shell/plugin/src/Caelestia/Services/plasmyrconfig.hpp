@@ -7,7 +7,7 @@
 
 namespace caelestia::services {
 
-class KrohnkiteConfig : public QObject {
+class PlasmyrConfig : public QObject {
     Q_OBJECT
     Q_PROPERTY(int screenGapBetween READ screenGapBetween WRITE setScreenGapBetween NOTIFY gapsChanged)
     Q_PROPERTY(int screenGapBottom READ screenGapBottom WRITE setScreenGapBottom NOTIFY gapsChanged)
@@ -25,6 +25,8 @@ class KrohnkiteConfig : public QObject {
         bool floatingLayoutEnabled READ floatingLayoutEnabled WRITE setFloatingLayoutEnabled NOTIFY layoutsChanged)
     Q_PROPERTY(bool monocleLayoutEnabled READ monocleLayoutEnabled WRITE setMonocleLayoutEnabled NOTIFY layoutsChanged)
     Q_PROPERTY(bool quarterLayoutEnabled READ quarterLayoutEnabled WRITE setQuarterLayoutEnabled NOTIFY layoutsChanged)
+    Q_PROPERTY(
+        bool scrollingLayoutEnabled READ scrollingLayoutEnabled WRITE setScrollingLayoutEnabled NOTIFY layoutsChanged)
     Q_PROPERTY(bool spiralLayoutEnabled READ spiralLayoutEnabled WRITE setSpiralLayoutEnabled NOTIFY layoutsChanged)
     Q_PROPERTY(bool spreadLayoutEnabled READ spreadLayoutEnabled WRITE setSpreadLayoutEnabled NOTIFY layoutsChanged)
     Q_PROPERTY(bool stackedLayoutEnabled READ stackedLayoutEnabled WRITE setStackedLayoutEnabled NOTIFY layoutsChanged)
@@ -37,8 +39,8 @@ class KrohnkiteConfig : public QObject {
     QML_SINGLETON
 
 public:
-    explicit KrohnkiteConfig(QObject* parent = nullptr);
-    ~KrohnkiteConfig() override;
+    explicit PlasmyrConfig(QObject* parent = nullptr);
+    ~PlasmyrConfig() override;
 
     int screenGapBetween() const { return m_screenGapBetween; }
 
@@ -88,6 +90,10 @@ public:
 
     void setQuarterLayoutEnabled(bool enabled);
 
+    bool scrollingLayoutEnabled() const { return m_scrollingLayoutEnabled; }
+
+    void setScrollingLayoutEnabled(bool enabled);
+
     bool spiralLayoutEnabled() const { return m_spiralLayoutEnabled; }
 
     void setSpiralLayoutEnabled(bool enabled);
@@ -123,7 +129,7 @@ signals:
 private:
     void setKWinConfig(const QString& key, const QString& value);
     void setKWinConfig(const QMap<QString, QString>& values);
-    void setLayoutEnabled(const QString& key, bool enabled);
+    void setLayoutEnabled(const QString& stem, bool enabled);
 
     int m_screenGapBetween = 0;
     int m_screenGapBottom = 0;
@@ -139,6 +145,7 @@ private:
     bool m_floatingLayoutEnabled = false;
     bool m_monocleLayoutEnabled = false;
     bool m_quarterLayoutEnabled = false;
+    bool m_scrollingLayoutEnabled = false;
     bool m_spiralLayoutEnabled = false;
     bool m_spreadLayoutEnabled = false;
     bool m_stackedLayoutEnabled = false;

@@ -12,6 +12,8 @@ source "${BUNDLE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)}/sc
 source "${BUNDLE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)}/scripts/lib/packages.sh"
 # shellcheck source=scripts/lib/darkly.sh
 source "${BUNDLE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)}/scripts/lib/darkly.sh"
+# shellcheck source=scripts/lib/plasmyr.sh
+source "${BUNDLE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)}/scripts/lib/plasmyr.sh"
 # shellcheck source=scripts/lib/install-fs.sh
 source "${BUNDLE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)}/scripts/lib/install-fs.sh"
 # shellcheck source=scripts/lib/skwd-wall.sh
@@ -24,6 +26,7 @@ info "Installing Arch packages..."
 INSTALL_FISH="${INSTALL_FISH:-true}"
 INSTALL_PAPIRUS="${INSTALL_PAPIRUS:-true}"
 INSTALL_DARKLY="${INSTALL_DARKLY:-true}"
+INSTALL_PLASMYR="${INSTALL_PLASMYR:-true}"
 
 if ! command -v yay >/dev/null 2>&1; then
     info "yay not found - installing..."
@@ -232,6 +235,15 @@ if [[ "$PACKAGE_GROUP" == "all" || "$PACKAGE_GROUP" == "themes" ]]; then
         fi
     else
         info "Skipping Darkly GTK theme by user choice."
+    fi
+fi
+
+if [[ "$PACKAGE_GROUP" == "all" || "$PACKAGE_GROUP" == "themes" ]]; then
+    if [[ "$INSTALL_PLASMYR" == "true" ]]; then
+        # plasmyr-git is built from the PKGBUILD in its repository; it is not on the AUR.
+        install_plasmyr || FAILED_PKGS+=("plasmyr-git")
+    else
+        info "Skipping Plasmyr installation by user choice."
     fi
 fi
 

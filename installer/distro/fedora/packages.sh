@@ -12,6 +12,8 @@ source "${BUNDLE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)}/sc
 source "${BUNDLE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)}/scripts/lib/packages.sh"
 # shellcheck source=scripts/lib/darkly.sh
 source "${BUNDLE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)}/scripts/lib/darkly.sh"
+# shellcheck source=scripts/lib/plasmyr.sh
+source "${BUNDLE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)}/scripts/lib/plasmyr.sh"
 # shellcheck source=scripts/lib/matugen.sh
 source "${BUNDLE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)}/scripts/lib/matugen.sh"
 # shellcheck source=scripts/lib/skwd-wall.sh
@@ -76,6 +78,7 @@ info "Installing Fedora packages..."
 INSTALL_FISH="${INSTALL_FISH:-true}"
 INSTALL_PAPIRUS="${INSTALL_PAPIRUS:-true}"
 INSTALL_DARKLY="${INSTALL_DARKLY:-true}"
+INSTALL_PLASMYR="${INSTALL_PLASMYR:-true}"
 
 PACKAGE_GROUP="${PACKAGE_GROUP:-all}"
 
@@ -478,6 +481,15 @@ if [[ "$INSTALL_DARKLY" == "true" ]]; then
     fi
 else
     info "Skipping Darkly package installation by user choice."
+fi
+
+if [[ "$INSTALL_PLASMYR" == "true" ]]; then
+    # Only the tiling script is built here: the decoration, effects and settings app are
+    # packaged for Arch alone. Its build needs git and npm.
+    install_if_missing npm || true
+    install_plasmyr || FAILED_PKGS+=("plasmyr")
+else
+    info "Skipping Plasmyr installation by user choice."
 fi
 
 fi

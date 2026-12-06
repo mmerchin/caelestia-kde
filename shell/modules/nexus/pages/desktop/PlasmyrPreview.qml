@@ -9,7 +9,7 @@ import qs.services
 import qs.modules.nexus.common
 
 // Live preview pane: a scaled-down screen rectangle showing how windows will be
-// arranged under the current Krohnkite layout and gap settings.
+// arranged under the current Plasmyr layout and gap settings.
 Item {
     id: root
 
@@ -116,6 +116,26 @@ Item {
             const wh = ih * 0.72;
             for (let i = 0; i < n; i++)
                 rects.push({ x: x0 + i * step, y: y0 + i * step, w: ww, h: wh });
+            break;
+        }
+
+        case "Scrolling": {
+            // The active column in the middle of a strip that runs past both screen
+            // edges; the column to its right holds the rest of the windows.
+            const cw = iw * 0.56;
+            const cx = x0 + (iw - cw) / 2;
+            const leftW = cx - gx - x0;
+            const rightX = cx + cw + gx;
+            const rightW = x0 + iw - rightX;
+            rects.push({ x: cx, y: y0, w: Math.max(0, cw), h: ih });
+            if (n > 1)
+                rects.push({ x: x0, y: y0, w: Math.max(0, leftW), h: ih });
+            const rest = n - 2;
+            if (rest > 0) {
+                const rh = (ih - gy * (rest - 1)) / rest;
+                for (let i = 0; i < rest; i++)
+                    rects.push({ x: rightX, y: y0 + i * (rh + gy), w: Math.max(0, rightW), h: Math.max(0, rh) });
+            }
             break;
         }
 

@@ -1762,146 +1762,6 @@ QtObject {
             subPage: "hotspot"
         },
         {
-            label: qsTr("Window Tiling"),
-            description: qsTr("Automatically tile windows using Krohnkite"),
-            section: qsTr("Window Tiling"),
-            pageIdx: 1,
-            subPage: "krohnkite"
-        },
-        {
-            label: qsTr("Switch Layout"),
-            description: qsTr("Triggers the KWin shortcut to switch layout"),
-            section: qsTr("Window Tiling"),
-            pageIdx: 1,
-            subPage: "krohnkite"
-        },
-        {
-            label: qsTr("Magic Lamp Minimize"),
-            description: qsTr("Enable the magic lamp effect when minimizing windows"),
-            section: qsTr("Window Tiling"),
-            pageIdx: 1,
-            subPage: "krohnkite"
-        },
-        {
-            label: qsTr("Gap Between Windows"),
-            description: qsTr("Space between tiled windows"),
-            section: qsTr("Window Tiling"),
-            pageIdx: 1,
-            subPage: "krohnkite"
-        },
-        {
-            label: qsTr("Top Gap"),
-            description: qsTr("Distance from the top screen edge"),
-            section: qsTr("Window Tiling"),
-            pageIdx: 1,
-            subPage: "krohnkite"
-        },
-        {
-            label: qsTr("Bottom Gap"),
-            description: qsTr("Distance from the bottom screen edge"),
-            section: qsTr("Window Tiling"),
-            pageIdx: 1,
-            subPage: "krohnkite"
-        },
-        {
-            label: qsTr("Left Gap"),
-            description: qsTr("Distance from the left screen edge"),
-            section: qsTr("Window Tiling"),
-            pageIdx: 1,
-            subPage: "krohnkite"
-        },
-        {
-            label: qsTr("Right Gap"),
-            description: qsTr("Distance from the right screen edge"),
-            section: qsTr("Window Tiling"),
-            pageIdx: 1,
-            subPage: "krohnkite"
-        },
-        {
-            label: qsTr("Binary Tree"),
-            description: qsTr("Splits the screen in half recursively"),
-            section: qsTr("Window Tiling"),
-            pageIdx: 1,
-            subPage: "krohnkite"
-        },
-        {
-            label: qsTr("Floating"),
-            description: qsTr("Windows are placed freely, without tiling"),
-            section: qsTr("Window Tiling"),
-            pageIdx: 1,
-            subPage: "krohnkite"
-        },
-        {
-            label: qsTr("Monocle"),
-            description: qsTr("Displays one window maximized at a time"),
-            section: qsTr("Window Tiling"),
-            pageIdx: 1,
-            subPage: "krohnkite"
-        },
-        {
-            label: qsTr("Quarter"),
-            description: qsTr("Tiles windows into four equal quarters"),
-            section: qsTr("Window Tiling"),
-            pageIdx: 1,
-            subPage: "krohnkite"
-        },
-        {
-            label: qsTr("Spiral"),
-            description: qsTr("Tiles windows in an inward-spiraling pattern"),
-            section: qsTr("Window Tiling"),
-            pageIdx: 1,
-            subPage: "krohnkite"
-        },
-        {
-            label: qsTr("Spread"),
-            description: qsTr("Evenly spreads all windows across the screen"),
-            section: qsTr("Window Tiling"),
-            pageIdx: 1,
-            subPage: "krohnkite"
-        },
-        {
-            label: qsTr("Stacked"),
-            description: qsTr("One main window with the rest stacked below or beside"),
-            section: qsTr("Window Tiling"),
-            pageIdx: 1,
-            subPage: "krohnkite"
-        },
-        {
-            label: qsTr("Stair"),
-            description: qsTr("Tiles windows descending like a staircase"),
-            section: qsTr("Window Tiling"),
-            pageIdx: 1,
-            subPage: "krohnkite"
-        },
-        {
-            label: qsTr("Three Column"),
-            description: qsTr("Splits the screen into three vertical columns"),
-            section: qsTr("Window Tiling"),
-            pageIdx: 1,
-            subPage: "krohnkite"
-        },
-        {
-            label: qsTr("Tile"),
-            description: qsTr("Standard master and stack tiling layout"),
-            section: qsTr("Window Tiling"),
-            pageIdx: 1,
-            subPage: "krohnkite"
-        },
-        {
-            label: qsTr("Cascade"),
-            description: qsTr("Windows overlap sequentially like a waterfall"),
-            section: qsTr("Window Tiling"),
-            pageIdx: 1,
-            subPage: "krohnkite"
-        },
-        {
-            label: qsTr("Columns"),
-            description: qsTr("Splits the screen into equal vertical columns"),
-            section: qsTr("Window Tiling"),
-            pageIdx: 1,
-            subPage: "krohnkite"
-        },
-        {
             label: qsTr("Shell language"),
             section: qsTr("Language & Region"),
             pageIdx: 7,
@@ -2630,6 +2490,153 @@ QtObject {
             section: qsTr("Overview"),
             pageIdx: 2,
             subPage: "overview"
+        },
+        {
+            label: qsTr("Window Tiling"),
+            description: qsTr("Automatically tile windows using Plasmyr"),
+            section: qsTr("Window Tiling"),
+            pageIdx: 1,
+            subPage: "plasmyr"
+        },
+        {
+            label: qsTr("Switch Layout"),
+            description: qsTr("Triggers the KWin shortcut to switch layout"),
+            section: qsTr("Window Tiling"),
+            pageIdx: 1,
+            subPage: "plasmyr"
+        },
+        {
+            label: qsTr("Magic Lamp Minimize"),
+            description: qsTr("Enable the magic lamp effect when minimizing windows"),
+            section: qsTr("Window Tiling"),
+            pageIdx: 1,
+            subPage: "plasmyr"
+        },
+        {
+            label: qsTr("Gap Between Windows"),
+            description: qsTr("Space between tiled windows"),
+            section: qsTr("Window Tiling"),
+            pageIdx: 1,
+            subPage: "plasmyr"
+        },
+        {
+            label: qsTr("Top Gap"),
+            description: qsTr("Distance from the top screen edge"),
+            section: qsTr("Window Tiling"),
+            pageIdx: 1,
+            subPage: "plasmyr"
+        },
+        {
+            label: qsTr("Bottom Gap"),
+            description: qsTr("Distance from the bottom screen edge"),
+            section: qsTr("Window Tiling"),
+            pageIdx: 1,
+            subPage: "plasmyr"
+        },
+        {
+            label: qsTr("Left Gap"),
+            description: qsTr("Distance from the left screen edge"),
+            section: qsTr("Window Tiling"),
+            pageIdx: 1,
+            subPage: "plasmyr"
+        },
+        {
+            label: qsTr("Right Gap"),
+            description: qsTr("Distance from the right screen edge"),
+            section: qsTr("Window Tiling"),
+            pageIdx: 1,
+            subPage: "plasmyr"
+        },
+        {
+            label: qsTr("Binary Tree"),
+            description: qsTr("Splits the screen in half recursively"),
+            section: qsTr("Window Tiling"),
+            pageIdx: 1,
+            subPage: "plasmyr"
+        },
+        {
+            label: qsTr("Floating"),
+            description: qsTr("Windows are placed freely, without tiling"),
+            section: qsTr("Window Tiling"),
+            pageIdx: 1,
+            subPage: "plasmyr"
+        },
+        {
+            label: qsTr("Monocle"),
+            description: qsTr("Displays one window maximized at a time"),
+            section: qsTr("Window Tiling"),
+            pageIdx: 1,
+            subPage: "plasmyr"
+        },
+        {
+            label: qsTr("Quarter"),
+            description: qsTr("Tiles windows into four equal quarters"),
+            section: qsTr("Window Tiling"),
+            pageIdx: 1,
+            subPage: "plasmyr"
+        },
+        {
+            label: qsTr("Spiral"),
+            description: qsTr("Tiles windows in an inward-spiraling pattern"),
+            section: qsTr("Window Tiling"),
+            pageIdx: 1,
+            subPage: "plasmyr"
+        },
+        {
+            label: qsTr("Spread"),
+            description: qsTr("Evenly spreads all windows across the screen"),
+            section: qsTr("Window Tiling"),
+            pageIdx: 1,
+            subPage: "plasmyr"
+        },
+        {
+            label: qsTr("Stacked"),
+            description: qsTr("One main window with the rest stacked below or beside"),
+            section: qsTr("Window Tiling"),
+            pageIdx: 1,
+            subPage: "plasmyr"
+        },
+        {
+            label: qsTr("Stair"),
+            description: qsTr("Tiles windows descending like a staircase"),
+            section: qsTr("Window Tiling"),
+            pageIdx: 1,
+            subPage: "plasmyr"
+        },
+        {
+            label: qsTr("Three Column"),
+            description: qsTr("Splits the screen into three vertical columns"),
+            section: qsTr("Window Tiling"),
+            pageIdx: 1,
+            subPage: "plasmyr"
+        },
+        {
+            label: qsTr("Tile"),
+            description: qsTr("Standard master and stack tiling layout"),
+            section: qsTr("Window Tiling"),
+            pageIdx: 1,
+            subPage: "plasmyr"
+        },
+        {
+            label: qsTr("Cascade"),
+            description: qsTr("Windows overlap sequentially like a waterfall"),
+            section: qsTr("Window Tiling"),
+            pageIdx: 1,
+            subPage: "plasmyr"
+        },
+        {
+            label: qsTr("Columns"),
+            description: qsTr("Splits the screen into equal vertical columns"),
+            section: qsTr("Window Tiling"),
+            pageIdx: 1,
+            subPage: "plasmyr"
+        },
+        {
+            label: qsTr("Scrolling"),
+            description: qsTr("Windows sit in columns on a strip that scrolls sideways"),
+            section: qsTr("Window Tiling"),
+            pageIdx: 1,
+            subPage: "plasmyr"
         },
         {
             label: qsTr("Git URL"),

@@ -793,7 +793,7 @@ ls -la ~/.local/share/plasma/shells/caelestia.desktop/contents/lockscreen/LockSc
 | Symptom | Cause |
 |---|---|
 | Plasma style unchanged | `APPLY_DARKLY` was set to `false` in the configuration menu |
-| Window decorations missing | The installer tries `org.kde.darkly` library, falls back silently to `org.kde.breeze` |
+| Window decorations missing | The installer uses `org.kde.plasmyr` when the Plasmyr decoration is installed, otherwise tries the `org.kde.darkly` library, and falls back silently to `org.kde.breeze` |
 | `lookandfeeltool --apply "Darkly"` failed | The `darkly` package may not be installed (AUR/COPR/prebuilt packages) |
 
 **Manual apply:**
@@ -1013,9 +1013,9 @@ Installs older than this rule put your user in the `input` group instead. The
 installer removes that membership when it replaces the old rule, and the change
 takes effect on your next login.
 
-### 7.4 Krohnkite Tiling Disabled on Uninstall
+### 7.4 Plasmyr Tiling on Uninstall
 
-The uninstaller disables `krohnkiteEnabled` in `kwinrc`. If you don't have the Krohnkite KWin script installed, this setting is simply ignored.
+Plasmyr keeps its own settings, so the uninstaller leaves `plasmyrEnabled` in `kwinrc` and the `plasmyr-git` package alone; remove the package with `sudo pacman -R plasmyr-git` if you no longer want it. A per-user Plasmyr script (the copy Caelestia builds on Fedora and Debian, in `~/.local/share/kwin/scripts/plasmyr`) is removed and disabled. The uninstaller also disables `krohnkiteEnabled`, which older releases used.
 
 ### 7.5 KWin Script Injection Fails
 

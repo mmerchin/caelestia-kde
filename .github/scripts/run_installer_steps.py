@@ -69,6 +69,7 @@ def get_ci_environment() -> dict[str, str]:
     env["CAELESTIA_SETUP_RUNNING"] = "1"
     env["CAELESTIA_FORCE_BUILD_SHELL"] = "true"
     env["INSTALL_DARKLY"] = "true"
+    env.setdefault("INSTALL_PLASMYR", "false")
 
     if distro == "arch":
         env.setdefault("CONFIRM_ARG", "--noconfirm")

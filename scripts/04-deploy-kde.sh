@@ -6,6 +6,8 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/install-kind.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/escape.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/log.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/privileges.sh"
+# shellcheck source=scripts/lib/plasmyr.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/plasmyr.sh"
 
 BUNDLE_DIR="${BUNDLE_DIR:?BUNDLE_DIR not set}"
 
@@ -93,8 +95,16 @@ if [[ "${APPLY_DARKLY:-true}" == "true" ]]; then
     kwriteconfig6 --file kdeglobals --group "KDE" --key "widgetStyle" "darkly" 2>/dev/null || true
     kwriteconfig6 --file kdeglobals --group "General" --key "ColorScheme" "Darkly" 2>/dev/null || true
 
-    info "Applying Darkly window decoration..."
-    if darkly_decoration_installed; then
+    # Plasmyr ships its own window decoration as part of the tiling suite; where it is
+    # installed it stays the decoration, and Darkly only fills in where it is not.
+    if plasmyr_decoration_installed; then
+        info "Applying Plasmyr window decoration..."
+        kwriteconfig6 --file kwinrc --group "org.kde.kdecoration2" \
+            --key "library" "org.kde.plasmyr" 2>/dev/null || true
+        kwriteconfig6 --file kwinrc --group "org.kde.kdecoration2" \
+            --key "theme" "Plasmyr" 2>/dev/null || true
+    elif darkly_decoration_installed; then
+        info "Applying Darkly window decoration..."
         kwriteconfig6 --file kwinrc --group "org.kde.kdecoration2" \
             --key "library" "org.kde.darkly" 2>/dev/null || true
         kwriteconfig6 --file kwinrc --group "org.kde.kdecoration2" \
@@ -116,6 +126,14 @@ if [[ "${APPLY_FONTS:-true}" == "true" ]]; then
             if lookandfeeltool --list 2>/dev/null | grep -qi "^darkly$"; then
                 info "Applying custom fonts and LNF via lookandfeeltool..."
                 lookandfeeltool --apply "Darkly" 2>/dev/null || true
+                # A look-and-feel package may carry a window decoration of its own; the
+                # Plasmyr one chosen above stays.
+                if plasmyr_decoration_installed; then
+                    kwriteconfig6 --file kwinrc --group "org.kde.kdecoration2" \
+                        --key "library" "org.kde.plasmyr" 2>/dev/null || true
+                    kwriteconfig6 --file kwinrc --group "org.kde.kdecoration2" \
+                        --key "theme" "Plasmyr" 2>/dev/null || true
+                fi
             fi
         else
             skip "Skipping Darkly LNF as Darkly theme was opted out. (Fonts must be applied manually)"
@@ -144,7 +162,7 @@ elif command -v xdg-user-dir >/dev/null 2>&1 \
 else
     WALLS_DIR="$HOME/Pictures/Wallpapers"
 fi
-PACK_DEFAULT="$WALLS_DIR/dharmx-digital/a_couple_of_people_standing_on_a_mountain.png"
+PACK_DEFAULT="$WALLS_DIR/dharmx-digital/4lge2mhk38aa1.webp"
 FALLBACK_PATH="$BUNDLE_DIR/shell/assets/wallpaper.webp"
 
 if [[ -f "$PACK_DEFAULT" ]]; then

@@ -474,8 +474,12 @@ if [[ -z "$SELECTED_KNSV" ]]; then
         kwriteconfig6 --file plasmarc --group "Theme" --key "name" "default"  2>/dev/null || true
         kwriteconfig6 --file kdeglobals --group "KDE"     --key "widgetStyle"  "Breeze" 2>/dev/null || true
         kwriteconfig6 --file kdeglobals --group "General" --key "ColorScheme"  "BreezeLight" 2>/dev/null || true
-        kwriteconfig6 --file kwinrc --group "org.kde.kdecoration2" --key "library" "org.kde.breeze" 2>/dev/null || true
-        kwriteconfig6 --file kwinrc --group "org.kde.kdecoration2" --key "theme"   "@breeze"        2>/dev/null || true
+        # The Plasmyr decoration belongs to the Plasmyr suite, which the uninstaller leaves in
+        # place, so it is kept rather than swapped for Breeze.
+        if [[ "$(kreadconfig6 --file kwinrc --group "org.kde.kdecoration2" --key "library" 2>/dev/null)" != "org.kde.plasmyr" ]]; then
+            kwriteconfig6 --file kwinrc --group "org.kde.kdecoration2" --key "library" "org.kde.breeze" 2>/dev/null || true
+            kwriteconfig6 --file kwinrc --group "org.kde.kdecoration2" --key "theme"   "@breeze"        2>/dev/null || true
+        fi
         kwriteconfig6 --file kcminputrc --group Mouse --key cursorTheme "breeze_cursors" 2>/dev/null || true
         ok "Reset KDE theme settings to Breeze."
     fi
@@ -493,9 +497,12 @@ if [[ "$THEME_RESTORED_FROM_BACKUP" != "true" ]] && pgrep -x plasmashell >/dev/n
 fi
 
 kwriteconfig6 --file kwinrc --group "Plugins" --key "quickshell-kde-bridgeEnabled" "false" 2>/dev/null || true
-kwriteconfig6 --file kwinrc --group "Plugins" --key "krohnkiteEnabled"             "false" 2>/dev/null || true
 kwriteconfig6 --file kwinrc --group "Plugins" --key "kwin_workspace_trackerEnabled" "false" 2>/dev/null || true
-ok "Disabled KWin plugins: quickshell-kde-bridge, krohnkite, kwin_workspace_tracker"
+ok "Disabled KWin plugins: quickshell-kde-bridge, kwin_workspace_tracker"
+# Plasmyr is a tiling suite of its own with its own settings, so its plugin stays as the
+# user left it. Krohnkite is what older releases installed in its place; it is switched off
+# here as before, since nothing installs it any more.
+kwriteconfig6 --file kwinrc --group "Plugins" --key "krohnkiteEnabled" "false" 2>/dev/null || true
 
 # The groups and the keys each one writes come from scripts/lib/kwin-rules.sh, the same
 # list the installer applies them from. Deleting the action key is what removes a rule: a
@@ -979,6 +986,16 @@ if [[ "$REMOVE_PACKAGES" == "true" ]]; then
             kpackagetool6 -t KWin/Script -r krohnkite 2>/dev/null || true
             ok "Removed Krohnkite KWin script"
         fi
+        # Only the per-user copy is Caelestia's: it builds one where no plasmyr-git package
+        # exists. The package belongs to pacman and is left to the user.
+        if [[ -d "${XDG_DATA_HOME:-$HOME/.local/share}/kwin/scripts/plasmyr" ]]; then
+            kpackagetool6 -t KWin/Script -r plasmyr 2>/dev/null || true
+            kwriteconfig6 --file kwinrc --group "Plugins" --key "plasmyrEnabled" "false" 2>/dev/null || true
+            ok "Removed Plasmyr KWin script"
+        fi
+    fi
+    if command -v pacman >/dev/null 2>&1 && pacman -Q plasmyr-git >/dev/null 2>&1; then
+        info "Plasmyr (plasmyr-git) is left installed; remove it with: sudo pacman -R plasmyr-git"
     fi
 else
     skip "Package removal skipped (user chose to keep packages)"

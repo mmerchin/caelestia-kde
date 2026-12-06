@@ -25,6 +25,7 @@ env:
   INSTALL_FISH: "false"
   INSTALL_PAPIRUS: "false"
   INSTALL_DARKLY: "true"
+  INSTALL_PLASMYR: "false"
   INSTALL_VSCODE: "false"
   INSTALL_ZED: "false"
   INSTALL_SPICETIFY: "false"

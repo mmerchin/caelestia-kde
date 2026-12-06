@@ -104,15 +104,19 @@ test_matugen_installs_a_pinned_release() {
         "and whatever checksum the release publishes should be checked"
 }
 
-test_krohnkite_checks_the_release_asset_it_installs() {
-    local script="$REPO_ROOT/shell/scripts/krohnkite_setup.sh"
+# Plasmyr publishes no releases or checksums, so there is no asset to verify: it is built
+# from its repository as this user, and root only ever sees the finished package.
+test_plasmyr_builds_unprivileged_and_installs_only_the_package() {
+    local script="$REPO_ROOT/shell/scripts/plasmyr_setup.sh"
 
-    assert_file_contains "$script" '.sha256' \
-        "the install should look for a published checksum beside the asset"
-    assert_file_contains "$script" 'no published checksum' \
-        "and say so when the release publishes none"
-    assert_file_contains "$script" 'checksum mismatch' \
-        "while refusing an asset whose checksum disagrees"
+    assert_file_contains "$script" 'git clone --quiet --filter=blob:none --branch "$PLASMYR_REF"' \
+        "the clone should name the ref it builds"
+    assert_file_contains "$script" 'run_as_root pacman -U --noconfirm' \
+        "only the built package should be handed to pacman as root"
+    assert_file_not_contains "$script" 'run_as_root makepkg' \
+        "makepkg must never run as root"
+    assert_file_not_contains "$script" 'run_as_root npm' \
+        "and neither may the npm build"
 }
 
 # A clone's own build and install run as root, so the tree has to be one this project

@@ -28,6 +28,13 @@
           "default": true
         },
         {
+          "id": "INSTALL_PLASMYR",
+          "type": "boolean",
+          "title": "Plasmyr tiling suite",
+          "help": "Plasmyr tiling, window decoration and settings app, built from source (Arch: plasmyr-git package; elsewhere the tiling script only).",
+          "default": true
+        },
+        {
           "id": "INSTALL_KVANTUM",
           "type": "boolean",
           "title": "Kvantum theme engine",

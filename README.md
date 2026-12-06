@@ -84,7 +84,7 @@ Open Nexus (`Meta`, then `>Settings`).
 
 - Appearance: wallpaper, colors, fonts, and the wallpaper slideshow
 - Panels: every bar element, dashboard, launcher, sidebar and overview
-- Desktop: window rules, the context menu, Krohnkite
+- Desktop: window rules, the context menu, Plasmyr tiling
 - Shortcuts: rebind any built-in shortcut, or add a command shortcut
 - Plugins: browse the store, or install a plugin you built yourself
 
