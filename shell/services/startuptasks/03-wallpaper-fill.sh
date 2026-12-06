@@ -21,6 +21,6 @@ else
 EOF
 fi
 
-echo "StartupTasks: Set Caelestia wallpaperFillMode to 2"
+echo "StartupTasks: Caelestia wallpaperFillMode değeri 2 yapıldı"
 
 exit 0

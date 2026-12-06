@@ -551,7 +551,7 @@ PageBase {
                 font: NexusStyle.secondaryFont
                 horizontalPadding: Tokens.padding.medium
                 verticalPadding: Tokens.padding.extraSmall
-                onClicked: Qt.openUrlExternally("https://github.com/caelestia-kde/caelestia/blob/main/docs/TROUBLESHOOTING.md#10-update-issues")
+                onClicked: Qt.openUrlExternally("https://github.com/mmerchin/caelestia-kde/blob/main/docs/TROUBLESHOOTING.md#10-update-issues")
             }
         }
 

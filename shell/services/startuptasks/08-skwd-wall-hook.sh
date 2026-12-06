@@ -25,13 +25,13 @@ try:
         with open(path, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
             f.write("\n")
-        print("StartupTasks: Updated skwd-wall post-processing command with SKWD_WALLD=1")
+        print("StartupTasks: skwd-wall son işlem komutu SKWD_WALLD=1 ile güncellendi")
 except Exception as e:
-    sys.stderr.write(f"StartupTasks: Failed to update skwd-wall config: {e}\n")
+    sys.stderr.write(f"StartupTasks: skwd-wall yapılandırması güncellenemedi: {e}\n")
 ' "$SKWD_CONFIG"
     elif grep -q 'caelestia-color' "$SKWD_CONFIG" && ! grep -q 'SKWD_WALLD' "$SKWD_CONFIG"; then
         sed -i 's|"command": "PATH=\$HOME/.local/bin:\$PATH caelestia-color|"command": "SKWD_WALLD=1 PATH=$HOME/.local/bin:$PATH caelestia-color|g; s|"command": "caelestia-color|"command": "SKWD_WALLD=1 caelestia-color|g' "$SKWD_CONFIG"
-        echo "StartupTasks: Updated skwd-wall post-processing command with SKWD_WALLD=1 via sed"
+        echo "StartupTasks: skwd-wall son işlem komutu sed ile SKWD_WALLD=1 olarak güncellendi"
     fi
 fi
 

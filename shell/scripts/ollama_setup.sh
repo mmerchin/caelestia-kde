@@ -53,7 +53,7 @@ report_status() {
 }
 
 usage() {
-    echo "Usage: ollama_setup.sh [--status] [--models model[,model...]] [--no-models] [--accept-new-installer]"
+    echo "Kullanım: ollama_setup.sh [--status] [--models model[,model...]] [--no-models] [--accept-new-installer]"
 }
 
 while [[ $# -gt 0 ]]; do
@@ -64,7 +64,7 @@ while [[ $# -gt 0 ]]; do
             ;;
         --models)
             if [[ $# -lt 2 ]]; then
-                echo "--models needs a value" >&2
+                echo "--models bir değer gerektirir" >&2
                 usage >&2
                 exit 2
             fi
@@ -84,7 +84,7 @@ while [[ $# -gt 0 ]]; do
             exit 0
             ;;
         *)
-            echo "Unknown argument: $1" >&2
+            echo "Bilinmeyen argüman: $1" >&2
             usage >&2
             exit 2
             ;;
@@ -115,13 +115,13 @@ as_root() {
 OLLAMA_PIN_FILE="${CAELESTIA_OLLAMA_PIN_FILE:-/var/lib/caelestia/ollama-install.sha256}"
 OLLAMA_PIN_DIR="$(dirname -- "$OLLAMA_PIN_FILE")"
 
-echo "Installing Ollama..."
+echo "Ollama kuruluyor..."
 installer_script="$(mktemp)"
 trap 'rm -f "$installer_script"' EXIT
 
 if ! curl -fsSL --connect-timeout 10 --max-time 60 \
         https://ollama.com/install.sh -o "$installer_script"; then
-    echo "Could not download the Ollama installer." >&2
+    echo "Ollama kurulum betiği indirilemedi." >&2
     exit 1
 fi
 
@@ -132,23 +132,23 @@ if [[ -n "${OLLAMA_INSTALL_SHA256:-}" ]]; then
     # An explicit pin outranks everything else: it is the caller saying which bytes
     # are expected on this machine, whatever it accepted before.
     if [[ "$installer_hash" != "$OLLAMA_INSTALL_SHA256" ]]; then
-        echo "Ollama installer checksum mismatch: got $installer_hash, expected $OLLAMA_INSTALL_SHA256." >&2
+        echo "Ollama kurulum betiğinin sağlama toplamı uyuşmuyor: $installer_hash geldi, $OLLAMA_INSTALL_SHA256 bekleniyordu." >&2
         exit 1
     fi
-    echo "Ollama installer matches the pinned SHA-256."
+    echo "Ollama kurulum betiği sabitlenmiş SHA-256 ile eşleşiyor."
 elif [[ -r "$OLLAMA_PIN_FILE" ]] && [[ "$(cat "$OLLAMA_PIN_FILE" 2>/dev/null)" != "$installer_hash" ]]; then
     if [[ "$ACCEPT_NEW_INSTALLER" -eq 1 ]]; then
-        echo "Ollama's installer changed upstream since this machine accepted it; using the new one because --accept-new-installer was given."
-        echo "Its SHA-256 is $installer_hash."
+        echo "Ollama kurulum betiği, bu makine onu kabul ettikten sonra kaynağında değişti; --accept-new-installer verildiği için yenisi kullanılıyor."
+        echo "SHA-256 değeri: $installer_hash."
     elif [[ "${CAELESTIA_ALLOW_UNVERIFIED_DOWNLOAD:-0}" == "1" ]]; then
-        echo "Ollama's installer changed upstream since this machine accepted it; running the new one because CAELESTIA_ALLOW_UNVERIFIED_DOWNLOAD=1 is set."
-        echo "Its SHA-256 is $installer_hash."
+        echo "Ollama kurulum betiği, bu makine onu kabul ettikten sonra kaynağında değişti; CAELESTIA_ALLOW_UNVERIFIED_DOWNLOAD=1 ayarlı olduğu için yenisi çalıştırılıyor."
+        echo "SHA-256 değeri: $installer_hash."
     else
-        echo "Refusing to run Ollama's installer as root: it is not the one this machine accepted." >&2
-        echo "  accepted previously: $(cat "$OLLAMA_PIN_FILE" 2>/dev/null)" >&2
-        echo "  downloaded now:      $installer_hash" >&2
-        echo "That is what an upstream release looks like, and also what a tampered one looks like." >&2
-        echo "Run 'sudo $0 --accept-new-installer' to accept this one, or set OLLAMA_INSTALL_SHA256 to it." >&2
+        echo "Ollama kurulum betiği root olarak çalıştırılmıyor: bu makinenin kabul ettiği betik değil." >&2
+        echo "  önceden kabul edilen: $(cat "$OLLAMA_PIN_FILE" 2>/dev/null)" >&2
+        echo "  şimdi indirilen:      $installer_hash" >&2
+        echo "Yeni bir kaynak sürümü de böyle görünür, kurcalanmış bir betik de." >&2
+        echo "Bunu kabul etmek için 'sudo $0 --accept-new-installer' çalıştırın ya da OLLAMA_INSTALL_SHA256 değişkenini bu değere ayarlayın." >&2
         decision="refuse"
     fi
 fi
@@ -165,11 +165,11 @@ if [[ "$ACCEPT_NEW_INSTALLER" -eq 1 ]] || [[ ! -r "$OLLAMA_PIN_FILE" ]]; then
         printf '%s\n' "$installer_hash" | as_root tee "$OLLAMA_PIN_FILE" >/dev/null 2>&1; then
         as_root chmod 0644 "$OLLAMA_PIN_FILE" 2>/dev/null || true
         if [[ "$ACCEPT_NEW_INSTALLER" -eq 0 ]]; then
-            echo "Recorded the Ollama installer's SHA-256 ($installer_hash) in $OLLAMA_PIN_FILE."
-            echo "A different installer is refused from now on until it is accepted explicitly."
+            echo "Ollama kurulum betiğinin SHA-256 değeri ($installer_hash) $OLLAMA_PIN_FILE dosyasına kaydedildi."
+            echo "Bundan sonra farklı bir kurulum betiği, açıkça kabul edilene kadar reddedilecek."
         fi
     else
-        echo "Warning: could not record the Ollama installer's SHA-256 in $OLLAMA_PIN_FILE, so a later change cannot be noticed." >&2
+        echo "Uyarı: Ollama kurulum betiğinin SHA-256 değeri $OLLAMA_PIN_FILE dosyasına kaydedilemedi; sonraki bir değişiklik fark edilemeyecek." >&2
     fi
 fi
 
@@ -180,17 +180,17 @@ rm -f "$installer_script"
 # user-level `ollama serve`, which is common on a dev machine - the system
 # service would have no port to bind, so leave the running daemon alone.
 if ollama list >/dev/null 2>&1; then
-    echo "An Ollama daemon is already answering; leaving the service alone."
+    echo "Bir Ollama arka plan hizmeti zaten yanıt veriyor; hizmete dokunulmuyor."
 else
-    echo "Starting the Ollama daemon..."
+    echo "Ollama arka plan hizmeti başlatılıyor..."
     as_root systemctl enable --now ollama
 fi
 
 # 3. Pull the requested models through the daemon, which owns the model store -
 # not through the home directory of whoever happened to run this.
-echo "Preparing models..."
+echo "Modeller hazırlanıyor..."
 if [[ ${#MODELS[@]} -eq 0 ]]; then
-    echo "No models requested. Pull one later with: ollama pull <model>"
+    echo "Model istenmedi. Daha sonra şununla indirebilirsiniz: ollama pull <model>"
 else
     # systemctl returns as soon as the unit is started, which is a moment before
     # the daemon is actually listening, and `ollama pull` needs the daemon.
@@ -200,9 +200,9 @@ else
     done
     for model in "${MODELS[@]}"; do
         [[ -n "$model" ]] || continue
-        echo "Pulling $model..."
+        echo "$model indiriliyor..."
         ollama pull "$model"
     done
 fi
 
-echo "Ollama is ready. The daemon is enabled, so it starts on boot."
+echo "Ollama hazır. Arka plan hizmeti etkin; açılışta başlayacak."

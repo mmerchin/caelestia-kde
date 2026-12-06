@@ -118,7 +118,7 @@ if [[ "$layouts_untouched" == "true" ]]; then
     write_default floatingLayoutOrder 2
 fi
 
-echo "StartupTasks: Filled in missing Plasmyr exceptions, gaps and layouts"
+echo "StartupTasks: Eksik Plasmyr istisnaları, boşlukları ve yerleşimleri tamamlandı"
 
 # Return 1 to indicate KWin reconfigure is needed
 if [[ "$CHANGED" == "true" ]]; then

@@ -23,7 +23,7 @@ fi
 
 if [[ -n "$SYNC_SCRIPT" ]]; then
     bash "$SYNC_SCRIPT" "$MODE"
-    echo "StartupTasks: Synced KDE wallpaper layout to $MODE mode"
+    echo "StartupTasks: KDE duvar kâğıdı yerleşimi $MODE kipine eşitlendi"
 fi
 
 exit 0

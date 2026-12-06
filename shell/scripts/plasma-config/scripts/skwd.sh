@@ -18,10 +18,10 @@ apply_skwd_wallpaper() {
 }
 
 export_skwd() {
-    echo "Exporting skwd-wall-v2 configuration..."
+    echo "skwd-wall-v2 yapılandırması dışa aktarılıyor..."
     mkdir -p "$USER_CONFIG_DIR/skwd-wall-v2"
     cp "$CONFIG_DIR/skwd-wall-v2/config.json" "$USER_CONFIG_DIR/skwd-wall-v2/config.json"
-    echo "✓ skwd-wall-v2 config exported to $USER_CONFIG_DIR/skwd-wall-v2/config.json"
+    echo "✓ skwd-wall-v2 yapılandırması dışa aktarıldı: $USER_CONFIG_DIR/skwd-wall-v2/config.json"
 }
 
 handle_skwd_command() {

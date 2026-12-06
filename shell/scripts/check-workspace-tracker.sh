@@ -42,9 +42,9 @@ explain_not_loaded() {
     fi
 
     if [[ -n "$built" && -n "$running" && "$built" != "$running" ]]; then
-        printf 'built for KWin %s, KWin %s running' "$built" "$running"
+        printf 'KWin %s için derlenmiş, çalışan KWin %s' "$built" "$running"
     else
-        printf 'not registered by KWin'
+        printf 'KWin tarafından kaydedilmedi'
     fi
 }
 

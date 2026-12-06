@@ -76,7 +76,10 @@ names_this_project() {
                 git@github.com:ladybug-me/caelestia-kde | \
                 git@github.com:caelestia-kde/caelestia | \
                 ssh://git@github.com/ladybug-me/caelestia-kde | \
-                ssh://git@github.com/caelestia-kde/caelestia)
+                ssh://git@github.com/caelestia-kde/caelestia | \
+                https://github.com/mmerchin/caelestia-kde | \
+                git@github.com:mmerchin/caelestia-kde | \
+                ssh://git@github.com/mmerchin/caelestia-kde)
                 return 0
                 ;;
         esac

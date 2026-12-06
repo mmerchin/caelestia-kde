@@ -15,7 +15,7 @@ done
 
 if [[ -n "$EXPORT_SCRIPT" ]]; then
     bash "$EXPORT_SCRIPT" all
-    echo "StartupTasks: Exported Plasma configuration"
+    echo "StartupTasks: Plasma yapılandırması dışa aktarıldı"
 fi
 
 exit 0

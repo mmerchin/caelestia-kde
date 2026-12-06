@@ -40,7 +40,7 @@ run_as_root() {
     elif command -v pkexec >/dev/null 2>&1; then
         pkexec "$@"
     else
-        echo "Error: no way to run '$1' as root (sudo, askpass or pkexec)." >&2
+        echo "Hata: '$1' komutunu root olarak çalıştırmanın yolu yok (sudo, askpass ya da pkexec)." >&2
         return 1
     fi
 }
@@ -173,7 +173,7 @@ build_package_arch() {
     (cd "$tmpdir/build" && PKGDEST="$tmpdir/out" makepkg --noconfirm --cleanbuild --force) || return 1
     mapfile -t pkgs < <(find "$tmpdir/out" -maxdepth 1 -name "$PLASMYR_PKGNAME-*.pkg.tar*" ! -name '*.sig')
     if (( ${#pkgs[@]} == 0 )); then
-        echo "Error: makepkg produced no $PLASMYR_PKGNAME package." >&2
+        echo "Hata: makepkg hiçbir $PLASMYR_PKGNAME paketi üretmedi." >&2
         return 1
     fi
     run_as_root pacman -U --noconfirm "${pkgs[@]}"
@@ -185,7 +185,7 @@ install_kwinscript_from_source() {
     local tmpdir tool status=0
     for tool in git npm kpackagetool6; do
         if ! command -v "$tool" >/dev/null 2>&1; then
-            echo "Error: $tool is required to build Plasmyr." >&2
+            echo "Hata: Plasmyr’ı derlemek için $tool gerekli." >&2
             return 1
         fi
     done
@@ -229,27 +229,27 @@ do_enable() {
 }
 
 do_install() {
-    notify "Installing Plasmyr..." "Building Plasmyr from source. This can take a few minutes."
+    notify "Plasmyr kuruluyor..." "Plasmyr kaynaktan derleniyor. Bu birkaç dakika sürebilir."
     if install_package; then
         do_enable
-        notify "Installation Completed" "Plasmyr has been installed successfully."
+        notify "Kurulum Tamamlandı" "Plasmyr başarıyla kuruldu."
         return 0
     fi
-    notify "Installation Failed" "Plasmyr could not be built or installed. Run the Caelestia installer for details."
+    notify "Kurulum Başarısız" "Plasmyr derlenemedi ya da kurulamadı. Ayrıntılar için Caelestia kurulum betiğini çalıştırın."
     return 1
 }
 
 do_update() {
     local latest
     latest="$(fetch_latest_rev)"
-    notify "Updating Plasmyr..." "Building revision ${latest:-latest}..."
+    notify "Plasmyr güncelleniyor..." "${latest:-En son} sürümü derleniyor..."
     if install_package; then
         qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.unloadScript "$PLASMYR_SCRIPT_ID" 2>/dev/null || true
         do_enable
-        notify "Plasmyr Updated" "Updated to revision ${latest:-latest}."
+        notify "Plasmyr Güncellendi" "${latest:-En son} sürümüne güncellendi."
         return 0
     fi
-    notify "Update Failed" "Plasmyr could not be built or installed. Please try again."
+    notify "Güncelleme Başarısız" "Plasmyr derlenemedi ya da kurulamadı. Lütfen yeniden deneyin."
     return 1
 }
 
@@ -284,7 +284,7 @@ main() {
         --install-package)
             # The installer's entry point: install or update, but leave kwinrc alone.
             if package_installed || { ! is_arch && is_installed; }; then
-                echo "Plasmyr is already installed."
+                echo "Plasmyr zaten kurulu."
             else
                 install_package
             fi
@@ -302,7 +302,7 @@ main() {
             do_disable
             ;;
         -h|--help)
-            echo "Usage: plasmyr_setup.sh [--status|--check-update|--install|--install-package|--update|--enable|--disable]"
+            echo "Kullanım: plasmyr_setup.sh [--status|--check-update|--install|--install-package|--update|--enable|--disable]"
             ;;
         *)
             if ! is_installed; then
@@ -311,7 +311,7 @@ main() {
                 if get_release_info | grep -q '"update_available": true'; then
                     do_update
                 else
-                    echo "Plasmyr is up to date."
+                    echo "Plasmyr güncel."
                 fi
             fi
             ;;

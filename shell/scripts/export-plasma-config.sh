@@ -306,8 +306,8 @@ for appletsrc in candidate_files:
         with open(appletsrc, "w") as fh:
             fh.write("\n\n".join(clean) + "\n")
         print(
-            f"✓ Disabled {len(active_ids)} {label} widget(s) in {os.path.basename(appletsrc)}"
-            f" (preserved in [DisabledApplets])"
+            f"✓ {os.path.basename(appletsrc)} içinde {len(active_ids)} {label} bileşeni devre dışı bırakıldı"
+            f" ([DisabledApplets] içinde saklandı)"
         )
         continue
 
@@ -465,7 +465,7 @@ for appletsrc in candidate_files:
     with open(appletsrc, "w") as fh:
         fh.write(text)
 
-    print(f"✓ Synchronized {count} {label} widget(s) in {os.path.basename(appletsrc)} (IDs: {keep_ids})")
+    print(f"✓ {os.path.basename(appletsrc)} içinde {count} {label} bileşeni eşitlendi (Kimlikler: {keep_ids})")
 PYEOF
 }
 
@@ -836,7 +836,7 @@ handle_general_applet_command() {
             ;;
         add)
             if [[ $# -lt 3 ]]; then
-                echo "Usage: $(basename "$0") applet add <PLUGIN_ID> <CONF_PATH> <COUNT> [PROFILE] [GEOM...]" >&2
+                echo "Kullanım: $(basename "$0") applet add <PLUGIN_ID> <CONF_PATH> <COUNT> [PROFILE] [GEOM...]" >&2
                 return 1
             fi
             local plugin_id="$1"
@@ -848,14 +848,14 @@ handle_general_applet_command() {
             ;;
         remove|rm|del)
             if [[ $# -lt 1 ]]; then
-                echo "Usage: $(basename "$0") applet remove <PLUGIN_ID>" >&2
+                echo "Kullanım: $(basename "$0") applet remove <PLUGIN_ID>" >&2
                 return 1
             fi
             remove_kde_applets_live "$1"
             ;;
         sync)
             if [[ $# -lt 3 ]]; then
-                echo "Usage: $(basename "$0") applet sync <CONF_PATH> <PLUGIN_ID> <COUNT> [LABEL] [PROFILE] [GEOM...]" >&2
+                echo "Kullanım: $(basename "$0") applet sync <CONF_PATH> <PLUGIN_ID> <COUNT> [LABEL] [PROFILE] [GEOM...]" >&2
                 return 1
             fi
             local conf_path="$1"
@@ -867,8 +867,8 @@ handle_general_applet_command() {
             sync_kde_applets "$conf_path" "$USER_CONFIG_DIR" "$plugin_id" "$count" "$label" "$profile" "$@"
             ;;
         *)
-            echo "Unknown applet subcommand: $subcmd" >&2
-            echo "Available: list, add, remove, sync" >&2
+            echo "Bilinmeyen applet alt komutu: $subcmd" >&2
+            echo "Kullanılabilir: list, add, remove, sync" >&2
             return 1
             ;;
     esac
@@ -876,24 +876,24 @@ handle_general_applet_command() {
 
 show_help() {
     cat << EOF
-Usage: $(basename "$0") [TARGET [ACTION [ARGS...]]]
+Kullanım: $(basename "$0") [HEDEF [EYLEM [ARGÜMANLAR...]]]
 
-General tool for Plasma widget interactions, configuration export, and synchronization.
+Plasma bileşenleriyle etkileşim, yapılandırma dışa aktarma ve eşitleme için genel araç.
 
-Generic Plasma Widget Commands:
-  applet list [PLUGIN_ID]                             List live desktop widgets (JSON)
-  applet add <PLUGIN_ID> <CONF_PATH> <COUNT> [ARGS]   Add & position widgets live in Plasma
-  applet remove <PLUGIN_ID>                           Remove all live widgets of plugin
-  applet sync <CONF_PATH> <PLUGIN_ID> <COUNT> [ARGS]  Sync widget sections in appletsrc
+Genel Plasma Bileşeni Komutları:
+  applet list [PLUGIN_ID]                             Masaüstündeki canlı bileşenleri listele (JSON)
+  applet add <PLUGIN_ID> <CONF_PATH> <COUNT> [ARGS]   Bileşenleri Plasma'ya canlı ekle ve konumlandır
+  applet remove <PLUGIN_ID>                           Eklentinin tüm canlı bileşenlerini kaldır
+  applet sync <CONF_PATH> <PLUGIN_ID> <COUNT> [ARGS]  appletsrc içindeki bileşen bölümlerini eşitle
 
-Target Modules:
+Hedef Modüller:
   visualizer [enable|disable|geometry|configure|snapshot|check-edit-mode] [PROFILE] [GEOM...]
-                                                      Manage audio visualizer widgets
-  skwd, skwd-wall, wall                               Export and apply skwd-wall-v2 config
-  all                                                 Export and apply all configs (default)
+                                                      Ses görselleştirici bileşenlerini yönet
+  skwd, skwd-wall, wall                               skwd-wall-v2 yapılandırmasını dışa aktar ve uygula
+  all                                                 Tüm yapılandırmaları dışa aktar ve uygula (varsayılan)
 
-Options:
-  -h, --help                                          Show this help message
+Seçenekler:
+  -h, --help                                          Bu yardım iletisini göster
 EOF
 }
 
@@ -1036,7 +1036,7 @@ else
                 exit 0
                 ;;
             *)
-                echo "Unknown argument: $1" >&2
+                echo "Bilinmeyen argüman: $1" >&2
                 show_help >&2
                 exit 1
                 ;;

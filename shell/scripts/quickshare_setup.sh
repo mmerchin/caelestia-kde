@@ -5,8 +5,8 @@ PORT=""
 STATUS_ONLY=0
 
 usage() {
-    echo "Usage: quickshare_setup.sh --status [--port PORT]"
-    echo "       quickshare_setup.sh --port PORT"
+    echo "Kullanım: quickshare_setup.sh --status [--port PORT]"
+    echo "          quickshare_setup.sh --port PORT"
 }
 
 avahi_state() {
@@ -111,21 +111,21 @@ report_status() {
 
 enable_avahi() {
     if [[ "$(avahi_state)" == "active" ]]; then
-        echo "Avahi is already running."
+        echo "Avahi zaten çalışıyor."
         return 0
     fi
 
     if ! command -v avahi-daemon >/dev/null 2>&1; then
-        echo "The avahi package is not installed. Install it and try again." >&2
+        echo "avahi paketi kurulu değil. Kurup yeniden deneyin." >&2
         return 1
     fi
 
     if ! command -v systemctl >/dev/null 2>&1; then
-        echo "systemctl is unavailable, so avahi-daemon has to be started by hand." >&2
+        echo "systemctl kullanılamıyor; avahi-daemon elle başlatılmalı." >&2
         return 1
     fi
 
-    echo "Enabling and starting avahi-daemon..."
+    echo "avahi-daemon etkinleştiriliyor ve başlatılıyor..."
     systemctl enable --now avahi-daemon.service 2>/dev/null ||
         systemctl enable --now avahi-daemon.socket
 
@@ -143,18 +143,18 @@ open_firewall() {
 
     case "$backend" in
         firewalld)
-            echo "Allowing port $port/tcp and mDNS through firewalld..."
+            echo "firewalld üzerinden $port/tcp bağlantı noktasına ve mDNS’e izin veriliyor..."
             firewall-cmd --permanent --add-port="$port/tcp"
             firewall-cmd --permanent --add-service=mdns
             firewall-cmd --reload
             ;;
         ufw)
-            echo "Allowing port $port/tcp and mDNS through ufw..."
+            echo "ufw üzerinden $port/tcp bağlantı noktasına ve mDNS’e izin veriliyor..."
             ufw allow "$port/tcp"
             ufw allow 5353/udp
             ;;
         *)
-            echo "No active firewalld or ufw found; there is no firewall rule to add."
+            echo "Etkin firewalld ya da ufw bulunamadı; eklenecek güvenlik duvarı kuralı yok."
             ;;
     esac
 }
@@ -167,7 +167,7 @@ while [[ $# -gt 0 ]]; do
             ;;
         --port)
             if [[ $# -lt 2 || -z "$2" ]]; then
-                echo "--port needs a value" >&2
+                echo "--port bir değer gerektirir" >&2
                 usage >&2
                 exit 2
             fi
@@ -179,7 +179,7 @@ while [[ $# -gt 0 ]]; do
             exit 0
             ;;
         *)
-            echo "Unknown argument: $1" >&2
+            echo "Bilinmeyen argüman: $1" >&2
             usage >&2
             exit 2
             ;;
@@ -187,18 +187,18 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ -z "$PORT" ]]; then
-    echo "--port is required: it is the value QuickShareService listens on." >&2
+    echo "--port gerekli: QuickShareService’in dinlediği değerdir." >&2
     usage >&2
     exit 2
 fi
 
 if ! [[ "$PORT" =~ ^[0-9]+$ ]]; then
-    echo "--port must be a TCP port number, not $PORT" >&2
+    echo "--port bir TCP bağlantı noktası numarası olmalı, $PORT değil" >&2
     exit 2
 fi
 
 if ((PORT < 1 || PORT > 65535)); then
-    echo "--port must be between 1 and 65535, not $PORT" >&2
+    echo "--port 1 ile 65535 arasında olmalı, $PORT değil" >&2
     exit 2
 fi
 
@@ -208,7 +208,7 @@ if [[ "$STATUS_ONLY" -eq 1 ]]; then
 fi
 
 if [[ "$EUID" -ne 0 ]]; then
-    echo "Opening the firewall and enabling Avahi needs root: run this through pkexec or sudo." >&2
+    echo "Güvenlik duvarını açmak ve Avahi’yi etkinleştirmek root yetkisi gerektirir: bunu pkexec ya da sudo ile çalıştırın." >&2
     exit 1
 fi
 

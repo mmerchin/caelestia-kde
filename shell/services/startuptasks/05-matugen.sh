@@ -15,13 +15,13 @@ done
 
 if [[ -n "$MATUGEN_HELPER" ]]; then
     if [[ -f "/usr/local/bin/matugen" && ! -L "/usr/local/bin/matugen" ]] || [[ -f "$HOME/.cargo/bin/matugen" ]]; then
-        notify-send "Caelestia" "Requesting permission to remove older matugen..." -i dialog-password 2>/dev/null || true
+        notify-send "Caelestia" "Eski matugen sürümünü kaldırmak için izin isteniyor..." -i dialog-password 2>/dev/null || true
     fi
 
     # shellcheck source=scripts/lib/matugen.sh
     source "$MATUGEN_HELPER"
     if ensure_matugen; then
-        echo "StartupTasks: Ensured matugen"
+        echo "StartupTasks: matugen hazır"
         exit 0
     fi
 fi

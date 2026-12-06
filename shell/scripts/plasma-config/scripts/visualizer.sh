@@ -642,7 +642,7 @@ export_visualizer() {
     local count
     count="$(get_visualizer_applet_count "$conf_path" "$profile")"
 
-    echo "Adding plasma-audio-visualizer widgets directly (profile: $profile, count: $count)..."
+    echo "plasma-audio-visualizer bileşenleri doğrudan ekleniyor (profil: $profile, sayı: $count)..."
     add_kde_applets_live \
         "$conf_path" \
         "$VISUALIZER_PLUGIN_ID" \
@@ -658,7 +658,7 @@ export_visualizer() {
         "plasma-audio-visualizer" \
         "$profile" \
         "${geoms[@]}" >/dev/null 2>&1 || true
-    echo "✓ Plasma audio visualizer enabled ($profile)"
+    echo "✓ Plasma ses görselleştiricisi etkinleştirildi ($profile)"
 }
 
 disable_visualizer() {
@@ -673,7 +673,7 @@ disable_visualizer() {
     local conf_path
     conf_path="$(get_visualizer_conf_path "$profile")"
 
-    echo "Removing plasma-audio-visualizer widgets directly..."
+    echo "plasma-audio-visualizer bileşenleri doğrudan kaldırılıyor..."
     local safe_plugin
     safe_plugin="$(echo "$VISUALIZER_PLUGIN_ID" | tr -c 'a-zA-Z0-9_-' '_')"
     rm -f "/tmp/plasma-${safe_plugin}-last-target.json"
@@ -687,12 +687,12 @@ disable_visualizer() {
         "$profile" >/dev/null 2>&1 || true
 
     remove_kde_applets_live "$VISUALIZER_PLUGIN_ID"
-    echo "✓ Plasma audio visualizer disabled"
+    echo "✓ Plasma ses görselleştiricisi devre dışı bırakıldı"
 }
 
 configure_visualizer() {
-    echo "To configure plasma-audio-visualizer:"
-    echo "Right click on desktop -> Edit Mode -> Right click visualizer -> Configure"
+    echo "plasma-audio-visualizer’ı yapılandırmak için:"
+    echo "Masaüstüne sağ tıklayın -> Düzenleme Kipi -> görselleştiriciye sağ tıklayın -> Yapılandır"
 }
 
 handle_visualizer_command() {
