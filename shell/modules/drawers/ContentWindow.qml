@@ -103,7 +103,8 @@ StyledWindow {
     // when it stops: the surface stays the active window, so after the overview or
     // launcher closes no app has focus until it is clicked (focus follows mouse only
     // reacts to the pointer entering a window). Hand focus back once the keyboard is
-    // let go, unless something else already took it.
+    // let go, unless something else already took it: to the window under the cursor
+    // when KWin is set to prefer it, otherwise to the last one used.
     onWantsKeyboardChanged: {
         if (!wantsKeyboard)
             keyboardReleaseTimer.restart();
@@ -115,6 +116,8 @@ StyledWindow {
         interval: 50
         onTriggered: {
             if (root.wantsKeyboard || Kwin.activeWindow?.address || Kwin.pendingFocusAddress)
+                return;
+            if (Kwin.focusWindowUnderCursor())
                 return;
             const win = Kwin.openedApp(root.screen?.name ?? "");
             if (win?.address)

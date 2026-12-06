@@ -42,6 +42,16 @@ public Q_SLOTS:
      */
     void SendToOutput(const QString& uuid, const QString& output);
 
+    /**
+     * Gives focus to the window under the cursor when KWin is set to prefer it
+     * ("focus follows mouse - mouse precedence"). Returns whether it did.
+     *
+     * The shell calls this when a panel lets the keyboard go: KWin activated the
+     * panel when it took the keyboard but does nothing when it stops, so no window
+     * would have focus.
+     */
+    bool FocusWindowUnderCursor();
+
 private Q_SLOTS:
     void onDesktopChanging(KWin::VirtualDesktop* desktop, QPointF offset, KWin::EffectWindow* with, KWin::LogicalOutput* output);
     void onDesktopChangingCancelled();
@@ -58,6 +68,13 @@ private:
     /// named `quickshell` or `qs`, because a name on its own is the caller's to choose.
     bool callerIsShell();
     static KWin::LogicalOutput* findOutput(const QString& name);
+    /// Whether KWin hands focus to the window under the mouse when it picks one itself.
+    static bool prefersWindowUnderMouse();
+    /// The topmost application window under the cursor that can take focus. Unlike
+    /// KWin's own search this skips the shell's surfaces: the drawers cover the whole
+    /// screen, so KWin always finds them first and then gives focus to nothing.
+    static KWin::EffectWindow* windowUnderCursor();
+    bool focusWindowUnderCursor();
 
     QLocalSocket* m_socket;
     QPointer<KWin::LogicalOutput> m_lastChangingOutput;

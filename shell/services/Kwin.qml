@@ -311,6 +311,10 @@ Singleton {
         return KWinWorkspaceState.uuidForIndex(index);
     }
 
+    function focusWindowUnderCursor(): bool {
+        return KWinWorkspaceState.focusWindowUnderCursor();
+    }
+
     function setDesktop(index: int): void {
         KWinWorkspaceState.setDesktop(index);
     }

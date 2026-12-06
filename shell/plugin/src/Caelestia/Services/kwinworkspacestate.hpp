@@ -59,6 +59,9 @@ public:
     Q_INVOKABLE void nextDesktop();
     Q_INVOKABLE void previousDesktop();
     Q_INVOKABLE void setShowingDesktop(bool showing);
+    // Asks the workspace-tracker effect to focus the window under the cursor; false
+    // when KWin does not prefer it or there is none, and the caller picks one instead.
+    Q_INVOKABLE bool focusWindowUnderCursor();
 
 signals:
     void activeIdChanged();

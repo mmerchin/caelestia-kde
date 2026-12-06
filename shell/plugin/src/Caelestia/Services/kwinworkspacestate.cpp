@@ -445,6 +445,16 @@ void KWinWorkspaceState::setShowingDesktop(bool showing) {
     QDBusConnection::sessionBus().call(msg, QDBus::NoBlock);
 }
 
+bool KWinWorkspaceState::focusWindowUnderCursor() {
+    QDBusMessage msg = QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"),
+        QStringLiteral("/Caelestia/Workspaces"), QStringLiteral("org.caelestia.Workspaces"),
+        QStringLiteral("FocusWindowUnderCursor"));
+    // Short: an effect that is not loaded answers with an error at once, and the
+    // caller has a fallback.
+    const QDBusMessage reply = QDBusConnection::sessionBus().call(msg, QDBus::Block, 200);
+    return reply.type() == QDBusMessage::ReplyMessage && reply.arguments().value(0).toBool();
+}
+
 void KWinWorkspaceState::createWorkspace(const QString& name) {
     QDBusMessage msg =
         QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"), QStringLiteral("/VirtualDesktopManager"),

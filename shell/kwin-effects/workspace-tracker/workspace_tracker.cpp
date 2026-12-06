@@ -11,6 +11,8 @@
 #include <effect/effectwindow.h>
 #include <QDebug>
 #include <core/output.h>
+#include <options.h>
+#include <window.h>
 #include <cstring>
 #include <unistd.h>
 #include <QStandardPaths>
@@ -201,6 +203,63 @@ WorkspaceTrackerEffect::~WorkspaceTrackerEffect()
     }
 }
 
+bool WorkspaceTrackerEffect::prefersWindowUnderMouse()
+{
+    return KWin::options->focusPolicyIsReasonable() && KWin::options->isNextFocusPrefersMouse();
+}
+
+KWin::EffectWindow* WorkspaceTrackerEffect::windowUnderCursor()
+{
+    const QPointF cursor = KWin::effects->cursorPos();
+    const auto windows = KWin::effects->stackingOrder();
+    for (auto it = windows.crbegin(); it != windows.crend(); ++it) {
+        KWin::EffectWindow* window = *it;
+        if (!window || window->isDeleted() || window->isMinimized() || window->isHidden()
+            || !window->isOnCurrentDesktop() || !window->isOnCurrentActivity()) {
+            continue;
+        }
+        if (!window->frameGeometry().contains(cursor)) {
+            continue;
+        }
+        // Layer surfaces (the shell's drawers and background, plasmashell) report
+        // themselves as normal windows, so they are told apart by their class.
+        if (window->isDesktop() || window->isDock() || !window->window()
+            || window->window()->inherits("KWin::LayerShellV1Window")) {
+            continue;
+        }
+        if (window->acceptsFocus()) {
+            return window;
+        }
+    }
+    return nullptr;
+}
+
+bool WorkspaceTrackerEffect::focusWindowUnderCursor()
+{
+    if (!prefersWindowUnderMouse()) {
+        return false;
+    }
+
+    KWin::EffectWindow* window = windowUnderCursor();
+    if (!window) {
+        return false;
+    }
+    if (window != KWin::effects->activeWindow()) {
+        KWin::effects->activateWindow(window);
+    }
+    return true;
+}
+
+bool WorkspaceTrackerEffect::FocusWindowUnderCursor()
+{
+    if (!callerIsShell()) {
+        qWarning() << "WorkspaceTracker: refusing FocusWindowUnderCursor from a caller that is not the shell";
+        return false;
+    }
+
+    return focusWindowUnderCursor();
+}
+
 void WorkspaceTrackerEffect::connectSocket()
 {
     if (m_socket->state() == QLocalSocket::UnconnectedState) {
@@ -259,8 +318,13 @@ void WorkspaceTrackerEffect::onDesktopChanged(
     KWin::VirtualDesktop* oldDesktop, KWin::VirtualDesktop* newDesktop, KWin::EffectWindow* with, KWin::LogicalOutput* output)
 {
     Q_UNUSED(oldDesktop)
-    Q_UNUSED(with)
     m_lastChangingOutput = nullptr;
+    // KWin has already picked a window by now; with mouse precedence its search ends
+    // on the drawers and focus goes nowhere, so pick again. A window being dragged
+    // to the new desktop keeps its focus.
+    if (!with && output == KWin::effects->activeScreen()) {
+        focusWindowUnderCursor();
+    }
     if (newDesktop && m_socket->state() == QLocalSocket::ConnectedState) {
         sendPayload(newDesktop->x11DesktopNumber(), 0.0f, 0.0f, output);
     }
