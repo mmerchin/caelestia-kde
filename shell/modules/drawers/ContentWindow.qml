@@ -102,11 +102,17 @@ StyledWindow {
     // KWin activates this surface when it starts taking the keyboard but does nothing
     // when it stops: the surface stays the active window, so after the overview or
     // launcher closes no app has focus until it is clicked (focus follows mouse only
-    // reacts to the pointer entering a window). Hand focus back once the keyboard is
-    // let go, unless something else already took it: to the window under the cursor
-    // when KWin is set to prefer it, otherwise to the last one used.
-    onWantsKeyboardChanged: {
-        if (!wantsKeyboard)
+    // reacts to the pointer entering a window). Hand focus back as soon as the panels
+    // are told to close, unless something else already took it: to the window under
+    // the cursor when KWin is set to prefer it, otherwise to the last one used.
+    //
+    // wantsKeyboard holds on until the closing animation ends, which is over a second
+    // for the overview; typing in that time would go nowhere. This follows what was
+    // asked for instead.
+    readonly property bool keyboardRequested: visibilities.launcher || visibilities.session || visibilities.dashboard || visibilities.sidebar || visibilities.overview || visibilities.utilities || (panels.popouts.hasCurrent && !panels.popouts.isDockPopout) || widgetSettings.open
+
+    onKeyboardRequestedChanged: {
+        if (!keyboardRequested)
             keyboardReleaseTimer.restart();
     }
 
@@ -115,7 +121,7 @@ StyledWindow {
 
         interval: 50
         onTriggered: {
-            if (root.wantsKeyboard || Kwin.activeWindow?.address || Kwin.pendingFocusAddress)
+            if (root.keyboardRequested || Kwin.activeWindow?.address || Kwin.pendingFocusAddress)
                 return;
             if (Kwin.focusWindowUnderCursor())
                 return;
