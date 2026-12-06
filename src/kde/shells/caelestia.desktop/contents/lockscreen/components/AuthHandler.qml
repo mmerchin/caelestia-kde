@@ -164,7 +164,13 @@ Item {
     }
 
     function respond(pass) {
-        if (!pass || pass.length === 0) return;
+        if (!pass || pass.length === 0) {
+            // A greeter whose PAM stack takes an empty answer as a request for face
+            // recognition says so with respondEmpty (the login screen does).
+            if (activeAuthenticator && typeof activeAuthenticator.respondEmpty === "function" && !activeAuthenticator.busy)
+                activeAuthenticator.respondEmpty();
+            return;
+        }
         root.clearAuthMessage();
         if (!activeAuthenticator) return;
         if (activeAuthenticator.pamTimeout || activeAuthenticator.inPasswordDelay) {

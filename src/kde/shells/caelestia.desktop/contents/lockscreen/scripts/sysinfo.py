@@ -52,7 +52,8 @@ def format_uptime(seconds: float) -> str:
 
 
 def current_user() -> str:
-    user = os.environ.get("USER") or os.environ.get("LOGNAME") or ""
+    # The login screen runs as the display manager's user and names the one it logs in.
+    user = os.environ.get("CAELESTIA_GREETER_USER") or os.environ.get("USER") or os.environ.get("LOGNAME") or ""
     if not user:
         try:
             user = pwd.getpwuid(os.getuid()).pw_name

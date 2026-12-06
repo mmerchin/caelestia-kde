@@ -10,6 +10,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/packages.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/download.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/toolchain.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/update-state.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/lib/sddm-lock.sh"
 
 export BUNDLE_DIR="${BUNDLE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 SHELL_DIR="$BUNDLE_DIR/shell"
@@ -678,6 +679,10 @@ for module in "${QML_MODULES[@]}"; do
 done
 
 export QML2_IMPORT_PATH="$QML_BASE${QML2_IMPORT_PATH:+:$QML2_IMPORT_PATH}"
+
+if ! refresh_installed_lock_modules; then
+    warn "Giriş ekranının QML eklentileri tazelenemedi; 05-sddm-theme.sh yeniden çalıştırılmalı."
+fi
 
 # The two helpers the shell elevates through polkit. They are installed here as root
 # rather than read from next to the shell, because a source install keeps the shell in

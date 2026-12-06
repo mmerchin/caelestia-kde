@@ -216,32 +216,41 @@ sync_optional_user_file \
     "$((5 * 1024 * 1024))" \
     "avatar.face"
 
-THEME_CONF_SRC="$CAEL_STATE/theme/sddm-theme.conf"
-THEME_CONF_DEST="$THEME_DIR/theme.conf"
-MAX_THEME_CONF_BYTES=$((1024 * 1024))
-
-if copy_user_file "$THEME_CONF_SRC" "$THEME_CONF_DEST" "$MAX_THEME_CONF_BYTES"; then
-    chmod 644 "$THEME_CONF_DEST"
-    echo "✓ Synced theme.conf"
-else
-    echo "No exported theme.conf, keeping the installed one."
+# The lock theme has no theme.conf of its own to export: it reads the shell's
+# configuration, and its theme.conf only names the background.
+LOCK_THEME=false
+if [[ -d "$THEME_DIR/lockscreen" ]]; then
+    LOCK_THEME=true
 fi
 
-# The shipped theme.conf says Linux, so the system information is written even
-# when the user never exported a theme: otherwise the login screen would show a
-# stale name and host on every other machine.
-if [[ -f "$THEME_CONF_DEST" ]]; then
-    sys_os="Linux"
-    if [[ -f /etc/os-release ]]; then
-        sys_os=$(grep -oP '^PRETTY_NAME="\K[^"]+' /etc/os-release || grep -oP '^PRETTY_NAME=\K.+' /etc/os-release || echo "Linux")
+if [[ "$LOCK_THEME" != "true" ]]; then
+    THEME_CONF_SRC="$CAEL_STATE/theme/sddm-theme.conf"
+    THEME_CONF_DEST="$THEME_DIR/theme.conf"
+    MAX_THEME_CONF_BYTES=$((1024 * 1024))
+
+    if copy_user_file "$THEME_CONF_SRC" "$THEME_CONF_DEST" "$MAX_THEME_CONF_BYTES"; then
+        chmod 644 "$THEME_CONF_DEST"
+        echo "✓ Synced theme.conf"
+    else
+        echo "No exported theme.conf, keeping the installed one."
     fi
-    sys_host=$(hostname 2>/dev/null || cat /etc/hostname 2>/dev/null || echo "localhost")
 
-    sys_os_escaped=$(printf '%s' "$sys_os" | sed 's/[\/&]/\\&/g')
-    sys_host_escaped=$(printf '%s' "$sys_host" | sed 's/[\/&]/\\&/g')
+    # The shipped theme.conf says Linux, so the system information is written even
+    # when the user never exported a theme: otherwise the login screen would show a
+    # stale name and host on every other machine.
+    if [[ -f "$THEME_CONF_DEST" ]]; then
+        sys_os="Linux"
+        if [[ -f /etc/os-release ]]; then
+            sys_os=$(grep -oP '^PRETTY_NAME="\K[^"]+' /etc/os-release || grep -oP '^PRETTY_NAME=\K.+' /etc/os-release || echo "Linux")
+        fi
+        sys_host=$(hostname 2>/dev/null || cat /etc/hostname 2>/dev/null || echo "localhost")
 
-    sed -i "s/^os=.*/os=$sys_os_escaped/" "$THEME_CONF_DEST"
-    sed -i "s/^host=.*/host=$sys_host_escaped/" "$THEME_CONF_DEST"
+        sys_os_escaped=$(printf '%s' "$sys_os" | sed 's/[\/&]/\\&/g')
+        sys_host_escaped=$(printf '%s' "$sys_host" | sed 's/[\/&]/\\&/g')
+
+        sed -i "s/^os=.*/os=$sys_os_escaped/" "$THEME_CONF_DEST"
+        sed -i "s/^host=.*/host=$sys_host_escaped/" "$THEME_CONF_DEST"
+    fi
 fi
 
 WALLPAPER_SRC="$CAEL_STATE/wallpaper/current"
@@ -281,6 +290,84 @@ if copy_user_file "$WALLPAPER_SRC" "$WALLPAPER_DEST" "$MAX_BYTES"; then
     echo "✓ Synced background"
 else
     echo "No readable wallpaper found, leaving existing background unchanged."
+fi
+
+# The lock theme reads what the lock screen reads, out of the greeter user's home: the
+# colours, the shell configuration and the avatar. The keyboard and language settings go
+# along for KWin, which runs as that user under the greeter.
+sync_lock_greeter() {
+    local greeter_home
+    greeter_home="$(getent passwd sddm | cut -d: -f6)"
+    if [[ -z "$greeter_home" || "$greeter_home" = "/" ]]; then
+        greeter_home="/var/lib/sddm"
+    fi
+
+    local state="$greeter_home/.local/state/caelestia"
+    local config="$greeter_home/.config"
+    local dir
+    for dir in "$greeter_home/.local" "$greeter_home/.local/state" "$state" "$config" "$config/caelestia"; do
+        [[ -d "$dir" ]] || install -d -o sddm -g sddm -m 0755 "$dir"
+    done
+
+    if [[ -f "$WALLPAPER_DEST" ]]; then
+        printf '[General]\nbackground=%s\n' "$WALLPAPER_DEST" > "$THEME_DIR/.theme.conf.new"
+        chmod 644 "$THEME_DIR/.theme.conf.new"
+        mv -f -- "$THEME_DIR/.theme.conf.new" "$THEME_DIR/theme.conf"
+        echo "✓ Selected the login screen background"
+    fi
+
+    sync_optional_user_file "$CAEL_STATE/scheme.json" "$state/scheme.json" "$((1024 * 1024))" "login screen colours"
+    sync_optional_user_file "$REAL_HOME/.face" "$greeter_home/.face" "$((5 * 1024 * 1024))" "login screen avatar"
+
+    local file
+    for file in kdeglobals kxkbrc kcminputrc plasma-localerc; do
+        copy_user_file "$REAL_HOME/.config/$file" "$config/$file" "$((1024 * 1024))" || true
+    done
+
+    # The shell's configuration, with the session buttons of a login screen: there is
+    # no session to leave or switch from yet, and power is what is left.
+    local shell_json="$config/caelestia/shell.json"
+    copy_user_file "$REAL_HOME/.config/caelestia/shell.json" "$shell_json" "$((1024 * 1024))" || rm -f -- "$shell_json"
+    if ! python3 - "$shell_json" <<'PYEOF'
+import json, os, sys
+
+path = sys.argv[1]
+config = {}
+if os.path.exists(path):
+    try:
+        with open(path) as f:
+            config = json.load(f)
+    except ValueError:
+        config = {}
+if not isinstance(config, dict):
+    config = {}
+
+lock = config.get("lock")
+if not isinstance(lock, dict):
+    lock = config["lock"] = {}
+lock.update(showSwitchUser=False, showLogout=False, showReboot=True, showShutdown=True)
+
+with open(path + ".new", "w") as f:
+    json.dump(config, f, indent=4)
+    f.write("\n")
+os.replace(path + ".new", path)
+PYEOF
+    then
+        echo "WARNING: could not write the login screen's shell configuration" >&2
+        return 1
+    fi
+    echo "✓ Synced the login screen configuration"
+
+    # copy_user_file hands each directory it writes into to root; the greeter has to be
+    # able to write its own home again, as tmpfiles.d made it.
+    chown -R sddm:sddm "$greeter_home/.local" "$config" 2>/dev/null || true
+    chown sddm:sddm "$greeter_home" "$greeter_home/.face" 2>/dev/null || true
+    chmod 0750 "$greeter_home"
+    chmod 600 "$shell_json"
+}
+
+if [[ "$LOCK_THEME" == "true" ]]; then
+    sync_lock_greeter || FAILED=1
 fi
 
 exit "$FAILED"

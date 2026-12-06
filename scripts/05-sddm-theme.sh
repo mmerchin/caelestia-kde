@@ -8,6 +8,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/privileges.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/install-fs.sh"
 # shellcheck source=scripts/lib/packages.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib/packages.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/lib/sddm-lock.sh"
 
 BUNDLE_DIR="${BUNDLE_DIR:?BUNDLE_DIR ayarlı değil}"
 SRC_DIR="$BUNDLE_DIR/src/sddm"
@@ -29,7 +30,9 @@ SYNC_SCRIPT="$INSTALL_DIR/scripts/sync.sh"
 installed_variant() {
     [[ -f "$1/metadata.desktop" ]] || return 1
 
-    if [[ -d "$1/singletons" ]]; then
+    if [[ -d "$1/lockscreen" ]]; then
+        printf 'lock\n'
+    elif [[ -d "$1/singletons" ]]; then
         printf 'mini\n'
     else
         printf 'full\n'
@@ -38,10 +41,10 @@ installed_variant() {
 
 VARIANT="${SDDM_THEME_VARIANT:-}"
 if [[ -z "$VARIANT" ]]; then
-    VARIANT="$(installed_variant "$INSTALL_DIR")" || VARIANT="full"
+    VARIANT="$(installed_variant "$INSTALL_DIR")" || VARIANT="lock"
 fi
 case "$VARIANT" in
-    full|mini) ;;
+    full|mini|lock) ;;
     *) die "Bilinmeyen SDDM tema çeşidi: $VARIANT" ;;
 esac
 
@@ -57,6 +60,12 @@ if install_is_packaged; then
 else
     if [[ ! -d "$THEME_SOURCE" ]]; then
         die "SDDM tema kaynağı bulunamadı: $THEME_SOURCE"
+    fi
+    if [[ "$VARIANT" == "lock" ]]; then
+        LOCK_STAGE="$(mktemp -d)"
+        trap 'rm -rf "$LOCK_STAGE"' EXIT
+        assemble_lock_theme "$BUNDLE_DIR" "$LOCK_STAGE"
+        THEME_SOURCE="$LOCK_STAGE"
     fi
 fi
 
@@ -428,6 +437,9 @@ elif [[ "$THEME_RUNNABLE" != "true" ]]; then
     remove_theme_selection
 else
 caelestia_sudo mkdir -p /etc/sddm.conf.d
+if [[ "$VARIANT" == "lock" ]]; then
+    lock_theme_dropin | caelestia_sudo tee /etc/sddm.conf.d/zz-caelestia.conf >/dev/null
+else
 cat <<'DROPIN' | caelestia_sudo tee /etc/sddm.conf.d/zz-caelestia.conf >/dev/null
 [General]
 GreeterEnvironment=QML_XHR_ALLOW_FILE_READ=1
@@ -435,6 +447,7 @@ GreeterEnvironment=QML_XHR_ALLOW_FILE_READ=1
 [Theme]
 Current=caelestia
 DROPIN
+fi
 caelestia_sudo rm -f /etc/sddm.conf.d/caelestia.conf
 ok "SDDM yapılandırma ek dosyası oluşturuldu."
 
