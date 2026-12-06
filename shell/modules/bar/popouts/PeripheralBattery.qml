@@ -56,10 +56,24 @@ ColumnLayout {
             }
 
             StyledText {
+                id: levelText
+
+                readonly property string device: (peripheralRow.modelData.model || "Device") + ": "
+
                 Layout.fillWidth: true
+                // Sized for a full charge, or the popout would resize with it.
+                Layout.minimumWidth: Math.ceil(levelWidest.advanceWidth)
                 wrapMode: Text.Wrap
-                text: (peripheralRow.modelData.model || "Device") + ": " + Math.round(peripheralRow.modelData.percentage * 100) + "%"
+                text: levelText.device + Math.round(peripheralRow.modelData.percentage * 100) + "%"
                 font.pointSize: Tokens.font.body.medium.pointSize * root.fontScale
+                font.features: ({"tnum": 1})
+
+                TextMetrics {
+                    id: levelWidest
+
+                    font: levelText.font
+                    text: levelText.device + "100%"
+                }
             }
         }
     }

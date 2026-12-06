@@ -70,6 +70,12 @@ FontBuilder FontBuilder::vaxes(QVariantMap axes) {
     return *this;
 }
 
+// Every digit gets the same advance, so a changing number keeps its width.
+FontBuilder FontBuilder::tabularFigures(bool on) {
+    m_font.setFeature(QFont::Tag("tnum"), on ? 1 : 0);
+    return *this;
+}
+
 QFont FontBuilder::build() const {
     return m_font;
 }

@@ -37,10 +37,23 @@ StyledRect {
         }
 
         StyledText {
+            id: tempText
+
+            // Sized for a two-digit frost, or the pill would resize with the
+            // temperature.
+            Layout.minimumWidth: Math.ceil(tempWidest.advanceWidth)
+            horizontalAlignment: Text.AlignHCenter
             visible: root.isHorizontal
             text: Weather.temp
-            font: Tokens.font.body.medium
+            font: Tokens.font.body.builders.medium.tabularFigures().build()
             color: Colours.palette.m3onSurface
+
+            TextMetrics {
+                id: tempWidest
+
+                font: tempText.font
+                text: "-" + Weather.temp.replace(/-?\d+/, "00")
+            }
         }
     }
 

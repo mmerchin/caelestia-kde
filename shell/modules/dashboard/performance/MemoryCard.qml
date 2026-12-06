@@ -84,9 +84,21 @@ StyledRect {
         }
 
         StyledText {
+            id: usageText
+
             Layout.alignment: Qt.AlignHCenter
+            // Sized for the widest usage, or the card would resize with it.
+            Layout.minimumWidth: Math.ceil(usageWidest.advanceWidth)
+            horizontalAlignment: Text.AlignHCenter
             text: Units.formatKibUsage(Memory.used, Memory.total)
-            font: Tokens.font.body.medium
+            font: Tokens.font.body.builders.medium.tabularFigures().build()
+
+            TextMetrics {
+                id: usageWidest
+
+                font: usageText.font
+                text: Units.formatKibUsageWidest(Memory.total)
+            }
         }
     }
 }

@@ -90,6 +90,10 @@ StyledRect {
                 }
 
                 StyledText {
+                    id: usageText
+
+                    // Sized for the widest usage, or the card would resize with it.
+                    Layout.minimumWidth: Storage.primaryDisk ? Math.ceil(usageWidest.advanceWidth) : 0
                     text: {
                         if (!Storage.primaryDisk)
                             return qsTr("No disks detected");
@@ -97,8 +101,15 @@ StyledRect {
                         const fmt = Units.formatKibUsage(Storage.primaryDisk.used, Storage.primaryDisk.total);
                         return fmt;
                     }
-                    font: Tokens.font.body.large
+                    font: Tokens.font.body.builders.large.tabularFigures().build()
                     color: root.accent
+
+                    TextMetrics {
+                        id: usageWidest
+
+                        font: usageText.font
+                        text: Storage.primaryDisk ? Units.formatKibUsageWidest(Storage.primaryDisk.total) : ""
+                    }
                 }
             }
         }

@@ -91,6 +91,17 @@ QtObject {
         return qsTr("%1 / %2", "used / total amount").arg(usedText).arg(totalText);
     }
 
+    // The widest text formatKibUsage() gives for this total. A text that
+    // reserves its width keeps the same size while the used amount changes.
+    function formatKibUsageWidest(totalKib: real): string {
+        const refBytes = totalKib * 1024;
+        const total = root._scaleBytes(refBytes, refBytes);
+        const digits = Math.max(1, Math.floor(total.value).toString().length);
+        const usedText = root.withDataUnit("0".repeat(digits) + ".0", total.unit);
+        const totalText = root.withDataUnit(+total.value.toFixed(1), total.unit);
+        return qsTr("%1 / %2", "used / total amount").arg(usedText).arg(totalText);
+    }
+
     function formatDuration(seconds: int, alwaysHours = false): string {
         if (seconds < 0)
             return "-1:-1";

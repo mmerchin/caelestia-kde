@@ -23,6 +23,7 @@ public:
     [[nodiscard]] Q_INVOKABLE FontBuilder capitalisation(QFont::Capitalization cap);
     [[nodiscard]] Q_INVOKABLE FontBuilder vaxis(const QString& tag, float value);
     [[nodiscard]] Q_INVOKABLE FontBuilder vaxes(QVariantMap axes);
+    [[nodiscard]] Q_INVOKABLE FontBuilder tabularFigures(bool on = true);
     [[nodiscard]] Q_INVOKABLE QFont build() const;
 
     [[nodiscard]] Q_INVOKABLE FontBuilder fill(float value);

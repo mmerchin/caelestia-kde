@@ -23,7 +23,7 @@ StyledRect {
 
     readonly property color colour: Colours.palette.m3tertiary
     readonly property int padding: Config.bar.clock.background ? Tokens.padding.medium : Tokens.padding.extraSmall
-    readonly property var font: Tokens.font.body.builders.small.size(root.textSize).scale(1.1)
+    readonly property var font: Tokens.font.body.builders.small.size(root.textSize).scale(1.1).tabularFigures()
 
     // All three digit pairs share one font: the widest pair sets the scale so the
     // clock does not jitter as the digits change. Seconds are excluded from the
@@ -107,11 +107,23 @@ StyledRect {
         }
 
         StyledText {
+            id: dayText
+
             Layout.alignment: Qt.AlignVCenter
+            // Two digits wide from the 1st on, so the clock keeps its width.
+            Layout.minimumWidth: Math.ceil(dayWidest.advanceWidth)
+            horizontalAlignment: Text.AlignHCenter
             visible: Config.bar.clock.showDate
             text: Time.format("d")
-            font: Tokens.font.body.builders.small.size(root.textSize).build()
+            font: Tokens.font.body.builders.small.size(root.textSize).tabularFigures().build()
             color: root.colour
+
+            TextMetrics {
+                id: dayWidest
+
+                font: dayText.font
+                text: "00"
+            }
         }
 
         Rectangle {
