@@ -26,8 +26,25 @@ privileged_copy_file() {
     local src="$1" dest="$2" mode="${3:-0644}"
 
     regular_file "$src" || return 1
-    caelestia_sudo dd if="$src" of="$dest" iflag=nofollow status=none 2>/dev/null || return 1
-    caelestia_sudo chmod "$mode" "$dest" || return 1
+    privileged_replace_file "$src" "$dest" "$mode"
+}
+
+# Puts "$1" at "$2" as root's, with mode "$3", by writing a file beside it and renaming
+# it over the target. A program that has the old file open or mapped keeps it; writing
+# into it in place would change a library under a running process (KWin loads the
+# effect this way) and crash it.
+privileged_replace_file() {
+    local src="$1" dest="$2" mode="$3" tmp
+
+    tmp="$(dirname -- "$dest")/.$(basename -- "$dest").caelestia-new"
+    if caelestia_sudo dd if="$src" of="$tmp" iflag=nofollow status=none 2>/dev/null \
+        && caelestia_sudo chmod "$mode" "$tmp" \
+        && caelestia_sudo chown root:root "$tmp" \
+        && caelestia_sudo mv -fT -- "$tmp" "$dest"; then
+        return 0
+    fi
+    caelestia_sudo rm -f -- "$tmp" 2>/dev/null
+    return 1
 }
 
 # Where a staged build may write, as the first directory component of a relative path. A
@@ -115,11 +132,20 @@ while IFS= read -r -d "" path; do
     # The tree is this user's, so a file they made setuid would arrive as root's setuid
     # binary; only the read, write and execute bits are carried across.
     printf -v mode '%o' "$(( 8#$raw & 0777 ))"
-    if ! dd if="$path" of="$dest/$rel" iflag=nofollow status=none 2>/dev/null; then
+    # Written beside the target and renamed over it: a running program keeps the old
+    # file it has mapped. Writing into it in place (a KWin effect, a Qt plugin) changes
+    # the code under the running compositor and crashes it, taking every window along.
+    tmp="$dest/$(dirname -- "$rel")/.$(basename -- "$rel").caelestia-new"
+    if ! dd if="$path" of="$tmp" iflag=nofollow status=none 2>/dev/null; then
+        rm -f -- "$tmp"
         status=1
         continue
     fi
-    chmod "$mode" "$dest/$rel" || status=1
+    if ! chmod "$mode" "$tmp" || ! mv -fT -- "$tmp" "$dest/$rel"; then
+        rm -f -- "$tmp"
+        status=1
+        continue
+    fi
     copied=$((copied + 1))
 done < <(find "$src" \( -type f -o -type l \) -print0 2>/dev/null)
 
@@ -165,9 +191,7 @@ install_privileged_helper() {
     dest="$dest_dir/$name"
 
     caelestia_sudo install -d -m 0755 -o root -g root "$dest_dir" || return 1
-    caelestia_sudo dd if="$src" of="$dest" iflag=nofollow status=none 2>/dev/null || return 1
-    caelestia_sudo chmod 0755 "$dest" || return 1
-    caelestia_sudo chown root:root "$dest" || return 1
+    privileged_replace_file "$src" "$dest" 0755 || return 1
 
     printf '%s\n' "$dest"
 }
