@@ -6,6 +6,7 @@ import Caelestia.Config
 import qs.components
 import qs.components.controls
 import qs.services
+import qs.utils
 import qs.modules.nexus.common
 
 PageBase {
@@ -134,6 +135,25 @@ PageBase {
             fallbackIcon: "translate"
             fallbackText: qsTr("System language")
             onSelected: item => GlobalConfig.general.language = item.code
+        }
+
+        SectionHeader {
+            text: qsTr("Greeting")
+        }
+
+        TextFieldRow {
+            first: true
+            last: true
+            label: qsTr("Name to call you")
+            subtext: qsTr("Used by the bar, launcher, assistant, lock screen and login screen")
+            placeholderText: SysInfo.user ? SysInfo.user.charAt(0).toUpperCase() + SysInfo.user.slice(1) : ""
+            value: GlobalConfig.general.displayName
+            onEditingFinished: text => {
+                GlobalConfig.general.displayName = text.trim();
+                GlobalConfig.save();
+                // The login screen reads a copy of the configuration.
+                Quickshell.execDetached(["sh", "-c", "s=/usr/share/sddm/themes/caelestia/scripts/sync.sh; [ -x \"$s\" ] && sudo -n \"$s\" --posthook"]);
+            }
         }
 
         SectionHeader {

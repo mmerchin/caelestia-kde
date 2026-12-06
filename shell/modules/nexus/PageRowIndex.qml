@@ -1768,6 +1768,13 @@ QtObject {
             subPage: "language"
         },
         {
+            label: qsTr("Name to call you"),
+            description: qsTr("Used by the bar, launcher, assistant, lock screen and login screen"),
+            section: qsTr("Language & Region"),
+            pageIdx: 7,
+            subPage: "language"
+        },
+        {
             label: qsTr("Temperature"),
             description: qsTr("Units for weather temperatures"),
             section: qsTr("Language & Region"),

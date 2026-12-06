@@ -2700,10 +2700,8 @@ Item {
                          ]
 
                          Component.onCompleted: {
-                             var user = Quickshell.env("USER") || "user";
-                             var userCapitalized = user.charAt(0).toUpperCase() + user.slice(1);
                              var phrase = phrases[Math.floor(Math.random() * phrases.length)];
-                             text = phrase.replace("%1", userCapitalized);
+                             text = phrase.replace("%1", SysInfo.displayName || "User");
                          }
                      }
                  }

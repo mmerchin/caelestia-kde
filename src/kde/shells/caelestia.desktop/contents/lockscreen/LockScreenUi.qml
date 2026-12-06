@@ -38,6 +38,9 @@ Item {
     property bool showSleep: true
     property bool showHibernate: false
     property bool showSwitchUser: true
+    // The name the shell's settings say to greet the user by; empty uses the full name.
+    property string displayName: ""
+    readonly property string greetingName: displayName || (typeof kscreenlocker_userName !== "undefined" ? kscreenlocker_userName : "User")
     property bool showLogout: true
     property bool showReboot: false
     property bool showShutdown: false
@@ -219,6 +222,9 @@ Item {
                     lockScreenUi.isCaelestiaMode = svc.caelestiaMode;
                 else if (cfg.general && typeof cfg.general.caelestiaMode === "boolean")
                     lockScreenUi.isCaelestiaMode = cfg.general.caelestiaMode;
+
+                if (cfg.general && typeof cfg.general.displayName === "string")
+                    lockScreenUi.displayName = cfg.general.displayName.trim();
 
                 var lk = cfg.lock || {};
                 if (typeof lk.recolourLogo === "boolean")
@@ -706,7 +712,7 @@ Item {
                             centerScale: lockScreenUi.centerScale
                             centerWidth: lockScreenUi.centerWidth
                             greetingInfo: lockScreenUi.greetingInfo
-                            userName: typeof kscreenlocker_userName !== "undefined" ? kscreenlocker_userName : "User"
+                            userName: lockScreenUi.greetingName
                             clSurfaceVariantFg: lockScreenUi.clSurfaceVariantFg
                             clPrimary: lockScreenUi.clPrimary
                         }
@@ -967,7 +973,7 @@ Item {
                     centerScale: lockScreenUi.centerScale
                     centerWidth: lockScreenUi.centerWidth
                     greetingInfo: lockScreenUi.greetingInfo
-                    userName: typeof kscreenlocker_userName !== "undefined" ? kscreenlocker_userName : "User"
+                    userName: lockScreenUi.greetingName
                     pillColor: lockScreenUi.clCardBg
                     clSurfaceVariantFg: lockScreenUi.clSurfaceVariantFg
                     clPrimary: lockScreenUi.clPrimary

@@ -8468,6 +8468,18 @@ Devam etmek için tıklayın</translation>
         <source>How times are shown across the shell</source>
         <translation>Kabuk genelinde saatlerin nasıl gösterileceği</translation>
     </message>
+    <message>
+        <source>Greeting</source>
+        <translation>Hitap</translation>
+    </message>
+    <message>
+        <source>Name to call you</source>
+        <translation>Size nasıl hitap edilsin</translation>
+    </message>
+    <message>
+        <source>Used by the bar, launcher, assistant, lock screen and login screen</source>
+        <translation>Çubuk, başlatıcı, asistan, kilit ekranı ve giriş ekranı bu adı kullanır</translation>
+    </message>
 </context>
 <context>
     <name>LauncherPanel</name>
@@ -16911,6 +16923,14 @@ Devam etmek için tıklayın</translation>
         <location line="+6"/>
         <source>Random order</source>
         <translation>Rastgele sıra</translation>
+    </message>
+    <message>
+        <source>Name to call you</source>
+        <translation>Size nasıl hitap edilsin</translation>
+    </message>
+    <message>
+        <source>Used by the bar, launcher, assistant, lock screen and login screen</source>
+        <translation>Çubuk, başlatıcı, asistan, kilit ekranı ve giriş ekranı bu adı kullanır</translation>
     </message>
 </context>
 <context>

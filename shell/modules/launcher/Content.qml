@@ -28,12 +28,8 @@ Item {
     readonly property bool isClipboardMode: search.text.startsWith(`${GlobalConfig.launcher.actionPrefix}clipboard `)
     readonly property int footerSpacing: Tokens.spacing.small
 
-    // The modern header greets with the login name, capitalised so it reads
-    // like a name instead of a shell variable.
-    readonly property string userName: {
-        const user = Quickshell.env("USER") || qsTr("there");
-        return user.charAt(0).toUpperCase() + user.slice(1);
-    }
+    // The modern header greets the user by the name set in the settings.
+    readonly property string userName: SysInfo.displayName || qsTr("there")
     // The profile picture hangs off the top edge of the card, so only its lower
     // half takes room inside the panel. The drawers window paints the circle
     // above the launcher and joins it to the card through the blob group.

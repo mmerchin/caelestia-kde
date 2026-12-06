@@ -23,6 +23,9 @@ Singleton {
 
     property string uptime
     readonly property string user: Quickshell.env("USER")
+    // The name greetings use: the one set in the settings, else the login name
+    // capitalised so it reads like a name instead of a shell variable.
+    readonly property string displayName: GlobalConfig.general.displayName.trim() || (user ? user.charAt(0).toUpperCase() + user.slice(1) : "")
     readonly property string wm: Quickshell.env("XDG_CURRENT_DESKTOP") || Quickshell.env("XDG_SESSION_DESKTOP")
     readonly property string shell: Quickshell.env("SHELL").split("/").pop()
 

@@ -68,6 +68,8 @@ class GeneralConfig : public settings::ObjectNode {
     CONFIG_PROPERTY(qreal, mediaGifSpeedAdjustment, 300)
     CONFIG_PROPERTY(qreal, sessionGifSpeed, 0.7)
     CONFIG_PROPERTY(QString, language, QStringLiteral("tr"))
+    // What the shell calls the user in greetings; empty uses the login name.
+    CONFIG_PROPERTY(QString, displayName, {})
     CONFIG_PROPERTY(bool, debugLogs, false)
     CONFIG_PROPERTY(bool, checkUpdates, true)
     CONFIG_PROPERTY(bool, magicLampEnabled, true)

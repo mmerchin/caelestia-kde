@@ -26,8 +26,7 @@ Item {
         // The engine retranslates only plain qsTr bindings, so this one follows the
         // catalogue itself; the bar is built before the shell loads it.
         void Translations.activeLanguage;
-        const username = Quickshell.env("USER") || qsTr("User");
-        const formattedUser = username.charAt(0).toUpperCase() + username.slice(1);
+        const formattedUser = SysInfo.displayName || qsTr("User");
 
         const mode = Config.bar.greeter.mode;
         if (mode === "slideshow" && (Config.bar.greeter.slideshowText || "").length > 0) {
