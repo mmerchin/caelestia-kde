@@ -15,6 +15,9 @@ Item {
 
     property string authMessage: ""
     property string pendingPassword: ""
+    // An empty answer waiting for a prompt: the PAM stack takes it as a request for
+    // face recognition (Howdy), so it is sent on like a password rather than dropped.
+    property bool pendingEmpty: false
     property bool viewVisible: true
     property bool showPrompt: false
     property bool expectingPrompt: false
@@ -62,12 +65,13 @@ Item {
     }
 
     function flushPendingPassword() {
-        if (!activeAuthenticator || root.pamTimeout || !root.promptPending || !root.isAuthenticatingState(activeAuthenticator) || root.pendingPassword.length === 0) return;
+        if (!activeAuthenticator || root.pamTimeout || !root.promptPending || !root.isAuthenticatingState(activeAuthenticator) || (root.pendingPassword.length === 0 && !root.pendingEmpty)) return;
         root.promptPending = false;
         if (typeof activeAuthenticator.respond === "function") {
             activeAuthenticator.respond(root.pendingPassword);
         }
         root.pendingPassword = "";
+        root.pendingEmpty = false;
         root.focusSecretRequested();
     }
 
@@ -165,13 +169,11 @@ Item {
 
     function respond(pass) {
         if (!pass || pass.length === 0) {
-            // A greeter whose PAM stack takes an empty answer as a request for face
-            // recognition says so with respondEmpty (the login screen does).
-            if (activeAuthenticator && typeof activeAuthenticator.respondEmpty === "function" && !activeAuthenticator.busy)
-                activeAuthenticator.respondEmpty();
+            root.respondEmpty();
             return;
         }
         root.clearAuthMessage();
+        root.pendingEmpty = false;
         if (!activeAuthenticator) return;
         if (activeAuthenticator.pamTimeout || activeAuthenticator.inPasswordDelay) {
             root.pendingPassword = pass;
@@ -187,6 +189,32 @@ Item {
         if (!activeAuthenticator.busy && typeof activeAuthenticator.startAuthenticating === "function") {
             activeAuthenticator.startAuthenticating();
         }
+    }
+
+    // Enter on an empty field. The PAM stacks of the lock and login screens answer an
+    // empty password with Howdy, so this is how face recognition is asked for; the
+    // login screen's authenticator has its own entry for it.
+    function respondEmpty() {
+        if (!activeAuthenticator || activeAuthenticator.busy || activeAuthenticator.unlocked) return;
+        if (typeof activeAuthenticator.respondEmpty === "function") {
+            activeAuthenticator.respondEmpty();
+            return;
+        }
+        root.clearAuthMessage();
+        root.pendingPassword = "";
+        if (root.pamTimeout) {
+            root.pendingEmpty = true;
+            return;
+        }
+        if (root.promptPending && root.isAuthenticatingState(activeAuthenticator) && typeof activeAuthenticator.respond === "function") {
+            root.promptPending = false;
+            root.pendingEmpty = false;
+            activeAuthenticator.respond("");
+            return;
+        }
+        root.pendingEmpty = true;
+        if (typeof activeAuthenticator.startAuthenticating === "function")
+            activeAuthenticator.startAuthenticating();
     }
 
     function startLogin(pass) {
@@ -249,6 +277,7 @@ Item {
             }
 
             root.pendingPassword = "";
+            root.pendingEmpty = false;
             root.promptPending = false;
             var authErr = (auth && auth.errorMessage) ? auth.errorMessage :
                           (activeAuthenticator && activeAuthenticator.errorMessage ? activeAuthenticator.errorMessage :
@@ -322,7 +351,7 @@ Item {
             if (activeAuthenticator && activeAuthenticator.prompt) {
                 root.handleMessage(activeAuthenticator.prompt);
             }
-            if (root.promptPending && root.pendingPassword.length > 0) {
+            if (root.promptPending && (root.pendingPassword.length > 0 || root.pendingEmpty)) {
                 // Defer past PamAuthenticator::promptInternal(), which records m_pendingPrompt after emitting this signal.
                 Qt.callLater(root.flushPendingPassword);
             }
@@ -335,7 +364,7 @@ Item {
             if (show && activeAuthenticator && activeAuthenticator.promptForSecret) {
                 root.handleMessage(activeAuthenticator.promptForSecret);
             }
-            if (root.promptPending && root.pendingPassword.length > 0) {
+            if (root.promptPending && (root.pendingPassword.length > 0 || root.pendingEmpty)) {
                 // Defer past PamAuthenticator::promptInternal(), which records m_pendingPrompt after emitting this signal.
                 Qt.callLater(root.flushPendingPassword);
             }
