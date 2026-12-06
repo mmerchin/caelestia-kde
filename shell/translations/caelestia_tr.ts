@@ -16945,6 +16945,14 @@ Devam etmek için tıklayın</translation>
         <source>Enter your password</source>
         <translation>Parolanızı girin</translation>
     </message>
+    <message>
+        <source>Scanning your face...</source>
+        <translation>Yüzünüz taranıyor...</translation>
+    </message>
+    <message>
+        <source>Face not recognised</source>
+        <translation>Yüz tanınmadı</translation>
+    </message>
 </context>
 <context>
     <name>PerfBattery</name>

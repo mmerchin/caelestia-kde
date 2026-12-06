@@ -40,6 +40,42 @@ FocusScope {
 
     signal loginRequested(string password)
 
+    // Face recognition (Howdy) runs when PAM gets an empty answer. It is only ever
+    // started on purpose: the face button, or Enter on an empty field.
+    property bool faceScanning: false
+    property bool faceFailed: false
+
+    function requestFace() {
+        if (root.pamTimeout || root.faceScanning || passwordBox.text.length > 0)
+            return;
+        root.faceFailed = false;
+        root.faceScanning = true;
+        faceScanTimeout.restart();
+        root.loginRequested("");
+    }
+
+    function submit() {
+        if (root.pamTimeout)
+            return;
+        if (passwordBox.text.length === 0)
+            root.requestFace();
+        else
+            root.loginRequested(passwordBox.text);
+    }
+
+    // A scan that never reports back must not leave the pill animating.
+    Timer {
+        id: faceScanTimeout
+        interval: 15000
+        onTriggered: root.faceScanning = false
+    }
+
+    Timer {
+        id: faceFailedTimer
+        interval: 2500
+        onTriggered: root.faceFailed = false
+    }
+
     function focusInput() {
         if (passwordBox.enabled)
             passwordBox.forceActiveFocus();
@@ -55,6 +91,11 @@ FocusScope {
     }
 
     function shake() {
+        if (root.faceScanning) {
+            root.faceScanning = false;
+            root.faceFailed = true;
+            faceFailedTimer.restart();
+        }
         root.isError = true;
         errorResetTimer.restart();
         rejectAnim.restart();
@@ -92,7 +133,10 @@ FocusScope {
 
     TextMetrics {
         id: placeholderMetrics
-        text: root.pamTimeout ? qsTr("Please wait...") : (root.lockoutActive && root.lockoutText.length > 0 ? root.lockoutText : qsTr("Enter your password"))
+        text: root.pamTimeout ? qsTr("Please wait...")
+            : root.faceScanning ? qsTr("Scanning your face...")
+            : root.faceFailed ? qsTr("Face not recognised")
+            : (root.lockoutActive && root.lockoutText.length > 0 ? root.lockoutText : qsTr("Enter your password"))
         font { pixelSize: Math.max(11, Math.round(13 * root.centerScale)); family: LockScreenConfig.fontHeading; weight: Font.Normal }
     }
 
@@ -158,7 +202,7 @@ FocusScope {
                     font.family: LockScreenConfig.fontIcon
                     font.pixelSize: Math.max(12, Math.round(16 * root.centerScale))
                     color: (root.graceLocked || root.lockoutActive || root.isError || rejectAnim.running) ? root.clError : (root.fprintDisabledDueToTries ? root.clError : root.clSurfaceVariantFg)
-                    visible: !root.isAuthenticating
+                    visible: !root.isAuthenticating || root.faceScanning
                     Behavior on color { ColorAnimation { duration: 250 } }
                 }
 
@@ -173,7 +217,7 @@ FocusScope {
                     id: spinner
                     anchors.centerIn: parent
                     width: 18 * root.centerScale; height: width
-                    visible: root.isAuthenticating
+                    visible: root.isAuthenticating && !root.faceScanning
                     Rectangle {
                         width: parent.width * 0.3; height: width; radius: width / 2
                         color: root.clPrimary
@@ -197,8 +241,21 @@ FocusScope {
                     anchors.centerIn: parent
                     text: placeholderMetrics.text
                     font: placeholderMetrics.font
-                    color: (root.lockoutActive && !root.isAuthenticating && !root.graceLocked) ? root.clError : (root.isAuthenticating ? root.clSecondary : root.clSurfaceVariantFg)
-                    opacity: passwordBox.text.length > 0 ? 0 : 1
+                    color: root.faceFailed || (root.lockoutActive && !root.isAuthenticating && !root.graceLocked) ? root.clError : (root.isAuthenticating || root.faceScanning ? root.clSecondary : root.clSurfaceVariantFg)
+                    opacity: passwordBox.text.length > 0 ? 0 : (root.faceScanning ? scanTextPulse.value : 1)
+
+                    // The scanning text breathes with the face button.
+                    QtObject {
+                        id: scanTextPulse
+                        property real value: 1
+                    }
+                    SequentialAnimation {
+                        running: root.faceScanning
+                        loops: Animation.Infinite
+                        onRunningChanged: if (!running) scanTextPulse.value = 1
+                        NumberAnimation { target: scanTextPulse; property: "value"; to: 0.45; duration: 700; easing.type: Easing.InOutSine }
+                        NumberAnimation { target: scanTextPulse; property: "value"; to: 1; duration: 700; easing.type: Easing.InOutSine }
+                    }
                     Behavior on color { ColorAnimation { duration: 250 } }
                     Behavior on opacity { NumberAnimation { duration: 150 } }
                 }
@@ -307,19 +364,21 @@ FocusScope {
                     }
 
                     onTextEdited: {
+                        root.faceFailed = false;
                         if (root.isError) {
                             root.isError = false;
                             errorResetTimer.stop();
                         }
                     }
 
-                    onAccepted: if (!root.pamTimeout) root.loginRequested(passwordBox.text)
+                    onAccepted: root.submit()
                 }
                 Binding { target: PasswordSync; property: "password"; value: passwordBox.text }
             }
 
             Item {
                 id: enterButton
+                readonly property bool hasText: passwordBox.text.length > 0
                 implicitWidth: Math.max(20, Math.round(28 * root.centerScale))
                 implicitHeight: implicitWidth
                 Layout.preferredWidth: implicitWidth
@@ -329,23 +388,58 @@ FocusScope {
                 MaterialShape {
                     id: enterShape
                     anchors.fill: parent
-                    color: passwordBox.text.length > 0 ? ((root.pamTimeout || root.lockoutActive) ? root.clError : root.clPrimary) : root.clSurfaceContainerHigh
-                    shape: passwordBox.text.length > 0 ? MaterialShape.Arrow : MaterialShape.Circle
+                    color: enterButton.hasText ? ((root.pamTimeout || root.lockoutActive) ? root.clError : root.clPrimary)
+                        : root.faceScanning ? root.clPrimary
+                        : root.faceFailed ? root.clError
+                        : (enterMouse.containsMouse ? Qt.tint(root.clSurfaceContainerHigh, Qt.rgba(root.clPrimary.r, root.clPrimary.g, root.clPrimary.b, 0.25)) : root.clSurfaceContainerHigh)
+                    shape: enterButton.hasText ? MaterialShape.Arrow : (root.faceScanning ? MaterialShape.Cookie9Sided : MaterialShape.Circle)
                     rotation: 90
-                    scale: passwordBox.text.length === 0 ? 1.0 : (enterMouse.pressed ? 0.6 : (enterMouse.containsMouse ? 0.8 : 0.7))
+                    scale: enterButton.hasText ? (enterMouse.pressed ? 0.6 : (enterMouse.containsMouse ? 0.8 : 0.7))
+                        : (enterMouse.pressed ? 0.85 : (root.faceScanning ? 1.15 : 1.0))
 
                     Behavior on color { ColorAnimation { duration: 250 } }
-                    Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
+
+                    // While scanning the shape turns slowly, like a lens hunting for focus.
+                    RotationAnimation on rotation {
+                        running: root.faceScanning && !enterButton.hasText
+                        from: 90; to: 450; duration: 2400
+                        loops: Animation.Infinite
+                        onRunningChanged: if (!running) enterShape.rotation = 90
+                    }
 
                     MouseArea {
                         id: enterMouse
                         anchors.fill: parent
                         hoverEnabled: true
-                        cursorShape: (passwordBox.text.length > 0 && !root.pamTimeout) ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        cursorShape: root.pamTimeout || root.faceScanning ? Qt.ArrowCursor : Qt.PointingHandCursor
                         onClicked: {
                             root.focusInput();
-                            if (passwordBox.text.length > 0 && !root.pamTimeout)
-                                root.loginRequested(passwordBox.text);
+                            root.submit();
+                        }
+                    }
+                }
+
+                // A ring that ripples outwards from the button while the camera looks.
+                Rectangle {
+                    id: scanRing
+                    anchors.centerIn: parent
+                    width: parent.width
+                    height: width
+                    radius: width / 2
+                    color: "transparent"
+                    border.color: root.clPrimary
+                    border.width: Math.max(1, Math.round(1.5 * root.centerScale))
+                    opacity: 0
+                    visible: root.faceScanning && !enterButton.hasText
+
+                    SequentialAnimation {
+                        running: scanRing.visible
+                        loops: Animation.Infinite
+                        onRunningChanged: if (!running) { scanRing.opacity = 0; scanRing.scale = 1; }
+                        ParallelAnimation {
+                            NumberAnimation { target: scanRing; property: "scale"; from: 1.0; to: 1.9; duration: 1200; easing.type: Easing.OutCubic }
+                            NumberAnimation { target: scanRing; property: "opacity"; from: 0.7; to: 0; duration: 1200; easing.type: Easing.OutCubic }
                         }
                     }
                 }
@@ -353,12 +447,32 @@ FocusScope {
                 Text {
                     id: enterIcon
                     anchors.centerIn: parent
-                    text: "arrow_forward"
+                    text: root.faceFailed ? "no_accounts" : "face"
                     font.family: LockScreenConfig.fontIcon
-                    font.pixelSize: Math.max(11, Math.round(14 * root.centerScale))
-                    color: passwordBox.text.length > 0 ? root.clPrimaryFg : root.clSurfaceVariantFg
-                    opacity: passwordBox.text.length > 0 ? 0 : 1
+                    font.pixelSize: Math.max(12, Math.round(17 * root.centerScale))
+                    color: root.faceScanning || root.faceFailed ? root.clPrimaryFg : (enterMouse.containsMouse ? root.clPrimary : root.clSurfaceVariantFg)
+                    opacity: enterButton.hasText ? 0 : 1
                     Behavior on opacity { NumberAnimation { duration: 150 } }
+                    Behavior on color { ColorAnimation { duration: 200 } }
+
+                    // The scan line sweeping over the face.
+                    Rectangle {
+                        id: scanLine
+                        width: parent.width * 1.1
+                        height: Math.max(1, Math.round(2 * root.centerScale))
+                        radius: height / 2
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        color: root.clPrimaryFg
+                        opacity: 0.85
+                        visible: root.faceScanning && !enterButton.hasText
+
+                        SequentialAnimation on y {
+                            running: scanLine.visible
+                            loops: Animation.Infinite
+                            NumberAnimation { from: enterIcon.height * 0.1; to: enterIcon.height * 0.9; duration: 650; easing.type: Easing.InOutSine }
+                            NumberAnimation { from: enterIcon.height * 0.9; to: enterIcon.height * 0.1; duration: 650; easing.type: Easing.InOutSine }
+                        }
+                    }
                 }
             }
         }
