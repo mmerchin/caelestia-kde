@@ -17,9 +17,17 @@ else
     WALLS_DIR="$HOME/Pictures/Wallpapers"
 fi
 PACK_DIR="$WALLS_DIR/dharmx-digital"
-DEFAULT_IMAGE="$PACK_DIR/a_couple_of_people_standing_on_a_mountain.png"
+DEFAULT_IMAGE="$PACK_DIR/4lge2mhk38aa1.webp"
+# Only the wallpapers without people or animals are fetched; the list is reviewed by hand.
+ALLOW_LIST="$(dirname "${BASH_SOURCE[0]}")/../src/wallpapers/figursuz.txt"
 
 info "Downloading wallpaper pack (dharmx/walls digital)..."
+
+mapfile -t allowed < <(grep -vE '^\s*(#|$)' "$ALLOW_LIST" 2>/dev/null)
+if [[ ${#allowed[@]} -eq 0 ]]; then
+    warn "Wallpaper allow-list missing or empty ($ALLOW_LIST) - skipping pack download."
+    exit 0
+fi
 
 if [[ -d "$PACK_DIR" ]] && [[ -n "$(ls -A "$PACK_DIR" 2>/dev/null)" ]]; then
     ok "Wallpaper pack already present at $PACK_DIR"
@@ -40,7 +48,7 @@ if ! git clone --depth 1 --filter=blob:none --sparse \
     exit 0
 fi
 
-if ! git -C "$TMP_DIR/walls" sparse-checkout set digital >/dev/null 2>&1; then
+if ! git -C "$TMP_DIR/walls" sparse-checkout set --no-cone "${allowed[@]/#/\/digital\/}" >/dev/null 2>&1; then
     warn "Failed to check out the digital wallpapers - skipping pack download."
     exit 0
 fi
@@ -50,13 +58,10 @@ STAGING="$WALLS_DIR/.dharmx-digital.tmp"
 rm -rf "$STAGING"
 mkdir -p "$STAGING"
 
-shopt -s nullglob nocaseglob
-files=( "$TMP_DIR/walls/digital"/*.png \
-        "$TMP_DIR/walls/digital"/*.jpg \
-        "$TMP_DIR/walls/digital"/*.jpeg \
-        "$TMP_DIR/walls/digital"/*.webp \
-        "$TMP_DIR/walls/digital"/*.gif )
-shopt -u nullglob nocaseglob
+files=()
+for name in "${allowed[@]}"; do
+    [[ -f "$TMP_DIR/walls/digital/$name" ]] && files+=( "$TMP_DIR/walls/digital/$name" )
+done
 
 if [[ ${#files[@]} -eq 0 ]]; then
     rm -rf "$STAGING"
