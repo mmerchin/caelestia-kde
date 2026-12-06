@@ -94,9 +94,12 @@ privileged_copy_tree() {
     # And a tree may only put files where an install of this project puts them. Without
     # this, a build tool that staged etc/sudoers.d/… would have root write it: the copy
     # below trusts the tree's own layout, and the tree is this user's to shape.
-    local entry
+    # The path checked is where the file lands, so a tree installed under a directory
+    # of its own is judged by that directory, not by its paths relative to it.
+    local entry root="${dest%/}"
+    root="${root#/}"
     while IFS= read -r entry; do
-        staged_path_is_installable "${entry#"$src"/}" || return 1
+        staged_path_is_installable "${root:+$root/}${entry#"$src"/}" || return 1
     done < <(find "$src" -mindepth 1 \( -type f -o -type l \) -print 2>/dev/null)
 
     caelestia_sudo bash -s -- "$src" "$dest" << 'EOF' || status=$?
