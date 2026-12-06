@@ -1,5 +1,6 @@
 
 import QtQuick
+import Caelestia
 import Caelestia.Services
 import M3Shapes
 
@@ -9,6 +10,11 @@ Item {
     property bool locked: true
     property bool viewVisible: false
     property string notification
+
+    // The greeter is not the shell, so nothing else loads the shell's translation
+    // catalogue here; the qsTr strings of the lock screen and the texts the services
+    // build (the weather description) come from it.
+    readonly property string language: Translations.activeLanguage
 
     signal clearPassword()
     signal notificationRepeated()

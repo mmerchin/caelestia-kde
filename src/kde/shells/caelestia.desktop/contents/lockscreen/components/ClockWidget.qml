@@ -129,7 +129,7 @@ ColumnLayout {
     Text {
         id: dateText
         Layout.alignment: Qt.AlignHCenter
-        text: Qt.formatDate(root.currentTime, "dddd • d MMM").toUpperCase()
+        text: Qt.locale().toString(root.currentTime, "dddd • d MMM").toLocaleUpperCase(Qt.locale().name.replace("_", "-"))
         font {
             family: root.clockFontFamily
             pointSize: Math.max(10, Math.round(14 * root.centerScale))

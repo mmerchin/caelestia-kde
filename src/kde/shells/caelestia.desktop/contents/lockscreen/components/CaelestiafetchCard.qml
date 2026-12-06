@@ -34,6 +34,12 @@ Rectangle {
 
     readonly property bool showLargeLogo: root.width >= (280 * root.centerScale)
 
+    function formatUptime(seconds) {
+        var h = Math.floor(seconds / 3600);
+        var m = Math.floor((seconds % 3600) / 60);
+        return h > 0 ? qsTr("%1 hours, %2 mins").arg(h).arg(m) : qsTr("%1 mins").arg(m);
+    }
+
     readonly property var fetchLines: {
         var osStr = "";
         var wmStr = "KDE";
@@ -45,7 +51,8 @@ Rectangle {
                 if (fetchInfo.os)     osStr   = fetchInfo.os;
                 if (fetchInfo.wm)     wmStr   = fetchInfo.wm;
                 if (fetchInfo.user)   userStr = fetchInfo.user;
-                if (fetchInfo.uptime) upStr   = fetchInfo.uptime;
+                if (typeof fetchInfo.uptimeSeconds === "number") upStr = formatUptime(fetchInfo.uptimeSeconds);
+                else if (fetchInfo.uptime) upStr = fetchInfo.uptime;
             } else if (Array.isArray(fetchInfo)) {
                 for (var i = 0; i < fetchInfo.length; i++) {
                     var item = fetchInfo[i];
@@ -53,28 +60,36 @@ Rectangle {
                     else if (item.type === "WM") wmStr = item.result.name || wmStr;
                     else if (item.type === "USER") userStr = item.result.name || userStr;
                     else if (item.type === "Uptime") {
-                        var s = item.result.uptime > 1000000 ? Math.floor(item.result.uptime / 1000) : item.result.uptime;
-                        var h = Math.floor(s / 3600);
-                        var m = Math.floor((s % 3600) / 60);
-                        upStr = (h > 0 ? (h + " hours, ") : "") + m + " mins";
+                        upStr = formatUptime(item.result.uptime > 1000000 ? item.result.uptime / 1000 : item.result.uptime);
                     }
                 }
             }
         }
 
+        var labels = {
+            os: qsTr("OS"),
+            wm: qsTr("WM"),
+            user: qsTr("USER"),
+            up: qsTr("UP")
+        };
+        var width = Math.max(labels.os.length, labels.wm.length, labels.user.length, labels.up.length);
+        function line(label, value) {
+            return label.padEnd(width) + ": " + value;
+        }
+
         var lines = [];
         if (root.height >= 180 * root.centerScale) {
-            lines.push("OS  : " + osStr);
-            lines.push("WM  : " + wmStr);
-            lines.push("USER: " + userStr);
-            lines.push("UP  : " + upStr);
+            lines.push(line(labels.os, osStr));
+            lines.push(line(labels.wm, wmStr));
+            lines.push(line(labels.user, userStr));
+            lines.push(line(labels.up, upStr));
         } else if (root.height >= 140 * root.centerScale) {
-            lines.push("OS  : " + osStr);
-            lines.push("USER: " + userStr);
-            lines.push("UP  : " + upStr);
+            lines.push(line(labels.os, osStr));
+            lines.push(line(labels.user, userStr));
+            lines.push(line(labels.up, upStr));
         } else {
-            lines.push("OS  : " + osStr);
-            lines.push("UP  : " + upStr);
+            lines.push(line(labels.os, osStr));
+            lines.push(line(labels.up, upStr));
         }
         return lines;
     }

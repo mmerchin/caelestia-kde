@@ -74,6 +74,7 @@ def main() -> None:
             uptime_secs = float(f.read().split()[0])
         uptime = format_uptime(uptime_secs)
     except OSError:
+        uptime_secs = None
         uptime = "unknown"
 
     print(json.dumps({
@@ -81,6 +82,8 @@ def main() -> None:
         "wm":       "KDE",
         "user":     current_user(),
         "uptime":   uptime,
+        # The lock screen words the uptime itself, in the shell's language.
+        "uptimeSeconds": uptime_secs,
         "id":       logo_id,
         "logoPath": logo_path,
     }))

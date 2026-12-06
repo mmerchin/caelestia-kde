@@ -1,4 +1,5 @@
 import QtQuick
+import Caelestia
 
 import "lockscreen"
 
@@ -153,8 +154,14 @@ Item {
         cache: false
     }
 
-    LockScreen {
+    // The lock screen is created once the shell's translation catalogue is in: a text
+    // built before it would stay in English, as the engine retranslates only plain
+    // qsTr bindings.
+    Loader {
         anchors.fill: parent
-        viewVisible: true
+        active: Translations.activeLanguage.length > 0
+        sourceComponent: LockScreen {
+            viewVisible: true
+        }
     }
 }

@@ -32,6 +32,15 @@ stage_lock_modules() {
         rm -rf "${stage:?}/imports/$module"
         cp -r --no-dereference -- "$qml_base/$module" "$stage/imports/$module"
     done
+
+    # The shell's translation catalogues; the plugin looks for them in the shell's
+    # config directory, which the greeter cannot read.
+    local translations="${CAELESTIA_TRANSLATIONS_SRC:-$HOME/.config/quickshell/caelestia/translations}"
+    rm -rf "${stage:?}/translations"
+    mkdir -p "$stage/translations"
+    if compgen -G "$translations/caelestia_*.qm" >/dev/null; then
+        cp -- "$translations"/caelestia_*.qm "$stage/translations/"
+    fi
 }
 
 # assemble_lock_theme BUNDLE_DIR STAGE
@@ -64,16 +73,16 @@ refresh_installed_lock_modules() {
     fi
 
     local module
-    for module in Caelestia M3Shapes; do
-        caelestia_sudo mkdir -p "$install_dir/imports/$module"
-        if ! privileged_copy_tree "$stage/imports/$module" "$install_dir/imports/$module"; then
+    for module in imports/Caelestia imports/M3Shapes translations; do
+        caelestia_sudo mkdir -p "$install_dir/$module"
+        if ! privileged_copy_tree "$stage/$module" "$install_dir/$module"; then
             rm -rf "$stage"
             return 1
         fi
     done
     rm -rf "$stage"
-    caelestia_sudo find "$install_dir/imports" -type d -exec chmod 755 {} +
-    caelestia_sudo find "$install_dir/imports" -type f -exec chmod 644 {} +
+    caelestia_sudo find "$install_dir/imports" "$install_dir/translations" -type d -exec chmod 755 {} +
+    caelestia_sudo find "$install_dir/imports" "$install_dir/translations" -type f -exec chmod 644 {} +
 }
 
 # The SDDM configuration of the lock theme. The greeter runs under KWin as on Plasma's
@@ -103,7 +112,7 @@ lock_theme_dropin() {
 DisplayServer=wayland
 InputMethod=
 Numlock=on
-GreeterEnvironment=QT_WAYLAND_SHELL_INTEGRATION=layer-shell,QML_XHR_ALLOW_FILE_READ=1,QML_IMPORT_PATH=$install_dir/imports,CAELESTIA_GREETER_USER=$user${lang:+,LANG=$lang}
+GreeterEnvironment=QT_WAYLAND_SHELL_INTEGRATION=layer-shell,QML_XHR_ALLOW_FILE_READ=1,QML_IMPORT_PATH=$install_dir/imports,CAELESTIA_TRANSLATIONS_DIR=$install_dir/translations,CAELESTIA_GREETER_USER=$user${lang:+,LANG=$lang}
 
 [Wayland]
 CompositorCommand=${kwin_env}kwin_wayland --drm --no-lockscreen --no-global-shortcuts --no-kactivities${inputmethod} --locale1

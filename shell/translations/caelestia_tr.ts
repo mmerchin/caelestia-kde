@@ -4341,6 +4341,39 @@
     </message>
 </context>
 <context>
+    <name>CaelestiafetchCard</name>
+    <message>
+        <location filename="../../src/kde/shells/caelestia.desktop/contents/lockscreen/components/CaelestiafetchCard.qml" line="59"/>
+        <source>%1 hours, %2 mins</source>
+        <translation>%1 sa %2 dk</translation>
+    </message>
+    <message>
+        <location filename="../../src/kde/shells/caelestia.desktop/contents/lockscreen/components/CaelestiafetchCard.qml" line="+0"/>
+        <source>%1 mins</source>
+        <translation>%1 dk</translation>
+    </message>
+    <message>
+        <location filename="../../src/kde/shells/caelestia.desktop/contents/lockscreen/components/CaelestiafetchCard.qml" line="+7"/>
+        <source>OS</source>
+        <translation>Sistem</translation>
+    </message>
+    <message>
+        <location filename="../../src/kde/shells/caelestia.desktop/contents/lockscreen/components/CaelestiafetchCard.qml" line="+1"/>
+        <source>WM</source>
+        <translation>Masaüstü</translation>
+    </message>
+    <message>
+        <location filename="../../src/kde/shells/caelestia.desktop/contents/lockscreen/components/CaelestiafetchCard.qml" line="+1"/>
+        <source>USER</source>
+        <translation>Kullanıcı</translation>
+    </message>
+    <message>
+        <location filename="../../src/kde/shells/caelestia.desktop/contents/lockscreen/components/CaelestiafetchCard.qml" line="+1"/>
+        <source>UP</source>
+        <translation>Açık</translation>
+    </message>
+</context>
+<context>
     <name>CalcItem</name>
     <message>
         <location filename="../modules/launcher/items/CalcItem.qml" line="+60"/>
