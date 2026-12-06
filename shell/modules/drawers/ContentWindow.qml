@@ -99,6 +99,29 @@ StyledWindow {
     // Panels' answer to give: it is the one place that has them all.
     readonly property bool wantsKeyboard: panels.wantsKeyboard || widgetSettings.open
 
+    // KWin activates this surface when it starts taking the keyboard but does nothing
+    // when it stops: the surface stays the active window, so after the overview or
+    // launcher closes no app has focus until it is clicked (focus follows mouse only
+    // reacts to the pointer entering a window). Hand focus back once the keyboard is
+    // let go, unless something else already took it.
+    onWantsKeyboardChanged: {
+        if (!wantsKeyboard)
+            keyboardReleaseTimer.restart();
+    }
+
+    Timer {
+        id: keyboardReleaseTimer
+
+        interval: 50
+        onTriggered: {
+            if (root.wantsKeyboard || Kwin.activeWindow?.address || Kwin.pendingFocusAddress)
+                return;
+            const win = Kwin.openedApp(root.screen?.name ?? "");
+            if (win?.address)
+                Kwin.focusWindow(win.address);
+        }
+    }
+
     onHasFullscreenChanged: {
         if (!hasFullscreen)
             return;
