@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Character ranges like [a-z] skip letters such as "i" under tr_TR collation; keep them ASCII.
+export LC_COLLATE=C
 # caelestia-shell-ipc - manage the shell by config *path*, not config name, which avoids
 # the ambiguity between ~/.config/quickshell/shell.qml and .../caelestia/shell.qml.
 #

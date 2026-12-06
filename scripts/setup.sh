@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 
 set -euo pipefail
+# Character ranges like [a-z] skip letters such as "i" under tr_TR collation; keep them ASCII.
+export LC_COLLATE=C
 export CAELESTIA_SETUP_RUNNING=1
 
 tput civis 2>/dev/null || true

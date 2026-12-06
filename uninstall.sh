@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 
 set -uo pipefail
+# Character ranges like [a-z] skip letters such as "i" under tr_TR collation; keep them ASCII.
+export LC_COLLATE=C
 
 BUNDLE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 

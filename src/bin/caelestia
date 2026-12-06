@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Character ranges like [a-z] skip letters such as "i" under tr_TR collation; keep them ASCII.
+export LC_COLLATE=C
 # caelestia - the Caelestia command.
 #
 # One entry point for the session: start the shell, install, update, screenshot,

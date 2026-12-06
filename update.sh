@@ -2,6 +2,8 @@
 export PATH="$HOME/.local/bin:$PATH"
 
 set -uo pipefail
+# Character ranges like [a-z] skip letters such as "i" under tr_TR collation; keep them ASCII.
+export LC_COLLATE=C
 
 source "$(dirname "${BASH_SOURCE[0]}")/scripts/lib/log.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/scripts/lib/privileges.sh"

@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Character ranges like [a-z] skip letters such as "i" under tr_TR collation; keep them ASCII.
+export LC_COLLATE=C
 # caelestia-color - the color pipeline behind `caelestia wallpaper` and `caelestia scheme`.
 # State: $XDG_STATE_HOME/caelestia/{scheme.json,wallpaper/,theme/}.
 # Config: $XDG_CONFIG_HOME/caelestia/cli.json; an absent key is on.
