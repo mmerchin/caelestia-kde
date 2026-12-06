@@ -103,16 +103,22 @@ StyledWindow {
     // when it stops: the surface stays the active window, so after the overview or
     // launcher closes no app has focus until it is clicked (focus follows mouse only
     // reacts to the pointer entering a window). Hand focus back as soon as the panels
-    // are told to close, unless something else already took it: to the window under
-    // the cursor when KWin is set to prefer it, otherwise to the last one used.
+    // are told to close, unless a window was picked (the overview's choice): to the
+    // window under the cursor when KWin is set to prefer it, otherwise to the last one
+    // used if nothing has the focus.
     //
     // wantsKeyboard holds on until the closing animation ends, which is over a second
     // for the overview; typing in that time would go nowhere. This follows what was
     // asked for instead.
     readonly property bool keyboardRequested: visibilities.launcher || visibilities.session || visibilities.dashboard || visibilities.sidebar || visibilities.overview || visibilities.utilities || (panels.popouts.hasCurrent && !panels.popouts.isDockPopout) || widgetSettings.open
+    // While the whole screen takes the pointer, no window sees it enter, so
+    // focus-follows-mouse stands still however far the cursor moves. When the hold
+    // ends the focus has to catch up with the cursor, whether or not the shell had
+    // the keyboard in the meantime.
+    readonly property bool holdsFocusInput: keyboardRequested || capturesOverlayInput
 
-    onKeyboardRequestedChanged: {
-        if (!keyboardRequested)
+    onHoldsFocusInputChanged: {
+        if (!holdsFocusInput)
             keyboardReleaseTimer.restart();
     }
 
@@ -121,9 +127,9 @@ StyledWindow {
 
         interval: 50
         onTriggered: {
-            if (root.keyboardRequested || Kwin.activeWindow?.address || Kwin.pendingFocusAddress)
+            if (root.holdsFocusInput || Kwin.pendingFocusAddress)
                 return;
-            if (Kwin.focusWindowUnderCursor())
+            if (Kwin.focusWindowUnderCursor() || Kwin.activeWindow?.address)
                 return;
             const win = Kwin.openedApp(root.screen?.name ?? "");
             if (win?.address)

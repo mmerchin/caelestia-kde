@@ -94,12 +94,14 @@ Item {
     }
     function activateSelected(): void {
         const wins = root.currentWindows;
-        if (root.selectedIndex < 0 || root.selectedIndex >= wins.length)
+        const addr = root.selectedIndex >= 0 && root.selectedIndex < wins.length ? wins[root.selectedIndex].address : "";
+        // Nothing picked: close anyway, and the drawers hand the focus to the
+        // window under the cursor.
+        if (!addr) {
+            root.requestClose();
             return;
-        const addr = wins[root.selectedIndex].address;
-        if (!addr)
-            return;
-                    Kwin.focusWindow(addr);
+        }
+        Kwin.focusWindow(addr);
         if (listView.currentIndex >= 0)
             Kwin.switchToWorkspace(Kwin.workspaces[listView.currentIndex].index, root.screen.name);
         root.requestClose();

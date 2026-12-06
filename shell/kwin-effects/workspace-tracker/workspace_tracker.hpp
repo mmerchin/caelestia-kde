@@ -74,6 +74,8 @@ private:
     /// KWin's own search this skips the shell's surfaces: the drawers cover the whole
     /// screen, so KWin always finds them first and then gives focus to nothing.
     static KWin::EffectWindow* windowUnderCursor();
+    /// Whether a shell surface has the keyboard, i.e. one of its panels is open.
+    static bool shellHasKeyboard();
     bool focusWindowUnderCursor();
 
     QLocalSocket* m_socket;

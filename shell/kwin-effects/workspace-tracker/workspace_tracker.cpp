@@ -234,6 +234,12 @@ KWin::EffectWindow* WorkspaceTrackerEffect::windowUnderCursor()
     return nullptr;
 }
 
+bool WorkspaceTrackerEffect::shellHasKeyboard()
+{
+    const KWin::EffectWindow* active = KWin::effects->activeWindow();
+    return active && active->window() && active->window()->inherits("KWin::LayerShellV1Window");
+}
+
 bool WorkspaceTrackerEffect::focusWindowUnderCursor()
 {
     if (!prefersWindowUnderMouse()) {
@@ -321,8 +327,10 @@ void WorkspaceTrackerEffect::onDesktopChanged(
     m_lastChangingOutput = nullptr;
     // KWin has already picked a window by now; with mouse precedence its search ends
     // on the drawers and focus goes nowhere, so pick again. A window being dragged
-    // to the new desktop keeps its focus.
-    if (!with && output == KWin::effects->activeScreen()) {
+    // to the new desktop keeps its focus, and so does a shell panel that has the
+    // keyboard (the overview stays open across desktops): the shell picks the window
+    // under the cursor itself when the panel closes.
+    if (!with && output == KWin::effects->activeScreen() && !shellHasKeyboard()) {
         focusWindowUnderCursor();
     }
     if (newDesktop && m_socket->state() == QLocalSocket::ConnectedState) {
