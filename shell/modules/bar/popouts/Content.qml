@@ -244,6 +244,13 @@ Item {
         }
 
         Popout {
+            name: "hwpulse"
+            sourceComponent: HwPulsePopout {
+                popouts: root.popouts
+            }
+        }
+
+        Popout {
             name: "performance"
             sourceComponent: Performance {
                 popouts: root.popouts

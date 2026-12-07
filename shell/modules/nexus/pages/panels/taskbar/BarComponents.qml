@@ -49,6 +49,7 @@ PageBase {
             "keepawake": { icon: "coffee", name: qsTr("Keep Awake") },
             "notes": { icon: "sticky_note_2", name: qsTr("Notes") },
             "performance": { icon: "speed", name: qsTr("Performance") },
+            "hwpulse": { icon: "monitor_heart", name: qsTr("Hardware Pulse") },
             "weather": { icon: "cloud", name: qsTr("Weather") }
         };
 
