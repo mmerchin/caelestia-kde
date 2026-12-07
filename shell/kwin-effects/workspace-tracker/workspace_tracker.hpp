@@ -57,6 +57,7 @@ private Q_SLOTS:
     void onDesktopChangingCancelled();
     void onDesktopChanged(KWin::VirtualDesktop* oldDesktop, KWin::VirtualDesktop* newDesktop, KWin::EffectWindow* with, KWin::LogicalOutput* output);
     void connectSocket();
+    void keepShellDesktopOnTop();
 
 private:
     void sendPayload(int desktop, float x, float y, KWin::LogicalOutput* output);
@@ -78,6 +79,11 @@ private:
     /// Whether a shell surface has the keyboard, i.e. one of its panels is open.
     static bool shellHasKeyboard();
     bool focusWindowUnderCursor();
+    /// Whether @p window is one of the shell's own desktop surfaces (the background
+    /// window that holds the desktop widgets and icons).
+    static bool isShellDesktop(const KWin::EffectWindow* window);
+
+    bool m_restackQueued = false;
 
     QLocalSocket* m_socket;
     QPointer<KWin::LogicalOutput> m_lastChangingOutput;

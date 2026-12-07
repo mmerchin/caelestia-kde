@@ -2570,12 +2570,12 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+585"/>
+        <location line="+584"/>
         <source>System tray</source>
         <translation>Sistem tepsisi</translation>
     </message>
     <message>
-        <location line="-584"/>
+        <location line="-583"/>
         <source>Updates</source>
         <translation>Güncellemeler</translation>
     </message>
@@ -2688,11 +2688,6 @@
         <location line="+1"/>
         <source>Performance</source>
         <translation>Başarım</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Hardware Pulse</source>
-        <translation>Donanım Nabzı</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -4857,7 +4852,7 @@
         <location line="+19"/>
         <location line="+12"/>
         <location line="+12"/>
-        <location line="+161"/>
+        <location line="+154"/>
         <location line="+29"/>
         <location line="+12"/>
         <location line="+12"/>
@@ -4870,7 +4865,7 @@
         <translation>Ögeler ve Modüller</translation>
     </message>
     <message>
-        <location line="-331"/>
+        <location line="-324"/>
         <source>Clock settings</source>
         <translation>Saat ayarları</translation>
     </message>
@@ -4890,7 +4885,7 @@
         <translation>Durum simgeleri ayarları</translation>
     </message>
     <message>
-        <location line="+161"/>
+        <location line="+154"/>
         <source>Workspaces settings</source>
         <translation>Çalışma alanları ayarları</translation>
     </message>
@@ -8011,9 +8006,9 @@ Devam etmek için tıklayın</translation>
     </message>
 </context>
 <context>
-    <name>HwPulsePopout</name>
+    <name>HwPulseView</name>
     <message>
-        <location filename="../modules/bar/popouts/HwPulsePopout.qml" line="+31"/>
+        <location filename="../components/hwpulse/HwPulseView.qml" line="+29"/>
         <source>last %1 min</source>
         <translation>son %1 dk</translation>
     </message>
@@ -8048,7 +8043,7 @@ Devam etmek için tıklayın</translation>
         <translation>Serin</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+22"/>
         <source>Hardware Pulse</source>
         <translation>Donanım Nabzı</translation>
     </message>
@@ -8064,20 +8059,20 @@ Devam etmek için tıklayın</translation>
     </message>
     <message>
         <location line="+12"/>
-        <location line="+109"/>
+        <location line="+110"/>
         <source>usage</source>
         <translation>kullanım</translation>
     </message>
     <message>
-        <location line="-101"/>
+        <location line="-102"/>
         <location line="+27"/>
-        <location line="+82"/>
+        <location line="+83"/>
         <location line="+41"/>
         <source>Temperature</source>
         <translation>Sıcaklık</translation>
     </message>
     <message>
-        <location line="-147"/>
+        <location line="-148"/>
         <source>hottest core %1°</source>
         <translation>en sıcak çekirdek %1°</translation>
     </message>
@@ -8088,17 +8083,17 @@ Devam etmek için tıklayın</translation>
     </message>
     <message>
         <location line="+18"/>
-        <location line="+123"/>
+        <location line="+124"/>
         <source>Usage</source>
         <translation>Kullanım</translation>
     </message>
     <message>
-        <location line="-117"/>
+        <location line="-118"/>
         <source>%1 threads</source>
         <translation>%1 iş parçacığı</translation>
     </message>
     <message>
-        <location line="+56"/>
+        <location line="+57"/>
         <source>Graphics</source>
         <translation>Ekran kartı</translation>
     </message>
@@ -8350,38 +8345,38 @@ Devam etmek için tıklayın</translation>
 <context>
     <name>HwPulseWidget</name>
     <message>
-        <location filename="../modules/bar/components/HwPulseWidget.qml" line="+64"/>
+        <location filename="../modules/background/desktopicons/widgets/HwPulseWidget.qml" line="+87"/>
         <source>CPU</source>
         <translation>CPU</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+13"/>
         <source>GPU</source>
         <translation>GPU</translation>
     </message>
     <message>
-        <location line="+6"/>
-        <location line="+10"/>
+        <location line="+5"/>
+        <location line="+8"/>
         <source>VM</source>
         <translation>VM</translation>
     </message>
     <message>
-        <location line="-4"/>
+        <location line="-3"/>
         <source>RAM</source>
         <translation>RAM</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+10"/>
         <source>CASE</source>
         <translation>KASA</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+9"/>
         <source>FAN</source>
         <translation>FAN</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+11"/>
         <source>PWR</source>
         <translation>GÜÇ</translation>
     </message>
@@ -22967,7 +22962,7 @@ Araç çalışırken çubuk kaybolur: oturumun kullanılabilir kalması için ö
 <context>
     <name>WidgetCatalog</name>
     <message>
-        <location filename="../modules/background/desktopicons/WidgetCatalog.qml" line="+14"/>
+        <location filename="../modules/background/desktopicons/WidgetCatalog.qml" line="+17"/>
         <source>Clock &amp; Weather</source>
         <translation>Saat ve Hava Durumu</translation>
     </message>
@@ -23065,6 +23060,11 @@ Araç çalışırken çubuk kaybolur: oturumun kullanılabilir kalması için ö
         <location line="+1"/>
         <source>System Monitor</source>
         <translation>Sistem İzleyici</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Hardware Pulse</source>
+        <translation>Donanım Nabzı</translation>
     </message>
     <message>
         <location line="+3"/>

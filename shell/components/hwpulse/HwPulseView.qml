@@ -5,19 +5,17 @@ import QtQuick.Layouts
 import Caelestia.Config
 import qs.components
 import qs.components.controls
-import qs.components.hwpulse
 import qs.services
 
-// Hardware Pulse popout: usage rings, history graphs, per-thread load, VRAM,
-// swap, every temperature and fan sensor, and the power draw.
+// The full Hardware Pulse view: usage rings, history graphs, per-thread load,
+// VRAM, swap, every temperature and fan sensor, and the power draw. Whoever
+// shows it registers with HwPulse.users, so the collector only runs while the
+// view is actually on screen.
 ColumnLayout {
     id: root
 
-    required property var popouts
-
-    property real scaleOffset: 1.0
-    property real fontScale: 1.0
-    property bool _isSidebarOpen: false
+    // Cards per row; the power card always takes a full row.
+    property int columns: 2
 
     readonly property var d: HwPulse.d
     readonly property color cCpu: Colours.palette.m3primary
@@ -69,11 +67,7 @@ ColumnLayout {
         }
     }
 
-    width: 720
     spacing: Tokens.spacing.medium
-
-    Component.onCompleted: HwPulse.users++
-    Component.onDestruction: HwPulse.users--
 
     RowLayout {
         Layout.fillWidth: true
@@ -103,7 +97,7 @@ ColumnLayout {
 
     GridLayout {
         Layout.fillWidth: true
-        columns: 2
+        columns: root.columns
         columnSpacing: Tokens.spacing.medium
         rowSpacing: Tokens.spacing.medium
         uniformCellWidths: true
@@ -213,7 +207,8 @@ ColumnLayout {
             id: gpuCard
 
             readonly property string st: HwPulse.gpuSt
-            readonly property bool live: HwPulse.gpuLive
+            // HwPulse.gpuLive can turn true a moment before root.d follows HwPulse.d.
+            readonly property bool live: root.d !== null && HwPulse.gpuLive
             readonly property bool clock: root.d !== null && root.d.gpu.utilKind === "clock"
             readonly property bool hasVram: live && HwPulse.has(root.d.gpu.vram) && root.d.gpu.vramTotal > 0
 
@@ -484,7 +479,7 @@ ColumnLayout {
 
             visible: root.powerAvailable
             Layout.fillWidth: true
-            Layout.columnSpan: 2
+            Layout.columnSpan: root.columns
             title: qsTr("Power")
             subtitle: !p ? "" : p.ac ? qsTr("On AC power") : qsTr("On battery")
             accent: root.cPow

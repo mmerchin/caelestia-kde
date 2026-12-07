@@ -13,6 +13,7 @@
 #include <core/output.h>
 #include <options.h>
 #include <window.h>
+#include <workspace.h>
 #include <cstring>
 #include <unistd.h>
 #include <QStandardPaths>
@@ -62,6 +63,19 @@ WorkspaceTrackerEffect::WorkspaceTrackerEffect()
             this, &WorkspaceTrackerEffect::onDesktopChangingCancelled);
     connect(KWin::effects, &KWin::EffectsHandler::desktopChanged,
             this, &WorkspaceTrackerEffect::onDesktopChanged);
+    // KWin keeps the shell's background and plasmashell's desktop in the same layer,
+    // and a desktop that maps or is activated goes on top of it. plasmashell over the
+    // shell hides the desktop widgets and takes the desktop's clicks.
+    connect(KWin::effects, &KWin::EffectsHandler::stackingOrderChanged, this, [this]() {
+        if (m_restackQueued) {
+            return;
+        }
+        m_restackQueued = true;
+        QTimer::singleShot(0, this, &WorkspaceTrackerEffect::keepShellDesktopOnTop);
+    });
+    // plasmashell may already be on top when the effect loads.
+    m_restackQueued = true;
+    QTimer::singleShot(0, this, &WorkspaceTrackerEffect::keepShellDesktopOnTop);
 
     connect(m_socket, &QLocalSocket::disconnected, this, [this]() {
         qDebug() << "WorkspaceTracker: Socket disconnected, retrying...";
@@ -232,6 +246,41 @@ KWin::EffectWindow* WorkspaceTrackerEffect::topWindow(bool underCursor)
         }
     }
     return nullptr;
+}
+
+bool WorkspaceTrackerEffect::isShellDesktop(const KWin::EffectWindow* window)
+{
+    if (!window || window->isDeleted() || !window->isDesktop() || !window->window()
+        || !window->window()->inherits("KWin::LayerShellV1Window")) {
+        return false;
+    }
+    const QString cls = window->window()->resourceClass();
+    return cls == QLatin1String(shellExecutable) || cls == QLatin1String(shellExecutableAlt);
+}
+
+void WorkspaceTrackerEffect::keepShellDesktopOnTop()
+{
+    m_restackQueued = false;
+
+    // Bottom to top: a shell desktop that has another desktop of the same output
+    // above it is raised over it.
+    const auto windows = KWin::effects->stackingOrder();
+    QList<KWin::EffectWindow*> shell;
+    QList<KWin::EffectWindow*> buried;
+    for (KWin::EffectWindow* window : windows) {
+        if (isShellDesktop(window)) {
+            shell.append(window);
+        } else if (window && !window->isDeleted() && window->isDesktop() && window->window()) {
+            for (KWin::EffectWindow* below : std::as_const(shell)) {
+                if (!buried.contains(below) && below->window()->output() == window->window()->output()) {
+                    buried.append(below);
+                }
+            }
+        }
+    }
+    for (KWin::EffectWindow* window : std::as_const(buried)) {
+        KWin::workspace()->raiseWindow(window->window());
+    }
 }
 
 bool WorkspaceTrackerEffect::shellHasKeyboard()

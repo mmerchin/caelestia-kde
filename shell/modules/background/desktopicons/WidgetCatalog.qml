@@ -1,6 +1,9 @@
 import QtQuick
 import Caelestia.Config
 import qs.utils
+// Quickshell only scans imports of files that are imported, not of files loaded
+// by path like the widgets below, so a module only a widget uses is named here.
+import qs.components.hwpulse // qmllint disable unused-imports
 
 // The desktop widgets that can be added, with their sizes in grid cells and the
 // settings each one offers. The settings are data rather than QML: the inspector
@@ -56,6 +59,7 @@ QtObject {
         { type: "shapes", name: qsTr("Media Shapes"), icon: "graphic_eq", size: { w: 3, h: 3 }, min: { w: 2, h: 2 }, max: { w: 6, h: 6 }, frameless: true, source: "widgets/ShapesWidget.qml" },
         { type: "lyrics", name: qsTr("Desktop Lyrics"), icon: "lyrics", size: { w: 4, h: 3 }, min: { w: 3, h: 2 }, max: { w: 8, h: 6 }, frameless: true, source: "widgets/LyricsWidget.qml" },
         { type: "system", name: qsTr("System Monitor"), icon: "monitoring", size: { w: 3, h: 2 }, min: { w: 2, h: 2 }, max: { w: 6, h: 4 }, source: "widgets/SystemWidget.qml" },
+        { type: "hwpulse", name: qsTr("Hardware Pulse"), icon: "monitor_heart", size: { w: 6, h: 6 }, min: { w: 2, h: 1 }, max: { w: 10, h: 8 }, source: "widgets/HwPulseWidget.qml" },
         {
             type: "calendar",
             name: qsTr("Calendar"),

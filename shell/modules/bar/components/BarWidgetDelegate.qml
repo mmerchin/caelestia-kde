@@ -232,14 +232,6 @@ DelegateChooser {
         }
     }
     DelegateChoice {
-        roleValue: "hwpulse"
-        delegate: WrappedLoader {
-            sourceComponent: HwPulseWidget {
-                popouts: root.popouts
-            }
-        }
-    }
-    DelegateChoice {
         roleValue: "performance"
         delegate: WrappedLoader {
             sourceComponent: PerformanceWidget {
