@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
+import Quickshell.Widgets
 import Caelestia
 import Caelestia.Config
 import Caelestia.Services
@@ -52,42 +53,56 @@ Column {
         KeyNavigation.down: hibernate
     }
 
+    // The distro logo, picked the same way as the bar's OS icon.
     Item {
+        id: logoSlot
+
         width: Tokens.sizes.session.button
         height: Tokens.sizes.session.button
 
-        AnimatedImage {
-            anchors.fill: parent
-            sourceSize.width: width * ((QsWindow.window as QsWindow)?.devicePixelRatio ?? 1)
-            playing: visible
+        readonly property real logoSize: Math.round(width * 0.7)
+
+        Loader {
+            anchors.centerIn: parent
             asynchronous: true
-            speed: Config.general.sessionGifSpeed
-            source: Paths.absolutePath(Config.paths.sessionGif)
-            fillMode: AnimatedImage.PreserveAspectFit
             opacity: GlobalConfig.general.caelestiaMode ? 0 : 1
+            sourceComponent: {
+                if (SysInfo.isDefaultLogo)
+                    return caelestiaLogo;
+                if (GlobalConfig.general.logo && GlobalConfig.general.logo !== "caelestia" && !SysInfo.recolourCustomLogo)
+                    return customLogo;
+                return distroLogo;
+            }
 
             Behavior on opacity { Anim { type: Anim.Standard } }
-
-            visible: Config.paths.sessionGif !== ""
         }
 
-        AnimatedImage {
-            anchors.fill: parent
-            sourceSize.width: width * ((QsWindow.window as QsWindow)?.devicePixelRatio ?? 1)
-            playing: visible
-            asynchronous: true
-            speed: Config.general.sessionGifSpeed
-            source: Paths.absolutePath("root:/assets/dino.gif")
-            fillMode: AnimatedImage.PreserveAspectFit
-            opacity: GlobalConfig.general.caelestiaMode ? 1 : 0
+        Component {
+            id: caelestiaLogo
 
-            Behavior on opacity { Anim { type: Anim.Standard } }
+            Logo {
+                implicitWidth: logoSlot.logoSize
+                implicitHeight: logoSlot.logoSize
+            }
+        }
 
-            layer.enabled: true
+        Component {
+            id: distroLogo
 
-            layer.effect: Colouriser {
-                colorizationColor: Colours.palette.m3onSurface
-                sourceColor: "white"
+            ColouredIcon {
+                source: SysInfo.osLogo
+                implicitSize: logoSlot.logoSize
+                colour: Colours.palette.m3tertiary
+            }
+        }
+
+        Component {
+            id: customLogo
+
+            IconImage {
+                source: SysInfo.osLogo
+                implicitWidth: logoSlot.logoSize
+                implicitHeight: logoSlot.logoSize
             }
         }
 
@@ -100,6 +115,7 @@ Column {
             source: Paths.absolutePath("root:/assets/dino.gif")
             fillMode: AnimatedImage.PreserveAspectFit
             opacity: GlobalConfig.general.caelestiaMode ? 1 : 0
+            visible: opacity > 0
 
             Behavior on opacity { Anim { type: Anim.Standard } }
 
