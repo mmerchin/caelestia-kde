@@ -92,6 +92,8 @@ private:
     /// Files a finished transfer at the top of the history and persists it.
     void appendHistoryEntry(
         const QString& direction, const QString& fileName, const QString& filePath, const QString& deviceName);
+    /// Scans for nearby senders only while that can change anything: enabled but hidden.
+    void updateBleScan();
 
     bool m_isEnabled = false;
     bool m_isVisible = false;

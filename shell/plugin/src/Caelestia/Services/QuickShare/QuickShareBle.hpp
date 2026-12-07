@@ -80,6 +80,8 @@ private slots:
 private:
     QString m_adapterPath;
     bool m_isScanning;
+    // What was asked for last; the start takes three round trips to BlueZ.
+    bool m_wantScanning = false;
     QDateTime m_lastEmit;
 };
 

@@ -143,6 +143,9 @@ QuickShareBleScanner::~QuickShareBleScanner() {
 }
 
 void QuickShareBleScanner::startScanning() {
+    if (m_wantScanning)
+        return;
+    m_wantScanning = true;
     if (m_isScanning)
         return;
 
@@ -153,6 +156,7 @@ void QuickShareBleScanner::startScanning() {
 }
 
 void QuickShareBleScanner::stopScanning() {
+    m_wantScanning = false;
     if (!m_isScanning || m_adapterPath.isEmpty())
         return;
 
@@ -165,6 +169,7 @@ void QuickShareBleScanner::stopScanning() {
 void QuickShareBleScanner::onGetManagedObjectsFinished(const QDBusMessage& reply) {
     if (reply.type() == QDBusMessage::ErrorMessage) {
         qWarning() << u"Failed to get managed objects for scanner:"_s << reply.errorMessage();
+        m_wantScanning = false;
         return;
     }
 
@@ -172,8 +177,11 @@ void QuickShareBleScanner::onGetManagedObjectsFinished(const QDBusMessage& reply
 
     if (m_adapterPath.isEmpty()) {
         qWarning() << u"No adapter with org.bluez.Adapter1 found."_s;
+        m_wantScanning = false;
         return;
     }
+    if (!m_wantScanning)
+        return;
 
     QDBusMessage filterMsg =
         QDBusMessage::createMethodCall(u"org.bluez"_s, m_adapterPath, u"org.bluez.Adapter1"_s, u"SetDiscoveryFilter"_s);
@@ -196,9 +204,13 @@ void QuickShareBleScanner::onSetDiscoveryFilterFinished(const QDBusMessage& repl
 void QuickShareBleScanner::onStartDiscoveryFinished(const QDBusMessage& reply) {
     if (reply.type() == QDBusMessage::ErrorMessage) {
         qWarning() << u"Failed to start discovery:"_s << reply.errorMessage();
+        m_wantScanning = false;
     } else {
         qDebug() << u"Started BLE discovery."_s;
         m_isScanning = true;
+        // Stopped while the start was on its way.
+        if (!m_wantScanning)
+            stopScanning();
     }
 }
 

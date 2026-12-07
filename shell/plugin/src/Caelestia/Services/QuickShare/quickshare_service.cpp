@@ -86,9 +86,9 @@ void QuickShareService::setEnabled(bool enabled) {
         m_isEnabled = false;
         emit isEnabledChanged();
         m_discovery->stopDiscovery();
-        m_bleScanner->stopScanning();
         m_server->close();
         setVisible(false);
+        updateBleScan();
         return;
     }
 
@@ -110,11 +110,10 @@ void QuickShareService::setEnabled(bool enabled) {
     m_isEnabled = true;
     emit isEnabledChanged();
 
-    m_bleScanner->startScanning();
-
     // Turning Quick Share on is also what puts this shell on the network for
     // nearby devices; hiding it again is setVisible(false).
     setVisible(true);
+    updateBleScan();
 }
 
 bool QuickShareService::isVisible() const {
@@ -141,6 +140,18 @@ void QuickShareService::setVisible(bool visible) {
         emit isVisibleChanged();
         m_discovery->stopAdvertising();
     }
+    updateBleScan();
+}
+
+void QuickShareService::updateBleScan() {
+    // A sender nearby only matters while hidden, to show up for it for a while.
+    // The scan is a BlueZ discovery, and while one runs bonded LE keyboards and
+    // mice cannot reconnect: their directed adverts miss the scanner's random
+    // address. So it must not run for the whole session.
+    if (m_isEnabled && !m_isVisible)
+        m_bleScanner->startScanning();
+    else
+        m_bleScanner->stopScanning();
 }
 
 QVariantList QuickShareService::nearbyDevices() const {
