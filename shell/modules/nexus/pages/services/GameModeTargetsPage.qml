@@ -52,21 +52,23 @@ PageBase {
                 anchors.rightMargin: Tokens.padding.medium
                 spacing: Tokens.spacing.medium
 
-                Column {
+                ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 0
 
                     StyledText {
+                        Layout.fillWidth: true
                         text: qsTr("Custom regex")
                         font: Tokens.font.body.small
                         elide: Text.ElideRight
                     }
 
                     StyledText {
+                        Layout.fillWidth: true
                         text: qsTr("Add a custom class or regex pattern")
                         font: NexusStyle.secondaryFont
                         color: Colours.palette.m3onSurfaceVariant
-                        elide: Text.ElideRight
+                        wrapMode: Text.WordWrap
                     }
                 }
 

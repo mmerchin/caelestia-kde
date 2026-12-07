@@ -184,6 +184,7 @@ PageBase {
                         Layout.fillWidth: true
                         text: qsTr("A shell restart is required for changes to take effect")
                         font: Tokens.font.title.medium
+                        wrapMode: Text.WordWrap
                     }
                 }
             }
@@ -418,7 +419,7 @@ PageBase {
                             : qsTr("The repository root must contain metadata.json. A plugin runs inside the shell, so it can do anything this session can.")
                         color: PluginStore.installError !== "" ? Colours.palette.m3error : Colours.palette.m3onSurfaceVariant
                         font: NexusStyle.secondaryFont
-                        elide: Text.ElideRight
+                        wrapMode: Text.WordWrap
                     }
 
                     TextButton {
@@ -463,6 +464,7 @@ PageBase {
                             Layout.fillWidth: true
                             text: PluginStore.error ? PluginStore.errorMessage : (PluginStore.installing ? PluginStore.installProgress : qsTr("Loading store..."))
                             font: Tokens.font.title.medium
+                            wrapMode: Text.WordWrap
                         }
                     }
                 }

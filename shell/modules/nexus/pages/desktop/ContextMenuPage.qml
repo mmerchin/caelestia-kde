@@ -445,9 +445,11 @@ PageBase {
             }
 
             Text {
+                Layout.fillWidth: true
                 text: qsTr("Drag to rearrange or disable")
                 font: Tokens.font.body.small
                 color: Colours.palette.m3onSurfaceVariant
+                wrapMode: Text.WordWrap
             }
 
             StyledRect {

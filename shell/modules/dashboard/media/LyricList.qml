@@ -206,9 +206,13 @@ Item {
             }
 
             StyledText {
+                Layout.alignment: Qt.AlignHCenter
+                Layout.maximumWidth: root.width
                 text: qsTr("Loading lyrics...")
                 color: Colours.palette.m3outline
                 font: Tokens.font.title.medium
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
             }
         }
 
@@ -238,9 +242,13 @@ Item {
             }
 
             StyledText {
+                Layout.alignment: Qt.AlignHCenter
+                Layout.maximumWidth: root.width
                 text: qsTr("No lyrics found")
                 color: Colours.palette.m3outline
                 font: Tokens.font.title.medium
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
             }
         }
     }

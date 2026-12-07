@@ -79,6 +79,8 @@ Item {
 
                         implicitWidth: 150
                         implicitHeight: cardColumn.implicitHeight + Tokens.padding.large * 2
+                        // A wrapped name makes one card taller; keep the row even.
+                        Layout.fillHeight: true
                         radius: Tokens.rounding.medium
                         color: cardArea.containsMouse ? Colours.palette.m3secondaryContainer : Colours.palette.m3surfaceContainer
 
@@ -97,7 +99,13 @@ Item {
 
                             StyledText {
                                 Layout.alignment: Qt.AlignHCenter
+                                // Fixed card width: long names wrap.
+                                Layout.preferredWidth: card.implicitWidth - Tokens.padding.medium * 2
                                 text: card.modelData.name
+                                horizontalAlignment: Text.AlignHCenter
+                                wrapMode: Text.WordWrap
+                                maximumLineCount: 2
+                                elide: Text.ElideRight
                             }
 
                             StyledText {

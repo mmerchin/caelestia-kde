@@ -140,6 +140,9 @@ Rectangle {
             ColumnLayout {
                 id: textColumn
                 Layout.alignment: Qt.AlignVCenter
+                // The labels are padded to the longest one, which is wider in some
+                // languages; without a cap the lines would run past the card.
+                Layout.maximumWidth: fetchLayout.width - logoContainer.implicitWidth - bodyRow.spacing
                 spacing: Math.max(2, 5 * root.centerScale)
 
                 Repeater {
@@ -147,6 +150,7 @@ Rectangle {
 
                     Text {
                         required property string modelData
+                        Layout.maximumWidth: textColumn.Layout.maximumWidth
                         text: modelData
                         font {
                             family: LockScreenConfig.fontMetrics

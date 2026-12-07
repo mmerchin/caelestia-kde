@@ -20,9 +20,18 @@ DesktopWidget {
     // The config carries the type's default folder, so a reset lands back on it.
     readonly property string path: frame?.config?.path ?? ""
     readonly property string folderName: path.substring(path.lastIndexOf("/") + 1) || path
-    readonly property real slotWidth: Math.max(controller.iconSize * 0.6, 40) + Tokens.padding.medium * 2
-    readonly property real slotHeight: controller.iconSize * 0.6 + Tokens.padding.small * 2 + 30
+    // A slot is as wide as a usual one-word name (Turkish ones like "İndirilenler"
+    // run long), so names wrap between words instead of breaking inside one.
+    readonly property real slotWidth: Math.max(controller.iconSize * 0.6, 40, labelMetrics.width) + Tokens.padding.medium * 2
+    readonly property real slotHeight: controller.iconSize * 0.6 + Tokens.padding.small * 2 + Tokens.spacing.extraSmall + labelMetrics.height * 2
     property string selectedPath: ""
+
+    TextMetrics {
+        id: labelMetrics
+
+        font: Tokens.font.label.small
+        text: "xxxxxxxxxxx"
+    }
 
     function chooseFolder(): void {
         dialog.open();

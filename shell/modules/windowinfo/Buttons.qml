@@ -90,6 +90,7 @@ ColumnLayout {
                 }
             }
             Layout.fillWidth: active
+            Layout.fillHeight: true
             Layout.leftMargin: active ? 0 : -parent.spacing
             Layout.rightMargin: active ? 0 : -parent.spacing
         }
@@ -120,6 +121,8 @@ ColumnLayout {
         implicitWidth: label.implicitWidth + Tokens.padding.medium * 2
         implicitHeight: label.implicitHeight + Tokens.padding.small
         Layout.fillWidth: true
+        // A wrapped label makes one button taller; the others in the row follow it.
+        Layout.fillHeight: true
 
         Behavior on radius {
             Anim {
@@ -142,7 +145,13 @@ ColumnLayout {
         StyledText {
             id: label
 
+            // Three buttons share the details column, so a long label wraps instead of
+            // spilling past its button.
             anchors.centerIn: parent
+            width: Math.min(implicitWidth, parent.width - Tokens.padding.medium * 2)
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.WordWrap
+            maximumLineCount: 2
             animate: true
             color: parent.onColor
             font: Tokens.font.body.medium

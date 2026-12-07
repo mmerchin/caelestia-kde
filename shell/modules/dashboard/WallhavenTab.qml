@@ -138,9 +138,11 @@ Item {
                             }
 
                             StyledText {
+                                Layout.fillWidth: true
                                 text: qsTr("Search, preview, and set wallpapers instantly")
                                 font: Tokens.font.body.small
                                 color: Colours.palette.m3onSurfaceVariant
+                                wrapMode: Text.WordWrap
                             }
                         }
                     }

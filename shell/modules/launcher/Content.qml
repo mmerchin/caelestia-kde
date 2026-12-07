@@ -201,11 +201,18 @@ Item {
             anchors.margins: Tokens.padding.medium
             spacing: Tokens.spacing.small
 
-            RowLayout {
+            GridLayout {
+                // Long labels (e.g. Turkish) do not fit four across; fall back to a 2x2 grid.
+                readonly property real rowWidth: logoutBtn.implicitWidth + sleepBtn.implicitWidth + restartBtn.implicitWidth + shutdownBtn.implicitWidth + columnSpacing * 3
+
                 Layout.fillWidth: true
-                spacing: Tokens.spacing.small
+                columns: rowWidth > width ? 2 : 4
+                rowSpacing: Tokens.spacing.small
+                columnSpacing: Tokens.spacing.small
 
                 IconTextButton {
+                    id: logoutBtn
+
                     Layout.fillWidth: true
                     type: TextButton.Tonal
                     icon: "logout"
@@ -214,6 +221,8 @@ Item {
                 }
 
                 IconTextButton {
+                    id: sleepBtn
+
                     Layout.fillWidth: true
                     type: TextButton.Tonal
                     icon: "bedtime"
@@ -222,6 +231,8 @@ Item {
                 }
 
                 IconTextButton {
+                    id: restartBtn
+
                     Layout.fillWidth: true
                     type: TextButton.Tonal
                     icon: "restart_alt"
@@ -232,6 +243,8 @@ Item {
                 }
 
                 IconTextButton {
+                    id: shutdownBtn
+
                     Layout.fillWidth: true
                     type: TextButton.Tonal
                     icon: "power_settings_new"

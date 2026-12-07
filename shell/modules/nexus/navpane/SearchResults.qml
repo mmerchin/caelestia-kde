@@ -177,6 +177,8 @@ VerticalFadeListView {
                     text: item.settingLabel
                     font: Tokens.font.body.medium
                     color: item.isSelected ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurface
+                    wrapMode: Text.WordWrap
+                    maximumLineCount: 2
                     elide: Text.ElideRight
                 }
 

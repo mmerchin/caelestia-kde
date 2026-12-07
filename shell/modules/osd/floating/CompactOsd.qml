@@ -119,7 +119,7 @@ Item {
 
             StyledText {
                 Layout.fillWidth: true
-                text: root.title.toUpperCase()
+                text: root.title.toLocaleUpperCase()
                 font: Tokens.font.label.small
                 color: Colours.palette.m3outline
                 elide: Text.ElideRight

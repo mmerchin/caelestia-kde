@@ -129,21 +129,23 @@ PageBase {
                 anchors.rightMargin: Tokens.padding.medium
                 spacing: Tokens.spacing.medium
 
-                Column {
+                ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 0
 
                     StyledText {
+                        Layout.fillWidth: true
                         text: qsTr("SteamGridDB API Key")
                         font: Tokens.font.body.small
                         elide: Text.ElideRight
                     }
 
                     StyledText {
+                        Layout.fillWidth: true
                         text: qsTr("Used to fetch game icons for Steam games")
                         font: NexusStyle.secondaryFont
                         color: Colours.palette.m3onSurfaceVariant
-                        elide: Text.ElideRight
+                        wrapMode: Text.WordWrap
                     }
                 }
 

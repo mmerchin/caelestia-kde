@@ -2510,8 +2510,15 @@ Item {
                                              }
                                          }
 
+                                         // Capped at what the bubble leaves beside the glyph and the
+                                         // thought toggle, so a long status (the rate-limit notice in
+                                         // particular) wraps inside the bubble.
                                          Item {
-                                             width: mainText.implicitWidth
+                                             id: mainTextBox
+
+                                             readonly property real maxTextWidth: statusFooter.maxBubbleWidth - Tokens.padding.medium * 2 - 8 - 20 - Tokens.spacing.small * 2 - (root.currentThoughtText !== "" ? Tokens.spacing.medium + Tokens.spacing.small + thoughtRowFooter.implicitWidth : 0)
+
+                                             width: mainText.width
                                              height: mainText.implicitHeight
 
                                              Behavior on width { Anim { type: Anim.FastSpatial } }
@@ -2519,9 +2526,11 @@ Item {
                                              StyledText {
                                                  id: mainText
 
+                                                 width: Math.min(implicitWidth, mainTextBox.maxTextWidth)
                                                  text: displayedText
                                                  color: Colours.palette.m3onSurfaceVariant
                                                  font: Tokens.font.body.small
+                                                 wrapMode: Text.WordWrap
 
                                                  property string displayedText: root.currentActionText
 

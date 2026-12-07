@@ -254,6 +254,9 @@ DesktopWidget {
             text: ring.label
             color: Colours.palette.m3onSurfaceVariant
             font: Tokens.font.label.small
+            // Rings are narrow; shrink a long label before cutting it.
+            fontSizeMode: Text.HorizontalFit
+            minimumPointSize: Math.round(Tokens.font.label.small.pointSize * 0.75)
         }
     }
 

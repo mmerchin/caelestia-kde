@@ -96,7 +96,9 @@ Item {
             }
 
             StyledText {
-                Layout.preferredWidth: 44
+                // Fixed so the track doesn't jitter as the percentage changes, but a longer
+                // translated "Muted" may widen it.
+                Layout.preferredWidth: Math.max(44, implicitWidth)
                 horizontalAlignment: Text.AlignRight
                 text: root.isMuted ? qsTr("Muted") : `${Math.round(root.value * 100)}%`
                 font: Tokens.font.label.large

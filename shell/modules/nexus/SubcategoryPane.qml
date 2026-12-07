@@ -243,7 +243,8 @@ ColumnLayout {
         readonly property bool isNavSelected: root.selectedCard === card
 
         Layout.fillWidth: true
-        implicitHeight: 66
+        // Grows when a long (translated) title takes a second line
+        implicitHeight: Math.max(66, cardLayout.implicitHeight + Tokens.padding.small * 2)
 
         radius: Tokens.rounding.large
         color: isSelected
@@ -331,6 +332,8 @@ ColumnLayout {
                     text: card.label
                     font: Tokens.font.body.builders.medium.size(Math.round(Tokens.font.body.medium.pointSize * 0.92)).build()
                     color: card.isSelected ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurface
+                    wrapMode: Text.WordWrap
+                    maximumLineCount: 2
                     elide: Text.ElideRight
                 }
 

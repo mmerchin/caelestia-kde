@@ -234,7 +234,11 @@ ColumnLayout {
                 active: PowerProfiles.degradationReason !== PerformanceDegradationReason.None
 
                 sourceComponent: StyledRect {
-                    implicitWidth: child.implicitWidth + Tokens.padding.medium * 2 * root.scaleOffset
+                    id: degradedCard
+
+                    // From the text's natural width rather than the row's, which the text
+                    // below narrows to the card.
+                    implicitWidth: warnIcon.implicitWidth + Tokens.spacing.small * root.scaleOffset + degradedText.implicitWidth + Tokens.padding.medium * 2 * root.scaleOffset
                     implicitHeight: child.implicitHeight + Tokens.padding.small * 2 * root.scaleOffset
 
                     color: Colours.palette.m3error
@@ -250,13 +254,20 @@ ColumnLayout {
                             spacing: Tokens.spacing.small * root.scaleOffset
 
                             MaterialIcon {
+                                id: warnIcon
+
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: "warning"
                                 color: Colours.palette.m3onError
                             }
 
                             StyledText {
+                                id: degradedText
+
                                 anchors.verticalCenter: parent.verticalCenter
+                                width: Math.min(implicitWidth, degradedCard.width - warnIcon.implicitWidth - Tokens.spacing.small * root.scaleOffset - Tokens.padding.medium * 2 * root.scaleOffset)
+                                horizontalAlignment: Text.AlignHCenter
+                                wrapMode: Text.WordWrap
                                 text: qsTr("Performance degraded: %1").arg(root.perfDegradationToString(PowerProfiles.degradationReason))
                                 color: Colours.palette.m3onError
                                 font.pointSize: Tokens.font.mono.medium.pointSize * root.fontScale

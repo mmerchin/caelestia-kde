@@ -83,6 +83,7 @@ Item {
                 text: root.title
                 font: Tokens.font.body.large
                 color: Colours.palette.m3onSurface
+                wrapMode: Text.WordWrap
             }
 
             StyledText {

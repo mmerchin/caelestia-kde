@@ -17,6 +17,7 @@ RowLayout {
     StyledText {
         Layout.fillWidth: true
         text: root.label
+        wrapMode: Text.WordWrap
     }
 
     StyledSwitch {

@@ -782,6 +782,8 @@ QtObject {
     }
 
     component PlaceholderComp: Item {
+        id: placeholder
+
         property NexusState nState
         property int pageIdx: -1
 
@@ -806,6 +808,9 @@ QtObject {
                 color: Colours.palette.m3outlineVariant
                 font: Tokens.font.body.large
                 Layout.alignment: Qt.AlignHCenter
+                Layout.maximumWidth: placeholder.width - Tokens.padding.large * 2
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
             }
         }
     }

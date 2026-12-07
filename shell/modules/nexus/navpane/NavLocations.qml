@@ -139,7 +139,8 @@ VerticalFadeFlickable {
                 readonly property bool isSelected: root.selectionActive && index === root.selectedIndex
 
                 Layout.fillWidth: true
-                implicitHeight: 66
+                // Grows when a long (translated) title takes a second line
+                implicitHeight: Math.max(66, layout.implicitHeight + Tokens.padding.small * 2)
 
                 color: isCurrentPage
                     ? Colours.palette.m3secondaryContainer
@@ -227,6 +228,8 @@ VerticalFadeFlickable {
                             text: item.page.label
                             font: Tokens.font.body.builders.medium.size(Math.round(Tokens.font.body.medium.pointSize * 0.92)).build()
                             color: item.isCurrentPage ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurface
+                            wrapMode: Text.WordWrap
+                            maximumLineCount: 2
                             elide: Text.ElideRight
                         }
 

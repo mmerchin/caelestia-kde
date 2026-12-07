@@ -125,21 +125,23 @@ PageBase {
                 anchors.rightMargin: Tokens.padding.medium
                 spacing: Tokens.spacing.medium
 
-                Column {
+                ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 0
 
                     StyledText {
+                        Layout.fillWidth: true
                         text: qsTr("Personal Access Token")
                         font: Tokens.font.body.small
                         elide: Text.ElideRight
                     }
 
                     StyledText {
+                        Layout.fillWidth: true
                         text: qsTr("Used to fetch your contribution graph (read:user)")
                         font: NexusStyle.secondaryFont
                         color: Colours.palette.m3onSurfaceVariant
-                        elide: Text.ElideRight
+                        wrapMode: Text.WordWrap
                     }
                 }
 

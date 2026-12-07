@@ -80,8 +80,9 @@ ColumnLayout {
     onAppNamesChanged: root.loadRecents()
     Component.onCompleted: root.loadRecents()
 
-    width: 200 * scaleOffset
-    implicitWidth: 200 * scaleOffset
+    // At least the usual menu width, wider when an action's label needs it.
+    width: implicitWidth
+    implicitWidth: Math.max(200 * scaleOffset, cardLayout.implicitWidth + Tokens.padding.medium * 2 * scaleOffset)
     spacing: Tokens.spacing.medium * scaleOffset
 
     StyledRect {
@@ -246,6 +247,7 @@ ColumnLayout {
         signal activated
 
         Layout.fillWidth: true
+        implicitWidth: actionLabel.implicitWidth
         implicitHeight: actionLabel.implicitHeight
         radius: Tokens.rounding.full
         color: "transparent"

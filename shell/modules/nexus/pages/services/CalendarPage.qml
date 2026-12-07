@@ -237,7 +237,7 @@ PageBase {
                     text: root.statusText()
                     color: CalendarEvents.errors.length > 0 ? Colours.palette.m3error : Colours.palette.m3onSurfaceVariant
                     font: NexusStyle.secondaryFont
-                    elide: Text.ElideRight
+                    wrapMode: Text.WordWrap
                 }
 
                 TextButton {

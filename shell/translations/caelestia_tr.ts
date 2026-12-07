@@ -860,7 +860,7 @@
         <location line="+502"/>
         <location line="+1118"/>
         <source>Rate limited - retrying in %1s…</source>
-        <translation>Hız sınırına takıldı — %1 sn içinde yeniden denenecek…</translation>
+        <translation>Hız sınırı — %1 sn sonra yeniden denenecek…</translation>
     </message>
     <message>
         <location line="-768"/>
@@ -948,7 +948,7 @@
         <translation>Claude Code çalışma dizini</translation>
     </message>
     <message>
-        <location line="+454"/>
+        <location line="+463"/>
         <source>Suggestions</source>
         <translation>Öneriler</translation>
     </message>
@@ -2017,12 +2017,12 @@
         <translation>SteamGridDB tümleşimi</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+31"/>
         <source>SteamGridDB API Key</source>
         <translation>SteamGridDB API Anahtarı</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+7"/>
         <source>Used to fetch game icons for Steam games</source>
         <translation>Steam oyunlarının simgelerini almak için kullanılır</translation>
     </message>
@@ -2570,12 +2570,12 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+584"/>
+        <location line="+586"/>
         <source>System tray</source>
         <translation>Sistem tepsisi</translation>
     </message>
     <message>
-        <location line="-583"/>
+        <location line="-585"/>
         <source>Updates</source>
         <translation>Güncellemeler</translation>
     </message>
@@ -2720,12 +2720,12 @@
         <translation>Etkin bileşenler</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+7"/>
         <source>Drag to rearrange or disable</source>
-        <translation>Yeniden sıralamak veya devre dışı bırakmak için sürükleyin</translation>
+        <translation>Sıralamak ya da kapatmak için sürükleyin</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+8"/>
         <source>Widgets in the right zone share one system tray; the clock stays outside it.</source>
         <translation>Sağ bölgedeki bileşenler tek bir sistem tepsisini paylaşır; saat bunun dışında kalır.</translation>
     </message>
@@ -2901,12 +2901,12 @@
         <translation>GitHub etkinlik bileşeninin arkasına düz bir arka plan çizer</translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+33"/>
         <source>Personal Access Token</source>
         <translation>Kişisel Erişim Belirteci</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+7"/>
         <source>Used to fetch your contribution graph (read:user)</source>
         <translation>Katkı grafiğinizi almak için kullanılır (read:user)</translation>
     </message>
@@ -4007,7 +4007,7 @@
         <translation>Tamamen doldu!</translation>
     </message>
     <message>
-        <location line="+40"/>
+        <location line="+51"/>
         <source>Performance degraded: %1</source>
         <translation>Başarım düşürüldü: %1</translation>
     </message>
@@ -4327,15 +4327,15 @@
     <message>
         <location line="+13"/>
         <source>Unminimize</source>
-        <translation>Simge durumundan çıkar</translation>
+        <translation>Geri getir</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Minimize</source>
-        <translation>Simge durumuna küçült</translation>
+        <translation>Küçült</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+19"/>
         <source>Kill</source>
         <translation>Sonlandır</translation>
     </message>
@@ -4970,20 +4970,20 @@
         <translation>Pano geçmişi temizlenemedi</translation>
     </message>
     <message>
-        <location line="+139"/>
-        <location line="+127"/>
+        <location line="+146"/>
+        <location line="+133"/>
         <source>Log Out</source>
         <translation>Oturumu Kapat</translation>
     </message>
     <message>
-        <location line="-119"/>
-        <location line="+128"/>
+        <location line="-123"/>
+        <location line="+132"/>
         <source>Sleep</source>
         <translation>Uyku</translation>
     </message>
     <message>
-        <location line="-120"/>
-        <location line="+129"/>
+        <location line="-122"/>
+        <location line="+131"/>
         <location filename="../modules/session/Content.qml" line="+129"/>
         <source>Restart</source>
         <translation>Yeniden Başlat</translation>
@@ -4992,7 +4992,7 @@
         <location line="-119"/>
         <location line="+128"/>
         <source>Shut Down</source>
-        <translation>Bilgisayarı Kapat</translation>
+        <translation>Kapat</translation>
     </message>
     <message>
         <location line="-110"/>
@@ -5042,7 +5042,7 @@
     <message>
         <location line="+21"/>
         <source>Shut down</source>
-        <translation>Bilgisayarı kapat</translation>
+        <translation>Kapat</translation>
     </message>
     <message>
         <location line="+71"/>
@@ -5050,14 +5050,14 @@
         <translation>Hazırda beklet</translation>
     </message>
     <message>
-        <location filename="../modules/sidebar/Content.qml" line="+114"/>
+        <location filename="../modules/sidebar/Content.qml" line="+125"/>
         <source>Notifications</source>
         <translation>Bildirimler</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>AI Assistant</source>
-        <translation>Yapay Zekâ Asistanı</translation>
+        <translation>YZ Asistanı</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -5190,12 +5190,12 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+267"/>
+        <location line="+269"/>
         <source>Add Shortcut...</source>
         <translation>Kısayol Ekle...</translation>
     </message>
     <message>
-        <location line="-183"/>
+        <location line="-185"/>
         <source>Right Click Menu</source>
         <translation>Sağ Tık Menüsü</translation>
     </message>
@@ -5205,12 +5205,12 @@
         <translation>Etkin menü ögeleri</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+7"/>
         <source>Drag to rearrange or disable</source>
-        <translation>Yeniden sıralamak veya devre dışı bırakmak için sürükleyin</translation>
+        <translation>Sıralamak ya da kapatmak için sürükleyin</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+13"/>
         <source>Empty Menu</source>
         <translation>Boş Menü</translation>
     </message>
@@ -6145,7 +6145,7 @@
 <context>
     <name>DialogRowButton</name>
     <message>
-        <location filename="../modules/nexus/common/DialogRowButton.qml" line="+224"/>
+        <location filename="../modules/nexus/common/DialogRowButton.qml" line="+226"/>
         <source>Cancel</source>
         <translation>İptal</translation>
     </message>
@@ -6172,14 +6172,14 @@ Click to restart</source>
 Yeniden başlamak için tıklayın</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+12"/>
         <source>Y O U   W I N !
 Now go touch grass</source>
         <translation>K A Z A N D I N !
 Şimdi git biraz çimlere dokun</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+12"/>
         <location filename="../../src/kde/shells/caelestia.desktop/contents/lockscreen/components/DinoGame.qml" line="+100"/>
         <source>New high score: %1</source>
         <translation>Yeni en yüksek puan: %1</translation>
@@ -6409,7 +6409,7 @@ Devam etmek için tıklayın</translation>
 <context>
     <name>DockContext</name>
     <message>
-        <location filename="../modules/bar/popouts/DockContext.qml" line="+105"/>
+        <location filename="../modules/bar/popouts/DockContext.qml" line="+106"/>
         <source>Unpin from dock</source>
         <translation>Rıhtımdan kaldır</translation>
     </message>
@@ -7574,12 +7574,12 @@ Devam etmek için tıklayın</translation>
         <translation>Hedef pencere ekle</translation>
     </message>
     <message>
-        <location line="+28"/>
+        <location line="+29"/>
         <source>Custom regex</source>
         <translation>Özel düzenli ifade</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+7"/>
         <source>Add a custom class or regex pattern</source>
         <translation>Özel bir sınıf veya düzenli ifade kalıbı ekleyin</translation>
     </message>
@@ -7836,10 +7836,10 @@ Devam etmek için tıklayın</translation>
     <message>
         <location line="+1"/>
         <source>Hold to clear</source>
-        <translation>Temizlemek için basılı tutun</translation>
+        <translation>Basılı tutun</translation>
     </message>
     <message>
-        <location line="+113"/>
+        <location line="+122"/>
         <source>Press and hold to delete %1 chats</source>
         <translation>%1 sohbeti silmek için basılı tutun</translation>
     </message>
@@ -8597,7 +8597,7 @@ Devam etmek için tıklayın</translation>
     <message>
         <location line="+20"/>
         <source>Keep awake until expiration date and time</source>
-        <translation>Belirli bir tarih ve saate kadar uyanık tut</translation>
+        <translation>Belirli bir zamana kadar uyanık tut</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -8607,7 +8607,7 @@ Devam etmek için tıklayın</translation>
     <message>
         <location line="+9"/>
         <source>Off (keep using the selected power plan)</source>
-        <translation>Kapalı (seçili güç planını kullanmaya devam et)</translation>
+        <translation>Kapalı (seçili güç planı geçerli)</translation>
     </message>
     <message>
         <location line="+11"/>
@@ -8649,17 +8649,17 @@ Devam etmek için tıklayın</translation>
     <message>
         <location line="+64"/>
         <source>Hold Escape to cancel (%1s)</source>
-        <translation>İptal etmek için Escape tuşunu basılı tutun (%1 sn)</translation>
+        <translation>İptal için Esc&apos;yi basılı tutun (%1 sn)</translation>
     </message>
     <message>
-        <location line="+39"/>
+        <location line="+40"/>
         <source>Hold Enter to accept shortcut (%1s)</source>
-        <translation>Kısayolu kabul etmek için Enter tuşunu basılı tutun (%1 sn)</translation>
+        <translation>Onaylamak için Enter&apos;ı basılı tutun (%1 sn)</translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+26"/>
         <source>Already used by %1</source>
-        <translation>Zaten %1 tarafından kullanılıyor</translation>
+        <translation>%1 tarafından kullanılıyor</translation>
     </message>
     <message>
         <location line="+11"/>
@@ -9663,12 +9663,12 @@ Devam etmek için tıklayın</translation>
 <context>
     <name>LyricList</name>
     <message>
-        <location filename="../modules/dashboard/media/LyricList.qml" line="+209"/>
+        <location filename="../modules/dashboard/media/LyricList.qml" line="+211"/>
         <source>Loading lyrics...</source>
-        <translation>Şarkı sözleri yükleniyor...</translation>
+        <translation>Sözler yükleniyor...</translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+36"/>
         <source>No lyrics found</source>
         <translation>Şarkı sözü bulunamadı</translation>
     </message>
@@ -12806,7 +12806,7 @@ Devam etmek için tıklayın</translation>
         <translation>Pacman, flatpak, ürün yazılımı güncellemeleri ve Caelestia kabuk sürümü yükseltmeleri</translation>
     </message>
     <message>
-        <location line="+92"/>
+        <location line="+94"/>
         <source>Page under construction</source>
         <translation>Sayfa yapım aşamasında</translation>
     </message>
@@ -17440,7 +17440,7 @@ Devam etmek için tıklayın</translation>
 <context>
     <name>PillOsd</name>
     <message>
-        <location filename="../modules/osd/floating/PillOsd.qml" line="+101"/>
+        <location filename="../modules/osd/floating/PillOsd.qml" line="+103"/>
         <source>Muted</source>
         <translation>Sessiz</translation>
     </message>
@@ -17810,7 +17810,7 @@ Devam etmek için tıklayın</translation>
         <translation>Ayarlar</translation>
     </message>
     <message>
-        <location line="+71"/>
+        <location line="+72"/>
         <source>Done</source>
         <translation>Bitti</translation>
     </message>
@@ -17873,22 +17873,22 @@ Devam etmek için tıklayın</translation>
     </message>
     <message>
         <location line="+43"/>
-        <location line="+374"/>
+        <location line="+376"/>
         <source>Installed</source>
         <translation>Kurulu</translation>
     </message>
     <message>
-        <location line="-365"/>
+        <location line="-367"/>
         <source>Store</source>
         <translation>Mağaza</translation>
     </message>
     <message>
         <location line="+34"/>
         <source>A shell restart is required for changes to take effect</source>
-        <translation>Değişikliklerin uygulanması için kabuğun yeniden başlatılması gerekir</translation>
+        <translation>Değişikliklerin uygulanması için kabuğu yeniden başlatın</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+15"/>
         <source>Shell Plugins</source>
         <translation>Kabuk Eklentileri</translation>
     </message>
@@ -17919,17 +17919,17 @@ Devam etmek için tıklayın</translation>
     </message>
     <message>
         <location line="+7"/>
-        <location line="+91"/>
+        <location line="+92"/>
         <source>Install</source>
         <translation>Kur</translation>
     </message>
     <message>
-        <location line="-52"/>
+        <location line="-53"/>
         <source>Loading store...</source>
         <translation>Mağaza yükleniyor...</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+10"/>
         <source>Available Plugins</source>
         <translation>Kullanılabilir Eklentiler</translation>
     </message>
@@ -18244,7 +18244,7 @@ Kabul etmeden önce %1 aygıtının bu kodu gösterdiğini denetleyin: %2</trans
         <translation> (PIN %1)</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+12"/>
         <source>Decline</source>
         <translation>Reddet</translation>
     </message>
@@ -18747,7 +18747,7 @@ Kabul etmeden önce %1 aygıtının bu kodu gösterdiğini denetleyin: %2</trans
     <message>
         <location line="+42"/>
         <source>Delete this screenshot?</source>
-        <translation>Bu ekran görüntüsü silinsin mi?</translation>
+        <translation>Bu görüntü silinsin mi?</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -18768,7 +18768,7 @@ Kabul etmeden önce %1 aygıtının bu kodu gösterdiğini denetleyin: %2</trans
 <context>
     <name>SearchResults</name>
     <message>
-        <location filename="../modules/nexus/navpane/SearchResults.qml" line="+185"/>
+        <location filename="../modules/nexus/navpane/SearchResults.qml" line="+187"/>
         <source>in %1 › %2</source>
         <translation>%1 › %2 içinde</translation>
     </message>
@@ -22332,12 +22332,12 @@ Araç çalışırken çubuk kaybolur: oturumun kullanılabilir kalması için ö
         <translation>Wallhaven</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+6"/>
         <source>Search, preview, and set wallpapers instantly</source>
         <translation>Duvar kâğıtlarını anında arayın, önizleyin ve uygulayın</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+22"/>
         <source>Search wallpapers...</source>
         <translation>Duvar kâğıdı ara...</translation>
     </message>
@@ -22809,7 +22809,7 @@ Araç çalışırken çubuk kaybolur: oturumun kullanılabilir kalması için ö
     <message>
         <location line="+14"/>
         <source>High %1 • Low %2</source>
-        <translation>En yüksek %1 • En düşük %2</translation>
+        <translation>Yüksek %1 • Düşük %2</translation>
     </message>
 </context>
 <context>
@@ -23019,12 +23019,12 @@ Araç çalışırken çubuk kaybolur: oturumun kullanılabilir kalması için ö
     <message>
         <location line="+1"/>
         <source>Artwork beside</source>
-        <translation>Kapak görseli yanda</translation>
+        <translation>Kapak yanda</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Artwork above</source>
-        <translation>Kapak görseli üstte</translation>
+        <translation>Kapak üstte</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -23206,7 +23206,7 @@ Araç çalışırken çubuk kaybolur: oturumun kullanılabilir kalması için ö
         <translation>Bileşen Ekle</translation>
     </message>
     <message>
-        <location line="+85"/>
+        <location line="+94"/>
         <source>Drag a widget&apos;s border or corner to resize it; its gear in edit mode opens its settings</source>
         <translation>Yeniden boyutlandırmak için bileşenin kenarını ya da köşesini sürükleyin; düzenleme kipindeki dişli simgesi ayarlarını açar</translation>
     </message>
@@ -23232,7 +23232,7 @@ Araç çalışırken çubuk kaybolur: oturumun kullanılabilir kalması için ö
 <context>
     <name>WidgetSettingsForm</name>
     <message>
-        <location filename="../modules/background/desktopicons/WidgetSettingsForm.qml" line="+273"/>
+        <location filename="../modules/background/desktopicons/WidgetSettingsForm.qml" line="+286"/>
         <source>Choose…</source>
         <translation>Seç…</translation>
     </message>

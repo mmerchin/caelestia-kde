@@ -674,6 +674,11 @@ Item {
         // Both buttons share one width so the count stays centred, and the
         // clear label can change without the button resizing.
         readonly property real buttonWidth: Math.max(clearAllIcon.implicitWidth + Tokens.spacing.small + Math.max(idleLabelMetrics.advanceWidth, holdLabelMetrics.advanceWidth), newChatLayout.implicitWidth) + Tokens.padding.large * 2
+        // When two such buttons do not fit side by side (long translations), New
+        // Chat keeps its own width and the clear button takes what is left.
+        readonly property real newChatWidth: newChatLayout.implicitWidth + Tokens.padding.large * 2
+        readonly property bool shared: buttonWidth * 2 + spacing <= width
+        readonly property real clearWidth: shared ? buttonWidth : Math.min(buttonWidth, width - newChatWidth - spacing)
 
         anchors.bottom: parent.bottom
         anchors.left: parent.left
@@ -702,7 +707,7 @@ Item {
             property real holdProgress: 0
             property bool showHoldHint: false
 
-            Layout.preferredWidth: historyActions.buttonWidth
+            Layout.preferredWidth: historyActions.clearWidth
             Layout.preferredHeight: 32
             radius: Tokens.rounding.full
             visible: historyActions.clearableCount > 0
@@ -775,9 +780,13 @@ Item {
                     font: Tokens.font.icon.small
                 }
                 Text {
+                    Layout.maximumWidth: clearAllButton.width - clearAllIcon.implicitWidth - clearAllLayout.spacing - Tokens.padding.large * 2
                     text: clearAllButton.holding || clearAllButton.showHoldHint ? historyActions.clearHoldLabel : historyActions.clearIdleLabel
                     color: clearAllButton.holding ? Colours.palette.m3onErrorContainer : Colours.palette.m3error
                     font: Tokens.font.body.small
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPointSize: Math.round(Tokens.font.body.small.pointSize * 0.8)
+                    elide: Text.ElideRight
                 }
             }
 
@@ -794,7 +803,7 @@ Item {
         StyledRect {
             id: newChatButton
 
-            Layout.preferredWidth: historyActions.buttonWidth
+            Layout.preferredWidth: historyActions.shared ? historyActions.buttonWidth : historyActions.newChatWidth
             Layout.preferredHeight: 32
             radius: Tokens.rounding.full
             color: Colours.palette.m3primaryContainer

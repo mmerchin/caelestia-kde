@@ -43,7 +43,7 @@ StyledRect {
             CircularProgress {
                 fgColour: root.accent
                 value: root.percentage
-                implicitSize: usageColumn.implicitHeight + thickness + Tokens.padding.large * 2
+                implicitSize: Math.max(usageColumn.implicitWidth, usageColumn.implicitHeight) + thickness + Tokens.padding.large * 2
                 startAngle: -225
                 sweepAngle: 270
 

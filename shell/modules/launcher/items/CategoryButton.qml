@@ -12,7 +12,7 @@ Item {
 
     signal clicked()
 
-    implicitHeight: 40
+    implicitHeight: Math.max(40, catLabel.implicitHeight + Tokens.padding.small * 2)
 
     StyledRect {
         anchors.fill: parent
@@ -52,10 +52,14 @@ Item {
         }
 
         StyledText {
+            id: catLabel
+
             anchors.verticalCenter: parent.verticalCenter
             text: catRoot.modelData?.name ?? ""
             color: catRoot.selected ? Colours.palette.m3onSurface : Colours.palette.m3onSurfaceVariant
             font: Tokens.font.label.large
+            wrapMode: Text.WordWrap
+            maximumLineCount: 2
             elide: Text.ElideRight
             width: catRoot.width - Tokens.padding.medium * 2 - 24 - Tokens.spacing.medium
         }

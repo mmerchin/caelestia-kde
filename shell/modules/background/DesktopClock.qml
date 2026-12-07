@@ -171,7 +171,7 @@ Item {
                 spacing: 0
 
                 StyledText {
-                    text: Time.format("MMMM").toUpperCase()
+                    text: Time.format("MMMM").toLocaleUpperCase()
                     font: Tokens.font.clock.size(Tokens.font.title.medium.pointSize * root.wideScale).letterSpacing(4).weight(Font.Bold).family(root.sansFont).build()
                     color: root.safeSecondary
                 }
@@ -342,7 +342,7 @@ Item {
                     id: dateTextStacked
 
                     anchors.centerIn: parent
-                    text: Time.format("ddd, MMM d").toUpperCase()
+                    text: Time.format("ddd, MMM d").toLocaleUpperCase()
                     font: Tokens.font.clock.size(Tokens.font.label.large.pointSize * root.stackedScale).letterSpacing(2).weight(Font.Bold).family(root.sansFont).build()
                     color: root.safePrimary
                 }

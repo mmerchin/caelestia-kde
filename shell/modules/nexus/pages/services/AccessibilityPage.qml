@@ -158,7 +158,7 @@ PageBase {
                     text: Accessibility.screenReaderInstalled ? qsTr("Orca is installed") : qsTr("Orca is not installed — install the orca package to use it")
                     color: Accessibility.screenReaderInstalled ? Colours.palette.m3onSurfaceVariant : Colours.palette.m3error
                     font: NexusStyle.secondaryFont
-                    elide: Text.ElideRight
+                    wrapMode: Text.WordWrap
                 }
 
                 TextButton {

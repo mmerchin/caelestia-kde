@@ -39,6 +39,7 @@ StyledRect {
             Layout.fillWidth: true
             text: root.label
             color: root.enabled ? Colours.palette.m3onSurface : Colours.palette.m3onSurfaceVariant
+            wrapMode: Text.WordWrap
         }
 
         SplitButton {

@@ -49,7 +49,7 @@ StyledRect {
         CircularProgress {
             Layout.topMargin: Tokens.spacing.large
             Layout.alignment: Qt.AlignHCenter
-            implicitSize: usageColumn.implicitHeight + thickness + Tokens.padding.largeIncreased * 2
+            implicitSize: Math.max(usageColumn.implicitWidth, usageColumn.implicitHeight) + thickness + Tokens.padding.largeIncreased * 2
             startAngle: -225
             sweepAngle: 270
 

@@ -95,8 +95,19 @@ Item {
                 Item {
                     id: headerContainer
 
+                    // A label that wraps to two lines makes its tab taller than the usual 64.
+                    readonly property real tabContentHeight: {
+                        let h = 0;
+                        for (let i = 0; i < tabRepeater.count; i++) {
+                            const tab = tabRepeater.itemAt(i);
+                            if (tab)
+                                h = Math.max(h, tab.contentHeight);
+                        }
+                        return h;
+                    }
+
                     Layout.fillWidth: true
-                    implicitHeight: (!root.aiEnabled && !GlobalConfig.ai.showNews) ? 0 : 64
+                    implicitHeight: (!root.aiEnabled && !GlobalConfig.ai.showNews) ? 0 : Math.max(64, tabContentHeight + Tokens.padding.small)
                     visible: root.aiEnabled || GlobalConfig.ai.showNews
                     clip: true
 
@@ -127,6 +138,7 @@ Item {
 
                                 required property var modelData
                                 readonly property bool active: root.activeTab === modelData.id
+                                readonly property real contentHeight: tabContent.implicitHeight
 
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
@@ -142,6 +154,8 @@ Item {
                                 }
 
                                 ColumnLayout {
+                                    id: tabContent
+
                                     anchors.centerIn: parent
                                     spacing: Tokens.spacing.extraSmall - 2
 
@@ -156,8 +170,15 @@ Item {
                                         Behavior on fill { Anim { type: Anim.DefaultEffects } }
                                     }
 
+                                    // Tabs split the header evenly, so a long label wraps
+                                    // inside its own tab instead of running into the next.
                                     StyledText {
                                         Layout.alignment: Qt.AlignHCenter
+                                        Layout.maximumWidth: tabBtn.width - Tokens.padding.small * 2
+                                        horizontalAlignment: Text.AlignHCenter
+                                        wrapMode: Text.WordWrap
+                                        maximumLineCount: 2
+                                        elide: Text.ElideRight
                                         text: tabBtn.modelData.label
                                         color: tabBtn.active ? Colours.palette.m3primary : stateLayer.containsMouse ? Colours.palette.m3onSurface : Colours.palette.m3onSurfaceVariant
                                         font: Tokens.font.label.medium

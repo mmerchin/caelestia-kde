@@ -192,12 +192,18 @@ Column {
                 fontStyle: Tokens.font.icon.builders.large.scale(1.3).build()
             }
 
+            // The button is a fixed square, so a longer label (as in Turkish) takes a
+            // second line.
             StyledText {
                 anchors.horizontalCenter: parent.horizontalCenter
+                width: button.width - Tokens.padding.small * 2
                 text: button.label
                 color: button.onColour
                 font: Tokens.font.label.small
                 horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                maximumLineCount: 2
+                elide: Text.ElideRight
             }
         }
     }

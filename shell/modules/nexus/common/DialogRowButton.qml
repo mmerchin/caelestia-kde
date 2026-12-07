@@ -180,8 +180,10 @@ Item {
                     spacing: 0
 
                     StyledText {
+                        Layout.fillWidth: true
                         text: root.header
                         font: Tokens.font.title.builders.large.weight(Font.Normal).build()
+                        wrapMode: Text.WordWrap
                     }
 
                     Loader {

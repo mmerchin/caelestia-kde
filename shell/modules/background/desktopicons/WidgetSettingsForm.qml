@@ -112,6 +112,7 @@ ColumnLayout {
                 StyledText {
                     Layout.fillWidth: true
                     text: toggleRow.field?.label ?? ""
+                    wrapMode: Text.WordWrap
                 }
 
                 StyledText {
@@ -154,6 +155,7 @@ ColumnLayout {
                 StyledText {
                     Layout.fillWidth: true
                     text: sliderRow.field?.label ?? ""
+                    wrapMode: Text.WordWrap
                 }
 
                 StyledText {
@@ -192,9 +194,20 @@ ColumnLayout {
                 text: selectRow.field?.label ?? ""
             }
 
-            RowLayout {
+            GridLayout {
+                // Options sit side by side, and stack when their labels do not fit that way.
+                readonly property real rowWidth: {
+                    let w = -columnSpacing;
+                    for (const c of children)
+                        if (c.implicitWidth > 0) // skips the Repeater
+                            w += c.implicitWidth + columnSpacing;
+                    return w;
+                }
+
                 Layout.fillWidth: true
-                spacing: Tokens.spacing.small
+                columns: rowWidth > width ? 1 : Math.max(1, selectRow.field?.options?.length ?? 1)
+                rowSpacing: Tokens.spacing.small
+                columnSpacing: Tokens.spacing.small
 
                 Repeater {
                     model: selectRow.field?.options ?? []

@@ -137,6 +137,9 @@ StyledRect {
                     return line;
                 }
                 font: Tokens.font.body.small
+                // Wraps rather than elides: the PIN at the end is what the sender needs.
+                wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                maximumLineCount: 3
                 elide: Text.ElideRight
                 animate: true
             }

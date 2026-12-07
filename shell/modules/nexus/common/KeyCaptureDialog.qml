@@ -396,6 +396,7 @@ Popup {
                     text: qsTr("Hold Escape to cancel (%1s)").arg((1.5 * (1 - root.escHoldProgress)).toFixed(1))
                     color: Colours.palette.m3error
                     font: NexusStyle.secondaryFont
+                    wrapMode: Text.WordWrap
                 }
             }
 
@@ -435,6 +436,7 @@ Popup {
                     text: qsTr("Hold Enter to accept shortcut (%1s)").arg((1.5 * (1 - root.enterHoldProgress)).toFixed(1))
                     color: Colours.palette.m3primary
                     font: NexusStyle.secondaryFont
+                    wrapMode: Text.WordWrap
                 }
             }
 
@@ -460,7 +462,7 @@ Popup {
             text: qsTr("Already used by %1").arg(root.conflictLabel)
             color: Colours.palette.m3error
             font: NexusStyle.secondaryFont
-            elide: Text.ElideRight
+            wrapMode: Text.WordWrap
         }
 
         RowLayout {
