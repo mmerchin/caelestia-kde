@@ -1,8 +1,10 @@
 #include "gpu.hpp"
 
 #include <qdir.h>
+#include <qcoreapplication.h>
 #include <qdiriterator.h>
 #include <qfile.h>
+#include <qfileinfo.h>
 #include <qregularexpression.h>
 
 #include <QTimer>
@@ -91,6 +93,26 @@ PciPower pciPowerState(const QString& pciPath) {
     }
 
     return PciPower::Unknown;
+}
+
+// Whether a process we can see holds a /dev/nvidia* node open. Only /proc is
+// read, so this never touches the card.
+bool nvidiaHasVisibleClient() {
+    const QString self = QString::number(QCoreApplication::applicationPid());
+    QDirIterator procs(QStringLiteral("/proc"), QDir::Dirs | QDir::NoDotAndDotDot);
+    while (procs.hasNext()) {
+        const QString pid = QFileInfo(procs.next()).fileName();
+        if (pid == self || pid.isEmpty() || !pid.at(0).isDigit()) {
+            continue;
+        }
+        QDirIterator fds(QStringLiteral("/proc/") + pid + QStringLiteral("/fd"), QDir::Files | QDir::System);
+        while (fds.hasNext()) {
+            if (QFileInfo(fds.next()).symLinkTarget().startsWith(QStringLiteral("/dev/nvidia"))) {
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 QString cleanName(QString s) {
@@ -305,7 +327,15 @@ void Gpu::tick() {
         readGpuTemperature();
     } else if (t == Nvidia) {
         // nvidia-smi would wake a suspended card; the sysfs check does not (#588, #595).
+        // Each query keeps an idle card awake for the driver's idle window, so with
+        // no visible user they are spaced out past it; otherwise polling an awake
+        // card would be what keeps it awake.
+        constexpr qint64 idleGapMs = 45000;
         if (pciPowerState(m_nvidiaPciPath) == PciPower::Active) {
+            if (m_lastNvidiaQuery.isValid() && m_lastNvidiaQuery.elapsed() < idleGapMs && !nvidiaHasVisibleClient()) {
+                return;
+            }
+            m_lastNvidiaQuery.start();
             QMetaObject::invokeMethod(this, &Gpu::startNvidiaUsage, Qt::QueuedConnection);
         } else {
             QMetaObject::invokeMethod(this, &Gpu::resetReadings, Qt::QueuedConnection);

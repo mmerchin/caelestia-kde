@@ -20,6 +20,11 @@ NV_MIN_GAP = 12
 # visible client means a process we cannot inspect (another user's, e.g. a
 # system service) is using it.
 NV_HIDDEN_AWAKE = 30
+# A client guessed from that alone is queried this sparingly. At NV_MIN_GAP the
+# queries themselves keep the card awake, which keeps the guess true and the
+# card from ever sleeping; this leaves the driver its idle window, so a card
+# nobody uses falls asleep and the guess resets.
+NV_HIDDEN_GAP = 45
 RUNTIME = os.environ.get("XDG_RUNTIME_DIR") or "/tmp"
 
 # Optional external GPU status file (key:value|key:value or SLEEP/VM_ACTIVE),
@@ -852,15 +857,17 @@ def gpu_info(state, prefer, use_external):
         runtime_pm = read(f"{g['path']}/power/control") == "auto"
         now = time.time()
         clients = nvidia_clients() if runtime_pm else True
+        gap = NV_MIN_GAP
         if clients is None:
             clients = awake_for(g["path"], state) >= NV_HIDDEN_AWAKE
+            gap = NV_HIDDEN_GAP
         if runtime_pm and not clients:
             # Nobody uses it: leave it alone so it can fall asleep.
             base.update({k: cache.get(k) for k in ("temp", "util", "watt", "vram", "vramTotal")})
             base["state"] = "idle"
             base["stale"] = True
             return base
-        if not runtime_pm or now - cache.get("t", 0) >= NV_MIN_GAP:
+        if not runtime_pm or now - cache.get("t", 0) >= gap:
             q = nvidia_query(g["addr"])
             if q:
                 cache = dict(q, t=now)

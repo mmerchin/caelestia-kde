@@ -1,5 +1,6 @@
 #pragma once
 
+#include <qelapsedtimer.h>
 #include <qprocess.h>
 #include <qqmlintegration.h>
 
@@ -83,6 +84,7 @@ private:
 
     bool m_detecting = false;
     bool m_nvidiaQuerying = false;
+    QElapsedTimer m_lastNvidiaQuery;
 };
 
 } // namespace caelestia::services
