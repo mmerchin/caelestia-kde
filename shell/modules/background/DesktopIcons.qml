@@ -69,10 +69,18 @@ Item {
 
     readonly property real effectiveScale: Math.max(0.75, Math.min(2.0, resolutionScale))
     readonly property int iconSize: Math.round(DesktopLayout.iconSize * effectiveScale)
-    readonly property int cellWidth: Math.round(iconSize + 36 * effectiveScale)
-    readonly property int cellHeight: Math.round(iconSize + 56 * effectiveScale)
-    readonly property int cols: Math.max(1, Math.floor(gridItem.areaWidth / cellWidth))
-    readonly property int rows: Math.max(1, Math.floor(gridItem.areaHeight / cellHeight))
+    // As many cells of the base size as fit, then stretched to fill the area
+    // exactly, so no strip at the edge is left where nothing can be placed.
+    readonly property int baseCellWidth: Math.round(iconSize + 36 * effectiveScale)
+    readonly property int baseCellHeight: Math.round(iconSize + 56 * effectiveScale)
+    readonly property int cols: Math.max(1, Math.floor(gridItem.areaWidth / baseCellWidth))
+    readonly property int rows: Math.max(1, Math.floor(gridItem.areaHeight / baseCellHeight))
+    readonly property real cellWidth: gridItem.areaWidth > 0 ? gridItem.areaWidth / cols : baseCellWidth
+    readonly property real cellHeight: gridItem.areaHeight > 0 ? gridItem.areaHeight / rows : baseCellHeight
+    // Space a large item leaves around its card. With Plasmyr tiling it is half the
+    // gap between windows, so neighbouring cards are as far apart as windows.
+    readonly property real cardGapSide: TilingGaps.enabled ? TilingGaps.between / 2 : Tokens.padding.extraLarge / 2
+    readonly property real cardGapTop: TilingGaps.enabled ? TilingGaps.between / 2 : Tokens.padding.small
     readonly property bool isPrimaryScreen: Screens.screens.length > 0 && Screens.screens[0].name === screenData.name
     readonly property bool gridReady: gridItem.areaWidth > 0 && gridItem.areaHeight > 0
     readonly property bool folderReady: folderModel.status === FolderListModel.Ready
@@ -1978,14 +1986,30 @@ wl-paste --no-newline --type text/uri-list`]
         readonly property string barPosition: barConfig.position ?? Config.bar.position
         readonly property int barZone: barEnabled ? (Visibilities.bars.get(root.screenData.name)?.visualThickness ?? (Tokens.sizes.bar.innerWidth + Math.max(Tokens.padding.small, Config.border.thickness))) : 0
         readonly property int baseMargin: Math.round(Tokens.padding.large * 0.5 * root.effectiveScale)
-        readonly property int marginLeft: barPosition === "left" ? baseMargin + barZone : baseMargin
-        readonly property int marginRight: barPosition === "right" ? baseMargin + barZone : baseMargin
-        readonly property int marginTop: barPosition === "top" ? baseMargin + barZone : baseMargin
-        readonly property int marginBottom: barPosition === "bottom" ? baseMargin + barZone : baseMargin
-        // Space the cells may use. Only whole cells fit, so the grid is centred in it
-        // and the leftover is split between both sides instead of all going right and down.
+        // The screen space the shell reserves on each side, as KWin sees it.
+        property var exclusions: Visibilities.exclusionsFor(root.screenData)
+        readonly property real reservedLeft: exclusions?.leftExclusion ?? (barPosition === "left" ? barZone : 0)
+        readonly property real reservedRight: exclusions?.rightExclusion ?? (barPosition === "right" ? barZone : 0)
+        readonly property real reservedTop: exclusions?.topExclusion ?? (barPosition === "top" ? barZone : 0)
+        readonly property real reservedBottom: exclusions?.bottomExclusion ?? (barPosition === "bottom" ? barZone : 0)
+        // With Plasmyr tiling, card edges line up with the edges of tiled windows:
+        // the grid covers the tiling area, widened by the gap a card keeps around
+        // itself. Otherwise a small margin is kept inside the reserved space.
+        readonly property real marginLeft: TilingGaps.enabled ? reservedLeft + TilingGaps.left - root.cardGapSide : reservedLeft + baseMargin
+        readonly property real marginRight: TilingGaps.enabled ? reservedRight + TilingGaps.right - root.cardGapSide : reservedRight + baseMargin
+        readonly property real marginTop: TilingGaps.enabled ? reservedTop + TilingGaps.top - root.cardGapTop : reservedTop + baseMargin
+        readonly property real marginBottom: TilingGaps.enabled ? reservedBottom + TilingGaps.bottom - root.cardGapTop : reservedBottom + baseMargin
         readonly property real areaWidth: root.width - marginLeft - marginRight
         readonly property real areaHeight: root.height - marginTop - marginBottom
+
+        Connections {
+            target: Visibilities
+
+            function onExclusionBoundsChanged(screen: ShellScreen): void {
+                if (screen?.name === root.screenData.name)
+                    gridItem.exclusions = Visibilities.exclusionsFor(root.screenData);
+            }
+        }
 
         x: marginLeft
         y: marginTop

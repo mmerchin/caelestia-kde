@@ -96,8 +96,8 @@ Item {
     // Every large item carries its name under the card, like an icon label.
     // The label sits in the gap to the next row, so that gap is kept only a little
     // wider than the one between columns; otherwise rows look much further apart.
-    readonly property real sideGap: Tokens.padding.extraLarge / 2
-    readonly property real topGap: Tokens.padding.small
+    readonly property real sideGap: controller.cardGapSide
+    readonly property real topGap: controller.cardGapTop
     readonly property real labelHeight: isGroup ? Tokens.padding.extraLargeIncreased : topGap
     readonly property string label: {
         if (isGroup)
