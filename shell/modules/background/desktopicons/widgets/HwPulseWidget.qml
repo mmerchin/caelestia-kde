@@ -58,17 +58,41 @@ DesktopWidget {
         sourceComponent: Flickable {
             id: flick
 
+            // The view shrinks to fit the widget rather than being cut off. It is
+            // laid out at the width it gets once scaled, so it still fills the
+            // widget; below the smallest readable scale it scrolls instead.
+            property real fit: 1
+            readonly property real minFit: 0.6
+
+            function refit(): void {
+                const h = view.implicitHeight;
+                if (h <= 0 || flick.height <= 0)
+                    return;
+                const next = Math.max(flick.minFit, Math.min(1, flick.height / h));
+                // A new width can rewrap text and change the height again; small
+                // differences are left alone so this settles instead of bouncing.
+                if (Math.abs(next - flick.fit) > 0.005)
+                    flick.fit = next;
+            }
+
             clip: true
             contentWidth: width
-            contentHeight: view.implicitHeight
+            contentHeight: view.implicitHeight * fit
             boundsBehavior: Flickable.StopAtBounds
-            interactive: contentHeight > height
+            interactive: contentHeight > height + 1
+
+            onHeightChanged: Qt.callLater(flick.refit)
+            onWidthChanged: Qt.callLater(flick.refit)
 
             HwPulseView {
                 id: view
 
-                width: flick.width
+                width: flick.width / flick.fit
                 columns: flick.width >= 640 ? 2 : 1
+                scale: flick.fit
+                transformOrigin: Item.TopLeft
+
+                onImplicitHeightChanged: Qt.callLater(flick.refit)
             }
         }
     }
