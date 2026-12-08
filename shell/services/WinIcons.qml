@@ -80,6 +80,11 @@ Singleton {
     function sourceForClient(client: var): string {
         if (!client)
             return "";
+        // A desktop entry installed after the window opened must win over the
+        // icon extracted while it had none, as sourceFor() already does.
+        const entry = DesktopEntries.heuristicLookup(client.iconName || client.class || "");
+        if (entry && entry.icon)
+            return Quickshell.iconPath(entry.icon, "application-x-executable");
         const wp = root.paths[root.keyFor(client.class ?? "", client.pid ?? 0)];
         if (wp)
             return "file://" + wp;
