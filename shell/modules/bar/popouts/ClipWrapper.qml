@@ -145,8 +145,10 @@ Item {
         Anim {}
     }
 
+    // Only a popout already on screen slides to the next one. Opened from closed,
+    // it starts at its own item instead of where the last popout was closed.
     Behavior on x {
-        enabled: (content.isDetached || isHorizontal) && !root.isLampActive
+        enabled: (content.isDetached || (isHorizontal && root.offsetScale < 1)) && !root.isLampActive
 
         Anim {
             duration: content.animLength
