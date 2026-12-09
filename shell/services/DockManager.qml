@@ -86,6 +86,31 @@ Singleton {
         return resolved;
     }
 
+    // Windows in the order their desktops are laid out, and on one desktop row by
+    // row from the top, left to right. Windows whose tops are close count as one row.
+    function screenOrder(windows: var): var {
+        const rowGap = 48;
+        const desk = w => w?.workspace?.id ?? 0;
+        const byDesk = [...windows].sort((a, b) => desk(a) - desk(b) || (a.y ?? 0) - (b.y ?? 0));
+        const ordered = [];
+        let row = [];
+        let rowTop = 0;
+        const flush = () => {
+            row.sort((a, b) => (a.x ?? 0) - (b.x ?? 0));
+            ordered.push(...row);
+            row = [];
+        };
+        for (const w of byDesk) {
+            if (row.length > 0 && (desk(w) !== desk(row[0]) || (w.y ?? 0) - rowTop > rowGap))
+                flush();
+            if (row.length === 0)
+                rowTop = w.y ?? 0;
+            row.push(w);
+        }
+        flush();
+        return ordered;
+    }
+
     function modelSignature(apps: var): string {
         return apps.map(a => `${a.id}|${a.isPinned}|${a.entry?.id ?? ""}|` + a.toplevels.map(t => `${t.address}${t.focused ? "*" : ""}${t.minimized ? "m" : ""}`).join(",")).join("\n");
     }
@@ -201,6 +226,16 @@ Singleton {
 
             apps = orderedApps;
         }
+
+        // Running apps follow their windows on screen: the desktop on the left first,
+        // and on a desktop top-left, top-right, then the next row down. An app with
+        // several windows sits where its first one is. Pinned apps that are not
+        // running keep their place in front.
+        const rank = new Map(root.screenOrder(apps.reduce((all, a) => all.concat(a.toplevels), [])).map((w, i) => [w, i]));
+        for (const app of apps)
+            app.toplevels.sort((a, b) => rank.get(a) - rank.get(b));
+        const firstRank = app => app.toplevels.length > 0 ? rank.get(app.toplevels[0]) : -1;
+        apps = apps.map((app, i) => ({ app, i })).sort((a, b) => firstRank(a.app) - firstRank(b.app) || a.i - b.i).map(e => e.app);
 
         const signature = root.modelSignature(apps);
         if (signature === root._lastSignature) {
