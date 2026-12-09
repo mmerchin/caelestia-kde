@@ -133,6 +133,12 @@ class LauncherConfig : public settings::ObjectNode {
                 { u"command"_s, QStringList{ u"suspendThenHibernate"_s } },
             }),
             vmap({
+                { u"name"_s, u"Hibernate"_s },
+                { u"icon"_s, u"ac_unit"_s },
+                { u"description"_s, u"Save the session to disk and power off"_s },
+                { u"command"_s, QStringList{ u"hibernate"_s } },
+            }),
+            vmap({
                 { u"name"_s, u"Shutdown"_s },
                 { u"icon"_s, u"power_settings_new"_s },
                 { u"description"_s, u"Shutdown the system"_s },

@@ -202,11 +202,12 @@ Item {
             spacing: Tokens.spacing.small
 
             GridLayout {
-                // Long labels (e.g. Turkish) do not fit four across; fall back to a 2x2 grid.
-                readonly property real rowWidth: logoutBtn.implicitWidth + sleepBtn.implicitWidth + restartBtn.implicitWidth + shutdownBtn.implicitWidth + columnSpacing * 3
+                // Long labels (e.g. Turkish) do not fit five across; fall back to two
+                // columns, with Shut Down taking the last row on its own.
+                readonly property real rowWidth: logoutBtn.implicitWidth + sleepBtn.implicitWidth + hibernateBtn.implicitWidth + restartBtn.implicitWidth + shutdownBtn.implicitWidth + columnSpacing * 4
 
                 Layout.fillWidth: true
-                columns: rowWidth > width ? 2 : 4
+                columns: rowWidth > width ? 2 : 5
                 rowSpacing: Tokens.spacing.small
                 columnSpacing: Tokens.spacing.small
 
@@ -231,6 +232,16 @@ Item {
                 }
 
                 IconTextButton {
+                    id: hibernateBtn
+
+                    Layout.fillWidth: true
+                    type: TextButton.Tonal
+                    icon: "ac_unit"
+                    text: qsTr("Hibernate")
+                    onClicked: root.triggerSessionCommand(Config.session.commands.hibernate)
+                }
+
+                IconTextButton {
                     id: restartBtn
 
                     Layout.fillWidth: true
@@ -246,6 +257,7 @@ Item {
                     id: shutdownBtn
 
                     Layout.fillWidth: true
+                    Layout.columnSpan: parent.columns === 2 ? 2 : 1
                     type: TextButton.Tonal
                     icon: "power_settings_new"
                     text: qsTr("Shut Down")
@@ -364,6 +376,15 @@ Item {
                 onClicked: {
                     powerMenu.expanded = false;
                     root.triggerSessionCommand(["suspendThenHibernate"]);
+                }
+            },
+            MenuItem {
+                text: qsTr("Hibernate")
+                icon: "ac_unit"
+
+                onClicked: {
+                    powerMenu.expanded = false;
+                    root.triggerSessionCommand(Config.session.commands.hibernate);
                 }
             },
             MenuItem {

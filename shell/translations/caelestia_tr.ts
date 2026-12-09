@@ -270,6 +270,14 @@
 <context>
     <name>Actions</name>
     <message>
+        <source>Hibernate</source>
+        <translation>Hazırda beklet</translation>
+    </message>
+    <message>
+        <source>Save the session to disk and power off</source>
+        <translation>Oturumu diske kaydeder ve bilgisayarı kapatır</translation>
+    </message>
+    <message>
         <location filename="../modules/launcher/services/Actions.qml" line="+15"/>
         <source>Calculator</source>
         <translation>Hesap makinesi</translation>
