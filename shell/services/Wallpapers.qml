@@ -149,8 +149,12 @@ Searcher {
 
     function preview(path: string): void {
         if (!previewing) {
-            previousWallpaperEnabledState = GlobalConfig.background.wallpaperEnabled;
-            GlobalConfig.background.wallpaperEnabled = true;
+            if (handoverTimer.running) {
+                handoverTimer.stop();
+            } else {
+                previousWallpaperEnabledState = GlobalConfig.background.wallpaperEnabled;
+                GlobalConfig.background.wallpaperEnabled = true;
+            }
         }
 
         previewPath = path;
@@ -165,7 +169,12 @@ Searcher {
 
     function stopPreview(): void {
         if (previewing) {
-            GlobalConfig.background.wallpaperEnabled = previousWallpaperEnabledState;
+            // Applying the previewed wallpaper hands it from this layer to the desktop behind
+            // it, which repaints a moment later: hiding the layer now would flash the old one.
+            if (previewPath === actualCurrent && !previousWallpaperEnabledState)
+                handoverTimer.restart();
+            else
+                GlobalConfig.background.wallpaperEnabled = previousWallpaperEnabledState;
         }
 
         previewPath = "";
@@ -393,6 +402,13 @@ Searcher {
         path: Paths.wallsdir
         filter: FileSystemModel.Files
         nameFilters: Images.validImageExtensions.concat(Images.validVideoExtensions).map(e => `*.${e}`)
+    }
+
+    Timer {
+        id: handoverTimer
+
+        interval: 1500
+        onTriggered: GlobalConfig.background.wallpaperEnabled = root.previousWallpaperEnabledState
     }
 
     PreviewColours {
