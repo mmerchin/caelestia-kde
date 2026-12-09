@@ -19202,6 +19202,10 @@ Kabul etmeden önce %1 aygıtının bu kodu gösterdiğini denetleyin: %2</trans
         <translation>Hazırda beklet</translation>
     </message>
     <message>
+        <source>Sleep</source>
+        <translation>Uyku</translation>
+    </message>
+    <message>
         <location line="-23"/>
         <location line="+30"/>
         <source>Reboot</source>

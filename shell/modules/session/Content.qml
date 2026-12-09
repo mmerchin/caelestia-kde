@@ -50,7 +50,7 @@ Column {
         command: Config.session.commands.shutdown
 
         KeyNavigation.up: logout
-        KeyNavigation.down: hibernate
+        KeyNavigation.down: suspend
     }
 
     // The distro logo, picked the same way as the bar's OS icon.
@@ -129,13 +129,24 @@ Column {
     }
 
     SessionButton {
+        id: suspend
+
+        label: qsTr("Sleep")
+        icon: Config.session.icons.suspend
+        command: Config.session.commands.suspend
+
+        KeyNavigation.up: shutdown
+        KeyNavigation.down: hibernate
+    }
+
+    SessionButton {
         id: hibernate
 
         label: qsTr("Hibernate")
         icon: Config.session.icons.hibernate
         command: Config.session.commands.hibernate
 
-        KeyNavigation.up: shutdown
+        KeyNavigation.up: suspend
         KeyNavigation.down: reboot
     }
 

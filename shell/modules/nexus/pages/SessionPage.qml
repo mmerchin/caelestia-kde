@@ -94,6 +94,13 @@ PageBase {
 
         LabeledField {
             iconField: true
+            label: qsTr("Sleep")
+            value: Config.session.icons.suspend
+            onCommitted: v => GlobalConfig.session.icons.suspend = v
+        }
+
+        LabeledField {
+            iconField: true
             label: qsTr("Hibernate")
             value: Config.session.icons.hibernate
             onCommitted: v => GlobalConfig.session.icons.hibernate = v
@@ -122,6 +129,12 @@ PageBase {
             label: qsTr("Shutdown")
             value: root.commandString(Config.session.commands.shutdown)
             onCommitted: v => GlobalConfig.session.commands.shutdown = root.commandList(v)
+        }
+
+        LabeledField {
+            label: qsTr("Sleep")
+            value: root.commandString(Config.session.commands.suspend)
+            onCommitted: v => GlobalConfig.session.commands.suspend = root.commandList(v)
         }
 
         LabeledField {
