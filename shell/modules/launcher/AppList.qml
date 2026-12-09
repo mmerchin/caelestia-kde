@@ -92,7 +92,8 @@ StyledListView {
         case "windows":
             return Windows.items;
         default:
-            return Apps.search(text);
+            // Apps first, so Enter still opens an app whose name also matches.
+            return [...Apps.search(text), ...Actions.sessionMatches(text)];
         }
     }
 
@@ -346,12 +347,41 @@ StyledListView {
         }
     ]
 
+    // The app list also carries the session actions a search matches.
     Component {
         id: appItem
 
-        AppItem {
-            list: root
-            visibilities: root.visibilities
+        Loader {
+            id: row
+
+            required property var modelData
+
+            function activate(): void {
+                row.item?.activate();
+            }
+
+            anchors.left: parent?.left
+            anchors.right: parent?.right
+            sourceComponent: row.modelData?.sessionAction ? sessionRow : appRow
+
+            Component {
+                id: appRow
+
+                AppItem {
+                    modelData: row.modelData
+                    list: root
+                    visibilities: root.visibilities
+                }
+            }
+
+            Component {
+                id: sessionRow
+
+                ActionItem {
+                    modelData: row.modelData
+                    list: root
+                }
+            }
         }
     }
 

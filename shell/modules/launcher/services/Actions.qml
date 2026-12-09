@@ -54,6 +54,55 @@ Searcher {
         "Switch your animation style": qsTr("Switch your animation style"),
     })
 
+    // Words a plain launcher search finds the session actions by, as KRunner's
+    // power runner does. Keyed by the action's command, so a renamed or
+    // reordered action keeps them.
+    readonly property var sessionKeywords: ({
+        "loginctl": ["lock", "kilitle", "kilit"],
+        "logout": ["logout", "log out", "sign out", "oturumu kapat", "çıkış yap", "çıkış"],
+        "suspend": ["sleep", "suspend", "uyku", "uyut", "askıya al"],
+        "suspendThenHibernate": ["sleep", "suspend", "uyku", "uyut", "askıya al"],
+        "hibernate": ["hibernate", "hazırda beklet"],
+        "poweroff": ["shutdown", "shut down", "power off", "kapat", "bilgisayarı kapat"],
+        "reboot": ["reboot", "restart", "yeniden başlat"]
+    })
+
+    /// The session actions a plain search matches, for the app list to show
+    /// below the apps. Each word of a name or keyword is matched by its start,
+    /// so "kap" finds both "Kapat" and "Oturumu kapat". The dangerous flag only
+    /// keeps these out of the ">" list; typed out by name they are always offered.
+    function sessionMatches(text: string): var {
+        const q = text.trim().toLocaleLowerCase("tr");
+        if (q.length < 3 || q.startsWith(GlobalConfig.launcher.actionPrefix))
+            return [];
+
+        const matches = [];
+        for (const a of GlobalConfig.launcher.actions.values) {
+            const command = a.command ?? [];
+            const keywords = root.sessionKeywords[command[0]];
+            if (!keywords || a.enabled === false)
+                continue;
+
+            const name = root.labels[a.name] ?? a.name ?? "";
+            const words = [name, ...keywords].map(k => k.toLocaleLowerCase("tr"));
+            if (!words.some(k => k.startsWith(q) || k.split(" ").some(w => w.startsWith(q))))
+                continue;
+
+            matches.push({
+                sessionAction: true,
+                name: name,
+                desc: root.labels[a.description] ?? a.description ?? "",
+                icon: a.icon ?? "power_settings_new",
+                onClicked: list => {
+                    list.visibilities.launcher = false;
+                    if (!SessionManager.exec(command))
+                        Quickshell.execDetached(command);
+                }
+            });
+        }
+        return matches;
+    }
+
     function transformSearch(search: string): string {
         return search.slice(GlobalConfig.launcher.actionPrefix.length);
     }
