@@ -14,9 +14,17 @@ Singleton {
 
     property var openWindow: null
     readonly property bool openWindowActive: root.openWindow !== null && root.openWindow.nexus.windowActive
+    // The window in front when this one was opened, which gets the focus back on close.
+    property string returnAddress: ""
+
+    function isAppWindow(w: var): bool {
+        return !!w?.address && !w.minimized && !(w.class ?? "").includes("quickshell");
+    }
 
     function create(parent: Item, props: var): var {
         props = props || {};
+        if (root.isAppWindow(Kwin.activeWindow))
+            root.returnAddress = Kwin.activeWindow.address;
         if (root.openWindow) {
             const win = root.openWindow;
             if (props.initialPageIdx !== undefined) {
@@ -68,6 +76,29 @@ Singleton {
         id: dummy
     }
 
+    // With focus following the mouse, KWin hands the focus of a closed window to the
+    // surface under the cursor, which is the shell's own layer, so nothing gets it.
+    // The window there is given it instead, as when a drawer lets go of input.
+    Timer {
+        id: refocusTimer
+
+        interval: 50
+        onTriggered: {
+            if (root.openWindow?.visible || Kwin.pendingFocusAddress)
+                return;
+            if (Kwin.focusWindowUnderCursor())
+                return;
+            // Nothing under the cursor: the window that was in front gets it. The
+            // active window may still read as this one for a moment, so it is not trusted.
+            if (root.isAppWindow(Kwin.activeWindow))
+                return;
+            const back = (Kwin.windowList || []).find(w => w.address === root.returnAddress);
+            const win = root.isAppWindow(back) ? back : Kwin.openedApp(Screens.activeScreen?.name ?? "");
+            if (root.isAppWindow(win))
+                Kwin.focusWindow(win.address);
+        }
+    }
+
     // building the window costs seconds of CPU, so it is built once while idle and then only hidden/shown
     Timer {
         running: true
@@ -101,7 +132,13 @@ Singleton {
 
             visible: true
 
+            onVisibleChanged: {
+                if (!visible)
+                    refocusTimer.restart();
+            }
+
             onClosed: {
+                refocusTimer.restart();
                 if (root.openWindow === win)
                     root.openWindow = null;
                 win.destroy();
