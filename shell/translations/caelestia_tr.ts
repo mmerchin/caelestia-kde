@@ -17461,6 +17461,18 @@ Devam etmek için tıklayın</translation>
 <context>
     <name>PlasmyrPage</name>
     <message>
+        <source>Windows of these classes are never tiled: they open floating, where they ask to be.</source>
+        <translation>Bu sınıflardaki pencereler hiç döşenmez; serbest açılır ve istedikleri yerde durur.</translation>
+    </message>
+    <message>
+        <source>Add a window class</source>
+        <translation>Pencere sınıfı ekle</translation>
+    </message>
+    <message>
+        <source>Pick an open window or type its class</source>
+        <translation>Açık bir pencere seç ya da sınıfını yaz</translation>
+    </message>
+    <message>
         <location filename="../modules/nexus/pages/desktop/PlasmyrPage.qml" line="+25"/>
         <source>BTree</source>
         <translation>İkili Ağaç</translation>
@@ -23474,6 +23486,21 @@ Araç çalışırken çubuk kaybolur: oturumun kullanılabilir kalması için ö
         <location line="+2"/>
         <source>Unknown</source>
         <translation>Bilinmiyor</translation>
+    </message>
+</context>
+<context>
+    <name>WindowClassPickerRow</name>
+    <message>
+        <source>Search open windows or type a class</source>
+        <translation>Açık pencerelerde ara ya da sınıf yaz</translation>
+    </message>
+    <message>
+        <source>Every open window is already on the list</source>
+        <translation>Açık pencerelerin hepsi zaten listede</translation>
+    </message>
+    <message>
+        <source>Add &quot;%1&quot;</source>
+        <translation>&quot;%1&quot; ekle</translation>
     </message>
 </context>
 </TS>

@@ -18,6 +18,8 @@ PageBase {
 
     readonly property string setupScript: Quickshell.shellPath("scripts/plasmyr_setup.sh")
     property bool updateAvailable: false
+    /// Plasmyr keeps the classes as one comma separated value; the page edits them as a list.
+    readonly property list<string> ignoredClasses: PlasmyrConfig.ignoreClass.split(",").map(c => c.trim()).filter(c => c !== "")
     property bool updating: false
     property string latestVersion: ""
 
@@ -61,6 +63,10 @@ PageBase {
     // Plasmyr's own settings app covers everything this page does not: the other layout
     // options, the window decoration and the effects.
     readonly property DesktopEntry settingsApp: DesktopEntries.applications.values.find(e => e.id === "org.plasmyr.settings") ?? null
+
+    function setIgnoredClasses(classes: var): void {
+        PlasmyrConfig.ignoreClass = [...new Set(classes)].join(",");
+    }
 
     function checkForUpdates(): void {
         if (!checkProc.running)
@@ -299,51 +305,49 @@ PageBase {
         }
 
         ConnectedRect {
-            first: true
-            last: true
             Layout.fillWidth: true
-            implicitHeight: colLayout.implicitHeight + colLayout.anchors.margins * 2
+            first: true
+            implicitHeight: ignoreHelper.implicitHeight + Tokens.padding.medium * 2
 
-            ColumnLayout {
-                id: colLayout
+            StyledText {
+                id: ignoreHelper
 
-                anchors.fill: parent
-                anchors.margins: Tokens.padding.medium
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.topMargin: Tokens.padding.medium
                 anchors.leftMargin: Tokens.padding.largeIncreased
                 anchors.rightMargin: Tokens.padding.largeIncreased
-                spacing: Tokens.spacing.small
+                text: qsTr("Windows of these classes are never tiled: they open floating, where they ask to be.")
+                color: Colours.palette.m3onSurfaceVariant
+                font: NexusStyle.secondaryFont
+                wrapMode: Text.Wrap
+            }
+        }
 
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 0
+        WindowClassPickerRow {
+            last: true
+            icon: "add"
+            label: qsTr("Add a window class")
+            status: qsTr("Pick an open window or type its class")
+            exclude: root.ignoredClasses
+            onSelected: windowClass => root.setIgnoredClasses([...root.ignoredClasses, windowClass])
+        }
 
-                    StyledText {
-                        Layout.fillWidth: true
-                        text: qsTr("Window Classes")
-                        font: Tokens.font.body.small
-                        elide: Text.ElideRight
-                    }
+        Flow {
+            Layout.fillWidth: true
+            Layout.topMargin: Tokens.spacing.small
+            visible: root.ignoredClasses.length > 0
+            spacing: Tokens.spacing.small
 
-                    StyledText {
-                        Layout.fillWidth: true
-                        text: qsTr("Comma separated list of classes to not tile (e.g. quickshell,krunner)")
-                        color: Colours.palette.m3onSurfaceVariant
-                        font: NexusStyle.secondaryFont
-                        wrapMode: Text.Wrap
-                    }
-                }
+            Repeater {
+                model: root.ignoredClasses
 
-                // Boxed: the outlined field pads for a floating label and left no room for
-                // the text at this height.
-                StyledTextField {
-                    type: StyledTextField.Boxed
-                    Layout.fillWidth: true
-                    Layout.topMargin: Tokens.spacing.small
-                    horizontalAlignment: TextInput.AlignLeft
-                    // A boxed field keeps its placeholder in place, so it would sit over the text.
-                    placeholderText: text ? "" : "krunner,yakuake,spectacle..."
-                    text: PlasmyrConfig.ignoreClass
-                    onEditingFinished: PlasmyrConfig.ignoreClass = text
+                delegate: RemovableChip {
+                    required property string modelData
+
+                    label: modelData
+                    onRemoved: root.setIgnoredClasses(root.ignoredClasses.filter(c => c !== modelData))
                 }
             }
         }
