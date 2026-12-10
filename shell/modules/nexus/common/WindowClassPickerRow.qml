@@ -15,8 +15,14 @@ import qs.modules.nexus.common
 PopupRow {
     id: root
 
-    /// The popup opens upwards, so it may only be as tall as the space the row leaves above itself.
-    readonly property int bodyHeight: Math.min(Tokens.sizes.nexus.maxPopupHeight, Math.max(Math.round(y) - Tokens.padding.large, Tokens.sizes.nexus.minPopupHeight))
+    /// The popup is only as tall as its rows need. It grows upwards over the row as far as the
+    /// window leaves room when it opens, and downwards for the rest.
+    readonly property int spaceAbove: {
+        root.popup.open;
+        return Math.round(root.mapToItem(null, 0, 0).y) - Tokens.padding.large;
+    }
+    readonly property int maxBodyHeight: Tokens.sizes.nexus.minPopupHeight * 2
+    readonly property int bodyHeight: body.item ? body.item.implicitHeight : Tokens.sizes.nexus.minPopupHeight
     readonly property string typed: root.filter.trim()
     /// One entry per class, so an application with several windows is listed once.
     readonly property var matches: {
@@ -45,9 +51,11 @@ PopupRow {
             p = p.parent;
         return p?.opacity < 1;
     }
-    popup.topMovement: root.bodyHeight
+    popup.topMovement: Math.min(root.bodyHeight, Math.max(root.spaceAbove, Tokens.padding.large))
 
     Loader {
+        id: body
+
         anchors.centerIn: parent
         active: root.popup.animDriver > 0
         // The search field opens empty, so the filter has to as well.
@@ -55,9 +63,19 @@ PopupRow {
 
         sourceComponent: Item {
             implicitWidth: Tokens.sizes.nexus.popupWidth
-            implicitHeight: root.bodyHeight
+            implicitHeight: Math.min(root.maxBodyHeight, column.implicitHeight)
+
+            // The wheel stays in the popup: a list too short to scroll would hand it to the
+            // page underneath, which then moves under the cursor.
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.NoButton
+                onWheel: wheel => wheel.accepted = true
+            }
 
             ColumnLayout {
+                id: column
+
                 anchors.fill: parent
                 spacing: Tokens.spacing.extraSmall
 
@@ -82,6 +100,8 @@ PopupRow {
 
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+                    Layout.preferredHeight: contentHeight
+                    visible: count > 0
                     model: root.matches
 
                     delegate: StateLayer {
@@ -140,7 +160,8 @@ PopupRow {
 
                 StyledText {
                     Layout.fillWidth: true
-                    Layout.fillHeight: true
+                    Layout.topMargin: Tokens.spacing.small
+                    Layout.bottomMargin: Tokens.spacing.small
                     visible: root.typed === "" && root.matches.length === 0
                     text: qsTr("Every open window is already on the list")
                     color: Colours.palette.m3onSurfaceVariant
