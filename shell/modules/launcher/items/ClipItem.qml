@@ -24,6 +24,11 @@ Item {
 
         if (root.isPinned)
             Clipboard.copyPinned(root.modelData.pinId);
+        else if (root.modelData.isImage)
+            // History keeps an image in whatever format it was copied in, often JPEG, and
+            // browsers and Electron apps only paste image/png: offered as JPEG it pastes nothing.
+            // The history stores the PNG as a new entry, so the old one goes to avoid a twin.
+            Quickshell.execDetached(["sh", "-c", "cliphist decode \"$1\" | magick - png:- | wl-copy --type image/png && cliphist list | awk -F '\\t' -v id=\"$1\" '$1 == id' | cliphist delete", "sh", String(root.modelData.id)]);
         else
             Quickshell.execDetached(["sh", "-c", "cliphist decode " + root.modelData.id + " | wl-copy"]);
 
