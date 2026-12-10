@@ -137,7 +137,22 @@ Singleton {
         return false;
     }
 
+    /// An item the user moves is home where it lands, so it forgets where a refit pushed it from.
     function setPositions(next: var): void {
+        for (const key in next) {
+            const p = next[key];
+            const was = positions[key];
+            if (p?.home && (!was || was.col !== p.col || was.row !== p.row)) {
+                next[key] = Object.assign({}, p);
+                delete next[key].home;
+            }
+        }
+        setFittedPositions(next);
+    }
+
+    /// For a refit, which keeps each pushed item's home: the cell it goes back to once the
+    /// grid has room again, instead of staying wherever a moment of a smaller grid put it.
+    function setFittedPositions(next: var): void {
         positions = next;
         scheduleSave();
     }
@@ -227,6 +242,8 @@ Singleton {
                         const itemPos = { col: it.col | 0, row: it.row | 0 };
                         if (typeof it.screen === "string" && it.screen.length > 0)
                             itemPos.screen = it.screen;
+                        if (it.home && typeof it.home === "object")
+                            itemPos.home = { col: it.home.col | 0, row: it.home.row | 0 };
                         nextPositions[it.key] = itemPos;
                     }
             } else if (data.positions && typeof data.positions === "object") {
@@ -368,6 +385,8 @@ Singleton {
             const item = { key, col: p.col, row: p.row };
             if (p.screen)
                 item.screen = p.screen;
+            if (p.home)
+                item.home = { col: p.home.col, row: p.home.row };
             items.push(item);
         }
         const groupList = [];

@@ -499,13 +499,40 @@ Item {
         if (!DesktopLayout.loaded || !gridReady)
             return;
         const current = contextPositionsTopLevel();
-        const next = DesktopLayout.autoArrange ? arranged(current, []) : Engine.fitIntoGrid(current, cols, rows, spans);
-        for (const k in next) {
-            if (next[k])
-                next[k] = Object.assign({}, next[k], { screen: screenData.name });
+        if (DesktopLayout.autoArrange) {
+            const arrangedNext = arranged(current, []);
+            for (const k in arrangedNext) {
+                if (arrangedNext[k])
+                    arrangedNext[k] = Object.assign({}, arrangedNext[k], { screen: screenData.name });
+            }
+            if (!samePositions(arrangedNext, current))
+                DesktopLayout.setPositions(Object.assign({}, DesktopLayout.positions, arrangedNext));
+            return;
         }
-        if (!samePositions(next, current))
-            DesktopLayout.setPositions(Object.assign({}, DesktopLayout.positions, next));
+
+        // The grid shrinks for a moment now and then (a bar, an exclusion zone or the gaps
+        // changing), and an item that no longer fits is pushed aside. It is fitted from its
+        // home, so it goes back there once the grid grows again.
+        const homeOf = k => current[k].home ?? { col: current[k].col, row: current[k].row };
+        const wanted = {};
+        for (const k in current)
+            wanted[k] = Object.assign({}, current[k], homeOf(k));
+        const next = Engine.fitIntoGrid(wanted, cols, rows, spans);
+        let homesChanged = false;
+        for (const k in next) {
+            if (!next[k])
+                continue;
+            const entry = Object.assign({}, next[k], { screen: screenData.name });
+            const home = current[k] ? homeOf(k) : null;
+            delete entry.home;
+            if (home && (home.col !== entry.col || home.row !== entry.row))
+                entry.home = home;
+            if (!!entry.home !== !!current[k]?.home)
+                homesChanged = true;
+            next[k] = entry;
+        }
+        if (homesChanged || !samePositions(next, current))
+            DesktopLayout.setFittedPositions(Object.assign({}, DesktopLayout.positions, next));
     }
 
     function contextPositionsTopLevel(): var {
