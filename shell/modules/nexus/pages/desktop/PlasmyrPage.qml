@@ -333,23 +333,17 @@ PageBase {
                     }
                 }
 
-                Rectangle {
+                // Boxed: the outlined field pads for a floating label and left no room for
+                // the text at this height.
+                StyledTextField {
+                    type: StyledTextField.Boxed
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 32
                     Layout.topMargin: Tokens.spacing.small
-                    radius: Tokens.rounding.small
-                    color: Colours.layer(Colours.palette.m3surfaceVariant, 2)
-
-                    StyledTextField {
-                        anchors.fill: parent
-                        anchors.leftMargin: Tokens.padding.medium
-                        anchors.rightMargin: Tokens.padding.medium
-                        verticalAlignment: TextInput.AlignVCenter
-                        color: Colours.palette.m3onSurface
-                        placeholderText: "krunner,yakuake,spectacle..."
-                        text: PlasmyrConfig.ignoreClass
-                        onAccepted: PlasmyrConfig.ignoreClass = text
-                    }
+                    horizontalAlignment: TextInput.AlignLeft
+                    // A boxed field keeps its placeholder in place, so it would sit over the text.
+                    placeholderText: text ? "" : "krunner,yakuake,spectacle..."
+                    text: PlasmyrConfig.ignoreClass
+                    onEditingFinished: PlasmyrConfig.ignoreClass = text
                 }
             }
         }
