@@ -290,6 +290,9 @@ Item {
         anchors.right: parent.right
         anchors.topMargin: Tokens.padding.small
         anchors.rightMargin: root.padding
+        // One button tall even with both buttons hidden: the greeting is centred
+        // on this row, and an empty row would pull it up onto the card's edge.
+        height: powerBtn.implicitHeight
         spacing: Tokens.spacing.extraSmall
 
         IconButton {
