@@ -543,6 +543,12 @@ Item {
             readonly property real colSpacing: 16 * lockScreenUi.centerScale
             readonly property real leftCardPool: innerHeight - 2 * colSpacing
             readonly property real rightCardPool: innerHeight - 1 * colSpacing
+            // Card heights are shared here instead of read back through other cards' Layout
+            // attached properties: that read measures the layout while it is still being built,
+            // and on Qt 6.12 it can touch a freed child and crash the greeter.
+            readonly property real weatherCardHeight: Math.round(leftCardPool * 0.18)
+            readonly property real fetchCardHeight: Math.round(leftCardPool * 0.35)
+            readonly property real resourcesCardHeight: Math.round(rightCardPool * 0.23)
 
             readonly property real centerSpacing: innerHeight >= 680
                 ? Math.round(18 * lockScreenUi.centerScale)
@@ -612,7 +618,7 @@ Item {
                         id: weatherCard
 
                         Layout.fillWidth: true
-                        Layout.preferredHeight: Math.round(landscapeContent.leftCardPool * 0.18)
+                        Layout.preferredHeight: landscapeContent.weatherCardHeight
                         implicitHeight: Layout.preferredHeight
                         cardRadius: lockScreenUi.cardRadius
                         centerScale: lockScreenUi.centerScale
@@ -626,7 +632,7 @@ Item {
                         id: fetchCard
 
                         Layout.fillWidth: true
-                        Layout.preferredHeight: Math.round(landscapeContent.leftCardPool * 0.35)
+                        Layout.preferredHeight: landscapeContent.fetchCardHeight
                         implicitHeight: Layout.preferredHeight
                         cardRadius: lockScreenUi.cardRadius
                         centerScale: lockScreenUi.centerScale
@@ -647,7 +653,7 @@ Item {
 
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        Layout.preferredHeight: Math.max(0, landscapeContent.leftCardPool - weatherCard.Layout.preferredHeight - fetchCard.Layout.preferredHeight)
+                        Layout.preferredHeight: Math.max(0, landscapeContent.leftCardPool - landscapeContent.weatherCardHeight - landscapeContent.fetchCardHeight)
                         implicitHeight: Layout.preferredHeight
                         cardRadius: lockScreenUi.cardRadius
                         centerScale: lockScreenUi.centerScale
@@ -835,7 +841,7 @@ Item {
                         id: resourcesCard
 
                         Layout.fillWidth: true
-                        Layout.preferredHeight: Math.round(landscapeContent.rightCardPool * 0.23)
+                        Layout.preferredHeight: landscapeContent.resourcesCardHeight
                         implicitHeight: Layout.preferredHeight
                         cardRadius: lockScreenUi.cardRadius
                         centerScale: lockScreenUi.centerScale
@@ -865,7 +871,7 @@ Item {
                     NotifDock {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        Layout.preferredHeight: Math.max(0, landscapeContent.rightCardPool - resourcesCard.Layout.preferredHeight)
+                        Layout.preferredHeight: Math.max(0, landscapeContent.rightCardPool - landscapeContent.resourcesCardHeight)
                         cardRadius: lockScreenUi.cardRadius
                         centerScale: lockScreenUi.centerScale
                         liveNotifs: notifSync.items

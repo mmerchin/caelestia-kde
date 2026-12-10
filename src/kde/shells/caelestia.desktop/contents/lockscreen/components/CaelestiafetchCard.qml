@@ -142,7 +142,9 @@ Rectangle {
                 Layout.alignment: Qt.AlignVCenter
                 // The labels are padded to the longest one, which is wider in some
                 // languages; without a cap the lines would run past the card.
-                Layout.maximumWidth: fetchLayout.width - logoContainer.implicitWidth - bodyRow.spacing
+                readonly property real textMaximumWidth: fetchLayout.width - logoContainer.implicitWidth - bodyRow.spacing
+
+                Layout.maximumWidth: textMaximumWidth
                 spacing: Math.max(2, 5 * root.centerScale)
 
                 Repeater {
@@ -150,7 +152,7 @@ Rectangle {
 
                     Text {
                         required property string modelData
-                        Layout.maximumWidth: textColumn.Layout.maximumWidth
+                        Layout.maximumWidth: textColumn.textMaximumWidth
                         text: modelData
                         font {
                             family: LockScreenConfig.fontMetrics
@@ -174,13 +176,16 @@ Rectangle {
             Layout.topMargin: visible ? (2 * root.centerScale) : 0
             spacing: Math.max(4, 10 * root.centerScale)
 
+            // The model must not depend on the card's size: the layout resizes the card while
+            // it measures, and a model change then destroys dots the layout is still reading,
+            // which crashes the greeter. The width only decides which dots are shown.
             Repeater {
-                model: root.clTerms && root.clTerms.length
-                       ? root.clTerms.slice(0, Math.min(7, Math.max(0, Math.floor((root.width - 32 * root.centerScale) / (20 * root.centerScale)))))
-                       : []
+                model: root.clTerms && root.clTerms.length ? root.clTerms.slice(0, 7) : []
 
                 Rectangle {
                     required property string modelData
+                    required property int index
+                    visible: index < Math.floor((root.width - 32 * root.centerScale) / (20 * root.centerScale))
                     readonly property real dotSize: Math.max(10, Math.min(25 * root.centerScale, (root.width - 64 * root.centerScale) / 9))
                     implicitWidth: dotSize
                     implicitHeight: dotSize

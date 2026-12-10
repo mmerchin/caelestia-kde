@@ -83,12 +83,14 @@ Rectangle {
             id: detailsSection
 
             Layout.alignment: Qt.AlignVCenter
-            Layout.maximumWidth: Math.max(80, root.width - heroSection.implicitWidth - divider.width - (horizontalContent.spacing * 2) - Math.round(32 * root.centerScale))
+            readonly property real textMaximumWidth: Math.max(80, root.width - heroSection.implicitWidth - divider.width - (horizontalContent.spacing * 2) - Math.round(32 * root.centerScale))
+
+            Layout.maximumWidth: textMaximumWidth
             spacing: Math.max(1, Math.round(2 * root.centerScale))
 
             Text {
                 Layout.fillWidth: true
-                Layout.maximumWidth: detailsSection.Layout.maximumWidth
+                Layout.maximumWidth: detailsSection.textMaximumWidth
                 text: Weather.description
                 font {
                     pixelSize: Math.max(12, Math.round(14 * root.centerScale))
@@ -101,7 +103,7 @@ Rectangle {
 
             Text {
                 Layout.fillWidth: true
-                Layout.maximumWidth: detailsSection.Layout.maximumWidth
+                Layout.maximumWidth: detailsSection.textMaximumWidth
                 text: qsTr("Feels like %1").arg(Weather.hasWeather ? Weather.feelsLike : "--°C")
                 font {
                     pixelSize: Math.max(10, Math.round(12 * root.centerScale))
@@ -114,7 +116,7 @@ Rectangle {
             Text {
                 visible: Weather.hasWeather && Weather.maxTemp.length > 0 && Weather.minTemp.length > 0
                 Layout.fillWidth: true
-                Layout.maximumWidth: detailsSection.Layout.maximumWidth
+                Layout.maximumWidth: detailsSection.textMaximumWidth
                 text: (Weather.hasWeather && Weather.maxTemp.length > 0 && Weather.minTemp.length > 0)
                       ? qsTr("High %1 • Low %2").arg(Weather.maxTemp).arg(Weather.minTemp)
                       : ""
