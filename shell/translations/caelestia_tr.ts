@@ -19744,6 +19744,10 @@ Kabul etmeden önce %1 aygıtının bu kodu gösterdiğini denetleyin: %2</trans
         <translation>1. çalışma alanına geç</translation>
     </message>
     <message>
+        <source>Move window to workspace %1</source>
+        <translation>Pencereyi %1. masaüstüne taşı</translation>
+    </message>
+    <message>
         <location line="+7"/>
         <source>Switch to workspace 2</source>
         <translation>2. çalışma alanına geç</translation>

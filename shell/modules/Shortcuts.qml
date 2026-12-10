@@ -15,6 +15,7 @@ Scope {
 
     property bool launcherInterrupted
     readonly property bool hasFullscreen: Kwin.hasFullscreen()
+    readonly property int workspaceCount: (Kwin.workspaces || []).length
 
     // `action` ids are the Plasmyr
     // kwinscript's own registrations (verified against its contents/ui/shortcuts.qml):
@@ -90,7 +91,19 @@ Scope {
         { name: "plasmyrScrollingSwapColumnRight", description: QT_TR_NOOP("Swap the active column with the one on the right"), action: "PlasmyrScrollingSwapColumnRight", key: "" }
     ]
 
+    /// One "move window to workspace" shortcut per desktop. Rows are added and removed one at a
+    /// time: replacing the whole model would recreate every delegate, and KGlobalAccel then drops
+    /// the actions whose replacements already registered (see plasmyrShortcuts above).
+    function syncMoveToWorkspace(): void {
+        while (moveToWorkspaceModel.count < root.workspaceCount)
+            moveToWorkspaceModel.append({});
+        while (moveToWorkspaceModel.count > root.workspaceCount)
+            moveToWorkspaceModel.remove(moveToWorkspaceModel.count - 1);
+    }
+
+    onWorkspaceCountChanged: syncMoveToWorkspace()
     Component.onCompleted: {
+        syncMoveToWorkspace();
         let _ = KeybindsModel;
         // Created now rather than on the first press, so the history starts here.
         _ = DesktopHistory;
@@ -466,6 +479,29 @@ Scope {
         name: "workspace10"
         description: qsTr("Switch to workspace 10")
         onPressed: Kwin.setDesktop(10)
+    }
+    ListModel {
+        id: moveToWorkspaceModel
+    }
+    Instantiator {
+        model: moveToWorkspaceModel
+
+        // qmllint disable unresolved-type
+        delegate: CustomShortcut {
+            // qmllint enable unresolved-type
+            required property int index
+            readonly property int desktop: index + 1
+
+            name: `moveToWorkspace${desktop}`
+            description: qsTr("Move window to workspace %1").arg(desktop)
+            // Like the switch shortcuts: the digit row runs out at 10, which is Meta+Shift+0.
+            key: desktop <= 10 ? "Meta+Shift+" + desktop % 10 : ""
+            onPressed: {
+                const address = Kwin.activeWindow?.address;
+                if (address)
+                    Kwin.setWindowDesktop(address, desktop);
+            }
+        }
     }
     IpcHandler {
         function toggle(drawer: string): void {
